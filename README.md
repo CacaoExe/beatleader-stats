@@ -1,46 +1,46 @@
 # BeatLeader Stats (Android)
 
-Неофициальное Android-приложение для просмотра и сравнения статистики игроков [BeatLeader](https://beatleader.com) и хайлайтов превью уровней Beat Saber.
+An unofficial Android app for viewing and comparing [BeatLeader](https://beatleader.com) player stats and Beat Saber level preview highlights.
 
-> Проект не связан с BeatLeader, BeatSaver и Beat Games. Данные берутся из их публичных API.
+> This project is not affiliated with BeatLeader, BeatSaver or Beat Games. Data comes from their public APIs.
 
 https://github.com/user-attachments/assets/55f99518-5759-441e-8952-3c79a64432c0
 
-## Возможности
-- **Профиль:** поиск игрока, мировой рейтинг и рейтинг своей страны, история ранга и PP, треугольник навыков, значки и достижения
-- **Скоры:** список с поиском и сортировкой, подробности скора, таблица лидеров карты
-- **Сравнение:** два игрока на общих картах, кто на какой карте лучше
-- **Кланы:** рейтинг кланов, участники и захваченные карты
-- **Подписки:** лента новых скоров игроков, на которых подписан закреплённый профиль
-- **Уведомления:** новый скор, побитый результат, новый лучший PP; проверка примерно раз в час, история уведомлений
-- **Виджеты:** свой профиль и закреплённое сравнение
-- **Хайлайты:** реплей скора на фрагменте, который играет в меню выбора уровня
+## Features
+- **Profile:** player search, global and country rank, rank and PP history, skill triangle, badges and achievements
+- **Scores:** list with search and sorting, score details, map leaderboard
+- **Compare:** two players on their common maps, who is better on which map
+- **Clans:** clan ranking, members and captured maps
+- **Following:** a feed of new scores from the players the pinned profile follows
+- **Notifications:** new score, beaten score, new best PP; checked about once an hour, with a notification history
+- **Widgets:** your own profile and a pinned comparison
+- **Highlights:** a score replay on the fragment that plays in the level selection menu
 
-Данные, которые вы уже открывали, доступны без сети. Аккаунта, рекламы и аналитики нет. Интерфейс на английском, нужен Android 8.0 или новее.
+Data you have already opened is available offline. No account, ads or analytics. The interface is in English and needs Android 8.0 or newer.
 
-## Стек
+## Tech stack
 Kotlin, Jetpack Compose, Material 3, Hilt, Retrofit + kotlinx.serialization, Room, DataStore, Paging 3, WorkManager, Glance, Coil, Vico.
 
-## Начало работы
-Требования: Android Studio (последняя стабильная версия), JDK 17.
+## Getting started
+Requirements: Android Studio (latest stable), JDK 17.
 
-Gradle сам запускается на JDK 17 (`gradle/gradle-daemon-jvm.properties`), достаточно, чтобы он был установлен.
-Путь к Android SDK задаётся в `local.properties` (`sdk.dir=...`, Android Studio создаёт файл сама) или переменной окружения `ANDROID_HOME`. Нужны пакеты `platforms/android-37.0` и `build-tools/36.0.0`.
+Gradle runs on JDK 17 by itself (`gradle/gradle-daemon-jvm.properties`); it only needs to be installed.
+The Android SDK path is set in `local.properties` (`sdk.dir=...`, Android Studio creates the file) or with the `ANDROID_HOME` environment variable. The `platforms/android-37.0` and `build-tools/36.0.0` packages are required.
 
 ```bash
 ./gradlew assembleDebug
 ```
 
-Проверка перед PR: `./gradlew lint detekt test`.
+Before opening a PR: `./gradlew lint detekt test`.
 
-## Документация
-- [`docs/api-notes.md`](docs/api-notes.md) — проверенные эндпоинты и поля API
-- [`docs/release.md`](docs/release.md) — выпуск версии и baseline profile
-- [`CONTRIBUTING.md`](CONTRIBUTING.md) — ветки, коммиты, PR
+## Documentation
+- [`docs/api-notes.md`](docs/api-notes.md): verified API endpoints and fields
+- [`docs/release.md`](docs/release.md): releasing a version and the baseline profile
+- [`CONTRIBUTING.md`](CONTRIBUTING.md): branches, commits, PRs
 
-## Команда
-- Разработчик A — данные и статистика
-- Разработчик B — UI и хайлайты
+## Team
+- Developer A: data and stats
+- Developer B: UI and highlights
 
-## Лицензия
-Код распространяется по лицензии [MIT](LICENSE). Названия и образы Beat Saber, BeatLeader и BeatSaver принадлежат их правообладателям и под неё не попадают.
+## License
+The code is licensed under [MIT](LICENSE). The names and imagery of Beat Saber, BeatLeader and BeatSaver belong to their respective owners and are not covered by it.
