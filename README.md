@@ -4,7 +4,7 @@ An unofficial Android app for viewing and comparing [BeatLeader](https://beatlea
 
 > This project is not affiliated with BeatLeader, BeatSaver or Beat Games. Data comes from their public APIs.
 
-https://github.com/user-attachments/assets/55f99518-5759-441e-8952-3c79a64432c0
+https://github.com/user-attachments/assets/384e9309-569f-4031-a8f9-e067f5db465b
 
 ## Features
 - **Profile:** player search, global and country rank, rank and PP history, skill triangle, badges and achievements
