@@ -40,6 +40,13 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
+      # Без ключа: app/build.gradle.kts при заданном BLSTATS_KEYSTORE_FILE требует и пароли,
+      # а в этом шаге их нет. Ключ восстанавливаем только перед подписанной сборкой.
+      - name: Lint, detekt, unit tests
+        run: |
+          chmod +x gradlew
+          ./gradlew lint detekt test
+
       - name: Restore the upload key
         env:
           KEYSTORE_BASE64: ${{ secrets.BLSTATS_KEYSTORE_BASE64 }}
@@ -50,11 +57,6 @@ jobs:
           fi
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
           echo "BLSTATS_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
-
-      - name: Lint, detekt, unit tests
-        run: |
-          chmod +x gradlew
-          ./gradlew lint detekt test
 
       - name: Build signed AAB and APK
         env:
