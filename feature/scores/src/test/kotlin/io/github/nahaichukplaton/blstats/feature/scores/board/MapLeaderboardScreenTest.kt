@@ -1,0 +1,307 @@
+package io.github.nahaichukplaton.blstats.feature.scores.board
+
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Density
+import androidx.paging.LoadState
+import androidx.paging.LoadStates
+import androidx.paging.PagingData
+import androidx.paging.compose.collectAsLazyPagingItems
+import io.github.nahaichukplaton.blstats.core.data.repository.DataErrorException
+import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
+import io.github.nahaichukplaton.blstats.core.designsystem.theme.SaberPalette
+import io.github.nahaichukplaton.blstats.core.model.DataError
+import io.github.nahaichukplaton.blstats.core.model.Difficulty
+import io.github.nahaichukplaton.blstats.core.model.LeaderboardEntry
+import io.github.nahaichukplaton.blstats.core.model.MapDifficulty
+import io.github.nahaichukplaton.blstats.core.model.MapLeaderboard
+import io.github.nahaichukplaton.blstats.core.model.Player
+import io.github.nahaichukplaton.blstats.core.testing.data.SampleData
+import kotlinx.coroutines.flow.flowOf
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.Instant
+
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w360dp-h800dp")
+class MapLeaderboardScreenTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val alice = SampleData.alice
+    private val bob = SampleData.bob.copy(country = "FR")
+
+    private val board = MapLeaderboard(
+        id = "demo1",
+        map = SampleData.maps.first(),
+        difficulty = MapDifficulty(Difficulty.ExpertPlus, mode = "Standard", stars = 10.2, ranked = true),
+        totalPlays = 1234,
+    )
+
+    private fun entry(rank: Int, player: Player, pp: Double = 301.5) =
+        LeaderboardEntry(
+            scoreId = rank.toLong(),
+            rank = rank,
+            player = player,
+            accuracy = 0.9712,
+            pp = pp,
+            fullCombo = rank != 2,
+            missedNotes = 2,
+            badCuts = 1,
+            postedAt = Instant.EPOCH,
+        )
+
+    private val entries = listOf(entry(1, bob), entry(2, alice))
+    private val myScore = SampleData.scores.first().copy(id = 77, rank = 1001, accuracy = 0.8797, pp = 356.4)
+
+    private val loadedState = MapLeaderboardUiState(
+        header = LeaderboardHeader.Loaded(board),
+        myPlayerId = alice.id,
+        country = "UA",
+        yourPlace = myScore,
+    )
+
+    private fun show(
+        state: MapLeaderboardUiState = loadedState,
+        data: PagingData<LeaderboardEntry> = PagingData.from(entries),
+        fontScale: Float = 1f,
+        onEvent: (MapLeaderboardEvent) -> Unit = {},
+    ) {
+        composeRule.setContent {
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) {
+                BlStatsTheme(palette = SaberPalette) {
+                    MapLeaderboardScreen(
+                        state = state,
+                        entries = flowOf(data).collectAsLazyPagingItems(),
+                        onEvent = onEvent,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun inside(tag: String, text: String, substring: Boolean = false) =
+        composeRule.onAllNodes(hasText(text, substring) and hasAnyAncestor(hasTestTag(tag)), useUnmergedTree = true)
+
+    @Test
+    fun `header shows the map, mapper, difficulty and plays`() {
+        show()
+
+        inside(MapLeaderboardHeaderTag, "Falling Stars").assertCountEquals(1)
+        inside(MapLeaderboardHeaderTag, "Demo Artist · Demo Mapper").assertCountEquals(1)
+        inside(MapLeaderboardHeaderTag, "Expert+ · 10.20★").assertCountEquals(1)
+        inside(MapLeaderboardHeaderTag, "Plays: 1,234").assertCountEquals(1)
+    }
+
+    @Test
+    fun `header hides the plays when they belong to another scope`() {
+        show(state = loadedState.copy(scope = LeaderboardScope.Country))
+
+        inside(MapLeaderboardHeaderTag, "Falling Stars").assertCountEquals(1)
+        inside(MapLeaderboardHeaderTag, "Plays", substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun `switch offers global and my country and reports the choice`() {
+        val events = mutableListOf<MapLeaderboardEvent>()
+        show(onEvent = events::add)
+
+        composeRule.onNodeWithText("Global").assertIsSelected()
+        composeRule.onNodeWithText("\uD83C\uDDFA\uD83C\uDDE6 UA").performClick()
+
+        assertEquals(listOf<MapLeaderboardEvent>(MapLeaderboardEvent.ScopeSelected(LeaderboardScope.Country)), events)
+    }
+
+    @Test
+    fun `switch is hidden without my profile`() {
+        show(state = loadedState.copy(myPlayerId = null, country = null, yourPlace = null))
+
+        composeRule.onAllNodes(hasText("Global")).assertCountEquals(0)
+    }
+
+    @Test
+    fun `my row is highlighted and the others are not`() {
+        show()
+
+        composeRule.onAllNodes(hasTestTag(MyEntryTag), useUnmergedTree = true).assertCountEquals(1)
+        val mine = composeRule.onNodeWithTag(MyEntryTag, useUnmergedTree = true)
+        assertTrue(mine.fetchSemanticsNode().config.contains(SemanticsProperties.StateDescription))
+        inside(MyEntryTag, "Alice", substring = true).assertCountEquals(1)
+    }
+
+    @Test
+    fun `no row is highlighted without my profile`() {
+        show(state = loadedState.copy(myPlayerId = null, country = null, yourPlace = null))
+
+        composeRule.onAllNodes(hasTestTag(MyEntryTag), useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun `row shows rank, name, accuracy, pp and fc or misses`() {
+        show()
+
+        composeRule.onNodeWithText("#1").assertExists()
+        composeRule.onNodeWithText("\uD83C\uDDEB\uD83C\uDDF7 Bob").assertExists()
+        composeRule.onAllNodes(hasText("97.12%")).assertCountEquals(2)
+        composeRule.onAllNodes(hasText("301.50pp")).assertCountEquals(2)
+        composeRule.onAllNodes(hasText("FC")).assertCountEquals(1)
+        composeRule.onNodeWithText("3 misses").assertExists()
+    }
+
+    @Test
+    fun `unranked entry has no pp`() {
+        show(data = PagingData.from(listOf(entry(1, bob, pp = 0.0))))
+
+        composeRule.onAllNodes(hasText("0.00pp")).assertCountEquals(0)
+        composeRule.onNodeWithText("97.12%").assertExists()
+    }
+
+    @Test
+    fun `tapping a row opens the player`() {
+        val events = mutableListOf<MapLeaderboardEvent>()
+        show(onEvent = events::add)
+
+        composeRule.onNodeWithText("\uD83C\uDDEB\uD83C\uDDF7 Bob").performClick()
+
+        assertEquals(listOf<MapLeaderboardEvent>(MapLeaderboardEvent.OpenPlayer(bob.id)), events)
+    }
+
+    @Test
+    fun `your place shows rank, accuracy and pp and opens the score`() {
+        val events = mutableListOf<MapLeaderboardEvent>()
+        show(onEvent = events::add)
+
+        inside(YourPlaceTag, "Your place").assertCountEquals(1)
+        inside(YourPlaceTag, "#1,001").assertCountEquals(1)
+        inside(YourPlaceTag, "87.97%").assertCountEquals(1)
+        inside(YourPlaceTag, "356.40pp").assertCountEquals(1)
+        composeRule.onNodeWithTag(YourPlaceTag).performClick()
+
+        assertEquals(listOf<MapLeaderboardEvent>(MapLeaderboardEvent.OpenScore(77)), events)
+    }
+
+    @Test
+    fun `your place is hidden without a score`() {
+        show(state = loadedState.copy(yourPlace = null))
+
+        composeRule.onAllNodes(hasTestTag(YourPlaceTag)).assertCountEquals(0)
+    }
+
+    @Test
+    fun `empty list says nobody has played`() {
+        show(data = PagingData.empty(sourceLoadStates = loadStates()))
+
+        composeRule.onNodeWithText("No results yet").assertExists()
+        composeRule.onNodeWithText("Nobody has set a score on this map.").assertExists()
+    }
+
+    @Test
+    fun `empty country list says nobody from the country has played`() {
+        show(
+            state = loadedState.copy(scope = LeaderboardScope.Country),
+            data = PagingData.empty(sourceLoadStates = loadStates()),
+        )
+
+        composeRule.onNodeWithText("Nobody from your country has set a score on this map.").assertExists()
+    }
+
+    @Test
+    fun `failed header shows the error and retries`() {
+        val events = mutableListOf<MapLeaderboardEvent>()
+        show(state = MapLeaderboardUiState(header = LeaderboardHeader.Failed(DataError.Network)), onEvent = events::add)
+
+        composeRule.onNodeWithText("Retry").performClick()
+
+        assertEquals(listOf<MapLeaderboardEvent>(MapLeaderboardEvent.Retry), events)
+    }
+
+    private fun loadStates(
+        refresh: LoadState = LoadState.NotLoading(false),
+        append: LoadState = LoadState.NotLoading(false),
+    ) =
+        LoadStates(refresh = refresh, prepend = LoadState.NotLoading(true), append = append)
+
+    @Test
+    fun `refresh error with no rows shows the error with a retry`() {
+        val error = LoadState.Error(DataErrorException(DataError.Network))
+        show(data = PagingData.empty(sourceLoadStates = loadStates(refresh = error)))
+
+        composeRule.onNodeWithText("Retry").assertExists()
+        composeRule.onAllNodes(hasText("No results yet")).assertCountEquals(0)
+    }
+
+    @Test
+    fun `append error keeps the rows and shows a retry`() {
+        val error = LoadState.Error(DataErrorException(DataError.Network))
+        show(data = PagingData.from(entries, sourceLoadStates = loadStates(append = error)))
+
+        composeRule.onNodeWithText("Retry").assertExists()
+        composeRule.onNodeWithText("\uD83C\uDDEB\uD83C\uDDF7 Bob").assertExists()
+    }
+
+    @Test
+    fun `loading announces the header and the list once each and shows no empty or error state`() {
+        composeRule.mainClock.autoAdvance = false
+        show(
+            state = loadedState.copy(header = LeaderboardHeader.Loading),
+            data = PagingData.empty(sourceLoadStates = loadStates(refresh = LoadState.Loading)),
+        )
+        composeRule.mainClock.advanceTimeByFrame()
+
+        composeRule.onAllNodes(hasContentDescription("Loading map")).assertCountEquals(1)
+        composeRule.onAllNodes(hasContentDescription("Loading leaderboard")).assertCountEquals(1)
+        composeRule.onAllNodes(hasText("No results yet")).assertCountEquals(0)
+        composeRule.onAllNodes(hasText("Retry")).assertCountEquals(0)
+    }
+
+    @Test
+    fun `next page loading announces one description`() {
+        composeRule.mainClock.autoAdvance = false
+        show(data = PagingData.from(entries, sourceLoadStates = loadStates(append = LoadState.Loading)))
+        composeRule.mainClock.advanceTimeByFrame()
+
+        composeRule.onAllNodes(hasContentDescription("Loading more")).assertCountEquals(1)
+    }
+
+    @Test
+    fun `loaded board has no loading description`() {
+        show()
+
+        composeRule.onAllNodes(hasContentDescription("Loading map")).assertCountEquals(0)
+        composeRule.onAllNodes(hasContentDescription("Loading leaderboard")).assertCountEquals(0)
+        composeRule.onAllNodes(hasContentDescription("Loading more")).assertCountEquals(0)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `rows and your place stay inside the screen at 360dp with large font`() {
+        show(fontScale = 1.3f)
+
+        val root = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
+        listOf(YourPlaceTag, MyEntryTag).forEach { tag ->
+            val bounds = composeRule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            assertTrue("$tag must fit the screen: $bounds", bounds.left >= 0f && bounds.right <= root.right)
+        }
+        assertTrue(composeRule.onAllNodes(hasText("97.12%"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+    }
+}

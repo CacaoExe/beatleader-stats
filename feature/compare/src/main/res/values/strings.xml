@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compare_slot_a">Player A</string>
+    <string name="compare_slot_b">Player B</string>
+    <string name="compare_slot_choose">Tap to choose</string>
+    <string name="compare_swap">Swap players</string>
+    <string name="compare_view_profile">View Profile</string>
+    <string name="compare_pin">Pin comparison</string>
+    <string name="compare_unpin">Unpin comparison</string>
+    <string name="compare_add_widget">Add widget</string>
+    <string name="compare_widget_failed">Could not add the widget automatically. Long-press your home screen, then choose Widgets and BeatLeader Stats (Compare).</string>
+    <string name="compare_unpinned_message">Comparison unpinned</string>
+
+    <string name="compare_idle_title">Pick two players</string>
+    <string name="compare_idle_description">Tap a slot above to choose a player. Your pinned profile is placed first.</string>
+    <string name="compare_same_title">This is the same player</string>
+    <string name="compare_same_description">Choose a different player for one of the sides.</string>
+    <string name="compare_loading">Comparing top scores… This can take up to a minute.</string>
+    <string name="compare_refresh_failed">Could not refresh the comparison</string>
+
+    <string name="compare_wins_title">Maps won</string>
+    <string name="compare_wins_value" translatable="false">%1$d : %2$d</string>
+    <string name="compare_wins_summary">Common maps: %1$d · ties: %2$d</string>
+    <string name="compare_wins_skill_triangle">%1$s: %2$s</string>
+
+    <string name="compare_metric_pp" translatable="false">PP</string>
+    <string name="compare_metric_rank">Global rank</string>
+    <string name="compare_metric_accuracy">Avg accuracy</string>
+    <string name="compare_metric_top_pp">Best PP</string>
+    <string name="compare_rank_value" translatable="false">#%1$s</string>
+    <string name="compare_no_value" translatable="false">—</string>
+
+    <!-- Названия порядков сортировки; подпись кнопки — общая, `ds_sort_label`. -->
+    <string name="compare_sort_diff">Difference</string>
+    <string name="compare_sort_pp">PP</string>
+    <string name="compare_sort_date">Date</string>
+    <string name="compare_sort_accuracy">Accuracy</string>
+    <string name="compare_sort_stars">Stars</string>
+    <string name="compare_sort_rank">Rank on map</string>
+    <string name="compare_sort_mistakes">Mistakes</string>
+    <string name="compare_sort_pauses">Pauses</string>
+    <string name="compare_only_common">Common only</string>
+    <string name="compare_all_maps">All maps</string>
+
+    <string name="compare_highlight">Highlight</string>
+    <string name="compare_highlight_of">Replay: %1$s</string>
+
+    <string name="compare_cell" translatable="false">%1$s: %2$s</string>
+    <string name="compare_cell_winner">%1$s: %2$s, better result</string>
+    <string name="compare_cell_not_played">%1$s: not played</string>
+    <string name="compare_stats_button">Compare stats</string>
+
+    <!-- Окно сравнения уровня: подписи строк те же, что на экране скора. -->
+    <string name="compare_stat_accuracy">Accuracy</string>
+    <string name="compare_stat_pp" translatable="false">PP</string>
+    <string name="compare_stat_rank">Rank on map</string>
+    <string name="compare_stat_score">Score</string>
+    <string name="compare_stat_max_combo">Max combo</string>
+    <string name="compare_stat_missed">Missed notes</string>
+    <string name="compare_stat_bad_cuts">Bad cuts</string>
+    <string name="compare_stat_bombs">Bombs hit</string>
+    <string name="compare_stat_walls">Walls hit</string>
+    <string name="compare_stat_pauses">Pauses</string>
+    <string name="compare_stat_full_combo">Full combo</string>
+    <string name="compare_stat_modifiers">Modifiers</string>
+    <string name="compare_stat_date">Date</string>
+    <string name="compare_yes">Yes</string>
+    <string name="compare_no">No</string>
+    <string name="compare_stat_row_description" translatable="false">%1$s: %2$s %3$s, %4$s %5$s</string>
+
+    <string name="compare_no_maps_title">No maps to show</string>
+    <string name="compare_no_maps_description">The players have no common maps in their top scores. Choose “All maps” to see all maps.</string>
+    <string name="compare_no_maps_at_all_description">Neither player has any maps in their top scores.</string>
+
+    <string name="compare_search_hint">Search compared maps</string>
+    <string name="compare_search_empty_title">Nothing found</string>
+    <string name="compare_search_empty_description">No compared map matches this title, artist or mapper.</string>
+    <string name="compare_search_empty_only_common">Only common maps are shown. Choose “All maps” to search all of them.</string>
+</resources>

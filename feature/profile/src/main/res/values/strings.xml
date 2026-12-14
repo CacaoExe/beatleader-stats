@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_loading">Loading profile</string>
+
+    <string name="profile_metric_pp" translatable="false">PP</string>
+    <string name="profile_metric_rank">Global rank</string>
+    <string name="profile_metric_country_rank">Country rank</string>
+    <string name="profile_metric_accuracy">Avg ranked accuracy</string>
+    <string name="profile_metric_top_pp">Best PP</string>
+    <string name="profile_metric_plays">Total scores</string>
+    <string name="profile_metric_ranked_plays">Ranked scores</string>
+    <string name="profile_week_change">%1$s this week</string>
+
+    <string name="profile_chart_title">History</string>
+    <string name="profile_chart_rank">Rank</string>
+    <string name="profile_chart_pp" translatable="false">PP</string>
+    <string name="profile_chart_empty">Not enough data for a chart yet</string>
+    <string name="profile_chart_description">Chart, %1$s: from %2$s to %3$s</string>
+
+    <string name="profile_open_clan">Open clan</string>
+    <string name="profile_pin_my_profile">Pin as my profile</string>
+    <string name="profile_unpin_my_profile">Unpin my profile</string>
+    <string name="profile_unpinned_message">Profile unpinned</string>
+
+    <string name="profile_cached_banner">%1$s Showing saved data.</string>
+    <string name="profile_not_found_title">Player not found</string>
+    <string name="profile_not_found_text">Check the ID: %1$s</string>
+
+    <string name="profile_awards_title">Badges &amp; achievements</string>
+    <string name="profile_awards_badges">Badges</string>
+    <string name="profile_awards_achievements">Achievements</string>
+    <string name="profile_achievement_level">Level %1$d/%2$d</string>
+    <string name="profile_awards_open">Open</string>
+    <string name="profile_awards_close">Close</string>
+    <string name="profile_awards_show_details">Show details</string>
+    <string name="profile_awards_open_failed">Can’t open the link</string>
+</resources>

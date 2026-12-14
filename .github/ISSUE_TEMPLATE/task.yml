@@ -1,0 +1,32 @@
+name: Задача
+description: Новая возможность или улучшение
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Что сделать
+      placeholder: Реализовать PreviewRepository…
+    validations:
+      required: true
+  - type: input
+    id: modules
+    attributes:
+      label: Модули (что можно менять)
+      placeholder: ":feature:highlights, :core:data"
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Контекст
+      description: Разделы docs/api-notes.md, ссылки
+  - type: textarea
+    id: done
+    attributes:
+      label: Готово, когда
+      placeholder: |
+        - unit-тесты на фикстурах проходят
+        - ./gradlew lint detekt test зелёный
+    validations:
+      required: true

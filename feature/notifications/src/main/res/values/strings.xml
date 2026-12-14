@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notifications_title_beaten_score">Beat your score</string>
+    <string name="notifications_title_top_pp_play">Top PP play</string>
+    <string name="notifications_day_today">Today</string>
+    <string name="notifications_day_yesterday">Yesterday</string>
+    <string name="notifications_new">New</string>
+    <string name="notifications_empty_title">No notifications yet</string>
+    <string name="notifications_turn_on_hint">Turn on notifications in Settings</string>
+    <string name="notifications_clear_title">Clear all notifications?</string>
+    <string name="notifications_clear_text">This can\'t be undone.</string>
+    <string name="notifications_clear_confirm">Clear</string>
+    <string name="notifications_clear_cancel">Cancel</string>
+    <string name="notifications_map_difficulty" translatable="false">%1$s · %2$s</string>
+    <string name="notifications_your_accuracy">Your %1$s</string>
+</resources>

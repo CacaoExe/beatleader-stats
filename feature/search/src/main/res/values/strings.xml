@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_field_hint">Player name</string>
+
+    <string name="search_empty_title">No players found</string>
+    <string name="search_empty_description">Nothing matches “%1$s”. Check the spelling or try another name.</string>
+
+    <!-- Ранг и PP: #1,234 · 12,345.67pp -->
+    <string name="search_player_summary" translatable="false">#%1$s · %2$spp</string>
+    <!-- Мировое место рядом с местом в стране: Global #1,234 -->
+    <string name="search_player_global_rank" translatable="false">Global #%1$s</string>
+    <!-- Места в стране нет в данных: #— · 12,345.67pp -->
+    <string name="search_rank_unknown" translatable="false">—</string>
+
+    <string name="search_following_title">Players you follow</string>
+    <string name="search_following_no_profile">Pin your own profile and the players you follow will show up here.</string>
+    <string name="search_top_title">Global ranking</string>
+    <!-- %1$s — название страны: France ranking -->
+    <string name="search_top_title_country">%1$s ranking</string>
+    <!-- Флаг и код страны: 🇫🇷 FR -->
+    <string name="search_scope_country" translatable="false">%1$s %2$s</string>
+    <string name="search_following_mutual">Mutual follow</string>
+
+    <string name="follows_tab_following">Following</string>
+    <string name="follows_tab_followers">Followers</string>
+    <string name="follows_no_profile_description">Following and followers are taken from your pinned profile. Open your own profile, for example from the Leaderboard, and tap “Pin as my profile” first.</string>
+    <string name="follows_empty_following">The pinned player does not follow anyone yet</string>
+    <string name="follows_empty_followers">The pinned player has no followers yet</string>
+
+    <string name="followed_tab_scores">Scores</string>
+    <string name="followed_tab_ranking">Ranking</string>
+    <string name="followed_loaded_of">Loaded %1$d of %2$d</string>
+    <string name="followed_no_profile_description">Followed activity is taken from your pinned profile. Open your own profile, for example from the Leaderboard, and tap “Pin as my profile” first.</string>
+    <string name="followed_no_follows_title">You do not follow anyone yet</string>
+    <string name="followed_no_follows_description">Follow players on BeatLeader and their latest scores and ranking will show up here.</string>
+    <string name="followed_no_scores_title">No recent scores</string>
+    <string name="followed_place" translatable="false">%1$d</string>
+    <string name="followed_author_time" translatable="false">· %1$s</string>
+</resources>

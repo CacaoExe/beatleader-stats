@@ -1,0 +1,46 @@
+package io.github.nahaichukplaton.blstats.feature.clans
+
+import io.github.nahaichukplaton.blstats.core.model.CapturedMap
+import io.github.nahaichukplaton.blstats.core.model.Clan
+import io.github.nahaichukplaton.blstats.core.model.ClanDetails
+import io.github.nahaichukplaton.blstats.core.model.ClanSummary
+import io.github.nahaichukplaton.blstats.core.model.Difficulty
+import io.github.nahaichukplaton.blstats.core.model.MapDifficulty
+import io.github.nahaichukplaton.blstats.core.model.MapInfo
+import io.github.nahaichukplaton.blstats.core.model.Player
+import kotlin.time.Duration.Companion.seconds
+
+/** Данные для `@Preview` экранов клана. */
+internal object SampleClansPreview {
+    val summary = ClanSummary(
+        id = 1,
+        tag = "UKR",
+        name = "Ukrainian Saber Community",
+        color = "#ffdd00",
+        iconUrl = null,
+        rank = 3,
+        pp = 123456.78,
+        playersCount = 142,
+        averageAccuracy = 0.9512,
+        capturedMapsCount = 321,
+        rankedPoolPercentCaptured = 0.1234,
+    )
+
+    val details = ClanDetails(summary = summary, description = "We play fast maps and have fun.")
+
+    val members = listOf(
+        Player("1", "Alice", null, "UA", 12345.6, 12, 1, listOf(Clan(1, "UKR", "#ffdd00"))),
+        Player("2", "Bob", null, "FR", 9876.5, 140, 9, listOf(Clan(1, "UKR", "#ffdd00"))),
+    )
+
+    val maps = listOf(
+        CapturedMap(
+            leaderboardId = "b72491",
+            map = MapInfo("h1", "Falling Stars", "", "Demo Artist", "Demo Mapper", null, 0.0, 214.seconds),
+            difficulty = MapDifficulty(Difficulty.ExpertPlus, mode = "Standard", stars = 10.2, ranked = true),
+            rank = 1,
+            pp = 4321.5,
+            averageAccuracy = 0.9321,
+        ),
+    )
+}

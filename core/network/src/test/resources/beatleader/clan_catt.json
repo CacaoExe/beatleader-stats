@@ -1,0 +1,67 @@
+{
+  "metadata": {
+    "itemsPerPage": 2,
+    "page": 1,
+    "total": 256
+  },
+  "data": [
+    {
+      "id": "76561199080950125",
+      "name": "blobby56879",
+      "platform": "steam",
+      "avatar": "https://cdn.assets.beatleader.com/76561199080950125R6.png",
+      "country": "FR",
+      "alias": null,
+      "bot": false,
+      "temporary": false,
+      "pp": 21117.236,
+      "rank": 4,
+      "countryRank": 1,
+      "level": 0,
+      "experience": 0,
+      "prestige": 0,
+      "role": ",mapper,tipper",
+      "clans": null
+    },
+    {
+      "id": "323214",
+      "name": "Orbit",
+      "platform": "oculus",
+      "avatar": "https://cdn.assets.beatleader.com/323214R44.png",
+      "country": "US",
+      "alias": null,
+      "bot": false,
+      "temporary": false,
+      "pp": 19412.201,
+      "rank": 25,
+      "countryRank": 11,
+      "level": 0,
+      "experience": 0,
+      "prestige": 0,
+      "role": "",
+      "clans": null
+    }
+  ],
+  "container": {
+    "id": 57340,
+    "name": "CATT NATION 🤑🐱",
+    "color": "#0400ff",
+    "icon": "https://cdn.assets.beatleader.com/CATTR1clan.png",
+    "tag": "CATT",
+    "leaderID": "76561198308577862",
+    "description": "Like cats? then this clan is for you. Cat enthusiasts ",
+    "bio": "msg me on discord if you want to join: candykainyt https://discord.gg/MHUrEbVB6e",
+    "richBioTimeset": 0,
+    "discordInvite": "",
+    "playersCount": 256,
+    "pp": 482304,
+    "rank": 3,
+    "averageRank": 12267.914,
+    "averageAccuracy": 0.8584716,
+    "rankedPoolPercentCaptured": 0.055485815,
+    "captureLeaderboardsCount": 221,
+    "playerChangesCallback": null,
+    "clanRankingDiscordHook": null,
+    "featuredPlaylists": null
+  }
+}

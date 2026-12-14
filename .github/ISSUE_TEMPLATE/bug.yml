@@ -1,0 +1,32 @@
+name: Баг
+description: Что-то работает не так
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Что происходит
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги воспроизведения
+      placeholder: |
+        1. Открыть профиль игрока …
+        2. …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Ожидалось
+  - type: input
+    id: device
+    attributes:
+      label: Устройство / Android / версия приложения
+  - type: textarea
+    id: logs
+    attributes:
+      label: Логи / скриншоты
+      render: text

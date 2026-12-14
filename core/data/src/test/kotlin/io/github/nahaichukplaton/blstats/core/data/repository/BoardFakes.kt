@@ -1,0 +1,155 @@
+package io.github.nahaichukplaton.blstats.core.data.repository
+
+import io.github.nahaichukplaton.blstats.core.model.Achievement
+import io.github.nahaichukplaton.blstats.core.model.Badge
+import io.github.nahaichukplaton.blstats.core.model.CapturedMap
+import io.github.nahaichukplaton.blstats.core.model.ClanDetails
+import io.github.nahaichukplaton.blstats.core.model.ClanSummary
+import io.github.nahaichukplaton.blstats.core.model.DataError
+import io.github.nahaichukplaton.blstats.core.model.DataResult
+import io.github.nahaichukplaton.blstats.core.model.Difficulty
+import io.github.nahaichukplaton.blstats.core.model.LeaderboardEntry
+import io.github.nahaichukplaton.blstats.core.model.MapDifficulty
+import io.github.nahaichukplaton.blstats.core.model.MapLeaderboard
+import io.github.nahaichukplaton.blstats.core.model.Player
+import io.github.nahaichukplaton.blstats.core.network.Page
+import io.github.nahaichukplaton.blstats.core.network.beatleader.ClanDataSource
+import io.github.nahaichukplaton.blstats.core.network.beatleader.LeaderboardPage
+import io.github.nahaichukplaton.blstats.core.network.beatleader.MapLeaderboardDataSource
+import io.github.nahaichukplaton.blstats.core.network.beatleader.PlayerAwardsDataSource
+import java.time.Instant
+
+/** Запрос страницы лидерборда или клана, который дошёл до сети. */
+internal data class PageRequest(val key: String, val page: Int, val count: Int, val country: String? = null)
+
+internal class FakePlayerAwardsDataSource : PlayerAwardsDataSource {
+    var badges: DataResult<List<Badge>> = DataResult.Success(emptyList())
+    var achievements: DataResult<List<Achievement>> = DataResult.Success(emptyList())
+    val badgeRequests = mutableListOf<String>()
+    val achievementRequests = mutableListOf<String>()
+
+    override suspend fun getPlayerBadges(playerId: String): DataResult<List<Badge>> {
+        badgeRequests += playerId
+        return badges
+    }
+
+    override suspend fun getPlayerAchievements(playerId: String): DataResult<List<Achievement>> {
+        achievementRequests += playerId
+        return achievements
+    }
+}
+
+/** Лидерборд из [entries] с постраничной выдачей, как у сервера. Нет лидерборда в [boards] — `NotFound`. */
+internal class FakeMapLeaderboardDataSource : MapLeaderboardDataSource {
+    val boards = mutableMapOf<String, List<LeaderboardEntry>>()
+    val requests = mutableListOf<PageRequest>()
+
+    /** Если задана, все запросы завершаются этой ошибкой. */
+    var error: DataError? = null
+
+    override suspend fun getLeaderboard(
+        id: String,
+        page: Int,
+        count: Int,
+        country: String?,
+    ): DataResult<LeaderboardPage> {
+        requests += PageRequest(id, page, count, country)
+        val all = boards[id]
+        return when {
+            error != null -> DataResult.Failure(checkNotNull(error))
+            all == null -> DataResult.Failure(DataError.NotFound)
+            else -> {
+                val filtered = if (country == null) all else all.filter { it.player.country.equals(country, true) }
+                DataResult.Success(
+                    LeaderboardPage(
+                        leaderboard = MapLeaderboard(id, testMap(), testDifficulty, totalPlays = filtered.size),
+                        entries = Page(filtered.slice(page, count), page, count, filtered.size),
+                    ),
+                )
+            }
+        }
+    }
+}
+
+internal class FakeClanDataSource : ClanDataSource {
+    var clans: List<ClanSummary> = emptyList()
+    val details = mutableMapOf<String, ClanDetails>()
+    val members = mutableMapOf<String, List<Player>>()
+    val maps = mutableMapOf<String, List<CapturedMap>>()
+    val requests = mutableListOf<PageRequest>()
+    var error: DataError? = null
+
+    override suspend fun getClans(page: Int, count: Int): DataResult<Page<ClanSummary>> {
+        requests += PageRequest("clans", page, count)
+        return error?.let { DataResult.Failure(it) }
+            ?: DataResult.Success(Page(clans.slice(page, count), page, count, clans.size))
+    }
+
+    override suspend fun getClan(tag: String): DataResult<ClanDetails> {
+        requests += PageRequest("clan:$tag", 1, 1)
+        return error?.let { DataResult.Failure(it) }
+            ?: details[tag]?.let { DataResult.Success(it) }
+            ?: DataResult.Failure(DataError.NotFound)
+    }
+
+    override suspend fun getClanMembers(tag: String, page: Int, count: Int): DataResult<Page<Player>> {
+        requests += PageRequest("members:$tag", page, count)
+        val all = members[tag].orEmpty()
+        return error?.let { DataResult.Failure(it) }
+            ?: DataResult.Success(Page(all.slice(page, count), page, count, all.size))
+    }
+
+    override suspend fun getClanMaps(tag: String, page: Int, count: Int): DataResult<Page<CapturedMap>> {
+        requests += PageRequest("maps:$tag", page, count)
+        val all = maps[tag].orEmpty()
+        return error?.let { DataResult.Failure(it) }
+            ?: DataResult.Success(Page(all.slice(page, count), page, count, all.size))
+    }
+}
+
+private fun <T> List<T>.slice(page: Int, count: Int): List<T> = drop((page - 1) * count).take(count)
+
+internal fun testPlayer(id: String, country: String = "FR", rank: Int = 1) = Player(
+    id = id,
+    name = "Player $id",
+    avatarUrl = null,
+    country = country,
+    pp = 1000.0 - rank,
+    rank = rank,
+    countryRank = rank,
+)
+
+internal fun testEntry(scoreId: Long, country: String = "FR") = LeaderboardEntry(
+    scoreId = scoreId,
+    rank = scoreId.toInt(),
+    player = testPlayer("p$scoreId", country, rank = scoreId.toInt()),
+    accuracy = 0.9,
+    pp = 300.0,
+    fullCombo = false,
+    missedNotes = 1,
+    badCuts = 0,
+    postedAt = Instant.ofEpochSecond(1_790_000_000 + scoreId),
+)
+
+internal fun testClan(id: Int) = ClanSummary(
+    id = id,
+    tag = "C$id",
+    name = "Clan $id",
+    color = "#ffffff",
+    iconUrl = null,
+    rank = id,
+    pp = 1000.0,
+    playersCount = 10,
+    averageAccuracy = 0.9,
+    capturedMapsCount = 5,
+    rankedPoolPercentCaptured = 0.1,
+)
+
+internal fun testCapturedMap(index: Int) = CapturedMap(
+    leaderboardId = "lb$index",
+    map = testMap("%040d".format(index)),
+    difficulty = MapDifficulty(Difficulty.ExpertPlus, "Standard", 10.0, ranked = true),
+    rank = 1,
+    pp = 100.0,
+    averageAccuracy = 0.9,
+)

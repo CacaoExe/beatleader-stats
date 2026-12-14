@@ -1,0 +1,24 @@
+# Логины пишутся с @, иначе GitHub не принимает строку. Срабатывает последнее подходящее правило.
+*                         @NahaichukPlaton @bruhthergg
+
+/core/network/            @NahaichukPlaton
+/core/database/           @NahaichukPlaton
+/core/data/               @NahaichukPlaton
+/feature/profile/         @NahaichukPlaton
+/feature/scores/          @NahaichukPlaton
+/feature/compare/         @NahaichukPlaton
+
+/app/                     @bruhthergg
+/core/designsystem/       @bruhthergg
+/feature/search/          @bruhthergg
+/feature/highlights/      @bruhthergg
+/feature/clans/           @bruhthergg
+/.github/                 @bruhthergg
+
+# Общие модули: GitHub зовёт обоих, но засчитывает одобрение любого. Что `:core:model` смотрят оба, проверяем сами.
+/core/model/              @NahaichukPlaton @bruhthergg
+/feature/settings/        @NahaichukPlaton @bruhthergg
+/feature/notifications/   @NahaichukPlaton @bruhthergg
+/core/testing/            @NahaichukPlaton @bruhthergg
+/baselineprofile/         @NahaichukPlaton @bruhthergg
+/gradle/libs.versions.toml @NahaichukPlaton @bruhthergg

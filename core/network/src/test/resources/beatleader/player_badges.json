@@ -1,0 +1,39 @@
+{
+  "id": "76561199080950125",
+  "name": "blobby56879",
+  "badges": [
+    {
+      "id": 1210,
+      "description": "Ghost Notes competition champion! Halloween 2023",
+      "details": null,
+      "image": "https://cdn.assets.beatleader.com/spookbadgetop1.png",
+      "link": "https://www.beatleader.com/event/38",
+      "timeset": 1698883313,
+      "hidden": false,
+      "priority": 0,
+      "playerId": "76561199080950125"
+    },
+    {
+      "id": 1302,
+      "description": "95-98 Ranked weeks champion! 25th June - 5th July 2024",
+      "details": null,
+      "image": "https://cdn.assets.beatleader.com/week_98_badge_s.png",
+      "link": "https://www.beatleader.com/event/51",
+      "timeset": 1720176126,
+      "hidden": false,
+      "priority": 0,
+      "playerId": "76561199080950125"
+    },
+    {
+      "id": 1359,
+      "description": "99-106 Ranked weeks champion! 23-30th August 2024",
+      "details": null,
+      "image": "https://cdn.assets.beatleader.com/weekbadge106.png",
+      "link": "https://www.beatleader.com/event/57",
+      "timeset": 1725112353,
+      "hidden": false,
+      "priority": 0,
+      "playerId": "76561199080950125"
+    }
+  ]
+}

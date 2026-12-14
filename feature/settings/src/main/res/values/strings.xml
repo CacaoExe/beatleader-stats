@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_colors">Colours</string>
+    <string name="settings_buttons">Buttons</string>
+    <string name="settings_button_skewed">Slanted</string>
+    <string name="settings_button_rounded">Rounded</string>
+    <string name="settings_button_pill">Pills</string>
+    <string name="settings_button_chamfer">Cut corners</string>
+    <string name="settings_theme_saber">Red and blue</string>
+    <string name="settings_theme_dusk">Orange and purple</string>
+    <string name="settings_theme_toxic">Lime and teal</string>
+    <string name="settings_theme_sakura">Pink and lilac</string>
+
+    <string name="settings_section_notifications">Notifications</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_notifications_summary">Alerts about the players you follow, checked about once an hour</string>
+    <string name="settings_notify_new_score">New score from people you follow</string>
+    <string name="settings_notify_beaten_score">Someone beat your score</string>
+    <string name="settings_notify_top_pp_play">New top PP play from people you follow</string>
+    <string name="settings_notifications_last_check">Last check: %1$s</string>
+    <string name="settings_notifications_never">Never</string>
+    <string name="settings_battery_hint">Battery saving can delay these alerts</string>
+    <string name="settings_battery_allow">Allow background checks</string>
+    <string name="settings_battery_manual">On Samsung, also remove this app from Sleeping apps or add it to Never sleeping apps (Settings, Battery). On Xiaomi, allow Autostart for this app in the system settings.</string>
+    <string name="settings_section_widget">Widget</string>
+    <string name="settings_widget_summary">Show your profile or the pinned comparison on the home screen</string>
+    <string name="settings_widget_add">Add to home screen</string>
+    <string name="settings_widget_add_compare">Add compare widget</string>
+    <string name="settings_widget_manual">If nothing appears, long-press your home screen, then choose Widgets and BeatLeader Stats (My profile or Compare). On Xiaomi, also allow Autostart for this app in the system settings.</string>
+    <string name="settings_widget_failed">Could not add the widget automatically.</string>
+    <string name="settings_notifications_open_settings">Open settings</string>
+    <string name="settings_notifications_denied">Notifications are blocked. Allow them for BeatLeader Stats in the system settings, then turn this on again.</string>
+
+    <string name="settings_section_storage">Storage</string>
+    <string name="settings_cache">Cache</string>
+    <string name="settings_cache_size">Data, images and the replay viewer: %1$s</string>
+    <string name="settings_size_bytes">%1$s B</string>
+    <string name="settings_size_kb">%1$s KB</string>
+    <string name="settings_size_mb">%1$s MB</string>
+    <string name="settings_cache_loading">Calculating…</string>
+    <string name="settings_cache_clearing">Clearing…</string>
+    <string name="settings_cache_failed">Could not clear the cache. Try again.</string>
+    <string name="settings_cache_clear">Clear</string>
+    <string name="settings_cache_note">Your pinned profile and settings stay</string>
+
+    <string name="settings_section_about">About</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="settings_disclaimer">An unofficial app. It is not affiliated with BeatLeader, BeatSaver or Beat Games. Player stats come from BeatLeader, maps from BeatSaver.</string>
+    <string name="settings_privacy">No account, ads or analytics. To load stats, the app sends player IDs and search text to BeatLeader, and map IDs to BeatSaver.</string>
+    <string name="settings_open_link">Open %1$s</string>
+    <string name="settings_link_open_failed">Can’t open the link</string>
+</resources>

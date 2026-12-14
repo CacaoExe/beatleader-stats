@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="clans_loading">Loading</string>
+    <string name="clan_loading">Loading clan</string>
+    <string name="clans_empty_title">No clans yet</string>
+    <string name="clans_empty_description">The clan ranking is empty right now.</string>
+    <string name="clan_rank">#%1$s</string>
+    <!-- Ровно один — отдельная строка, а в формах plurals везде множественное число: форму Android выбирает по
+         языку системы, и при русском вышло бы «21 player». -->
+    <string name="clan_one_player">1 player</string>
+    <plurals name="clan_players">
+        <item quantity="one">%1$s players</item>
+        <item quantity="other">%1$s players</item>
+    </plurals>
+    <string name="clan_one_map">1 map</string>
+    <plurals name="clan_maps">
+        <item quantity="one">%1$s maps</item>
+        <item quantity="other">%1$s maps</item>
+    </plurals>
+
+    <string name="clan_tab_members">Members</string>
+    <string name="clan_tab_maps">Captured maps</string>
+    <string name="clan_stat_rank">Rank</string>
+    <string name="clan_stat_pp">PP</string>
+    <string name="clan_stat_players">Players</string>
+    <string name="clan_stat_accuracy">Avg accuracy</string>
+    <string name="clan_stat_pool">Ranked pool captured</string>
+    <string name="clan_stat_maps">Captured</string>
+    <string name="clan_members_empty_title">No members</string>
+    <string name="clan_members_empty_description">This clan has no members yet.</string>
+    <string name="clan_maps_empty_title">No captured maps</string>
+    <string name="clan_maps_empty_description">This clan has not captured any map yet.</string>
+    <string name="clan_map_rank_on_map">Clan rank #%1$s</string>
+    <string name="clan_description_show_more">Show more</string>
+    <string name="clan_description_show_less">Show less</string>
+    <string name="clan_player_summary">#%1$s · %2$spp</string>
+</resources>

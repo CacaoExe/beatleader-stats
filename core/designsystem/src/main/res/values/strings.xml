@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Названия сложностей и единицы измерения не переводятся: в игре и в сообществе они английские. -->
+    <string name="ds_difficulty_easy" translatable="false">Easy</string>
+    <string name="ds_difficulty_normal" translatable="false">Normal</string>
+    <string name="ds_difficulty_hard" translatable="false">Hard</string>
+    <string name="ds_difficulty_expert" translatable="false">Expert</string>
+    <string name="ds_difficulty_expert_plus" translatable="false">Expert+</string>
+    <string name="ds_difficulty_with_stars" translatable="false">%1$s · %2$s★</string>
+    <string name="ds_pp_value" translatable="false">%1$spp</string>
+    <string name="ds_map_credits" translatable="false">%1$s · %2$s</string>
+    <string name="ds_full_combo" translatable="false">FC</string>
+    <!-- Язык форматирования чисел и дат: тот, на котором показан интерфейс (ресурсы выбираются по языку приложения). -->
+    <string name="ds_format_locale" translatable="false">en</string>
+
+    <!-- Ошибки на карточке уровня. Ровно одна — отдельная строка, а во всех формах ниже «misses»: форму
+         Android выбирает по языку системы, и при украинском вышло бы «21 miss», при японском «1 misses». -->
+    <string name="ds_one_miss">1 miss</string>
+    <plurals name="ds_misses">
+        <item quantity="one">%1$d misses</item>
+        <item quantity="other">%1$d misses</item>
+    </plurals>
+
+    <string name="ds_skill_acc">Acc</string>
+    <string name="ds_skill_tech">Tech</string>
+    <string name="ds_skill_pass">Pass</string>
+    <string name="ds_skill_triangle_description">Skill triangle: Acc %1$s pp, Tech %2$s pp, Pass %3$s pp</string>
+
+    <string name="ds_cover_description">Cover of %1$s</string>
+    <string name="ds_avatar_description">Avatar of %1$s</string>
+    <string name="ds_full_combo_description">Full combo</string>
+    <string name="ds_difficulty_stars_description">%1$s, %2$s stars</string>
+
+    <string name="ds_error_network">No internet connection. Check your network and try again.</string>
+    <string name="ds_error_not_found">Not found. It may have been removed.</string>
+    <string name="ds_error_rate_limited">Too many requests. Try again in a moment.</string>
+    <string name="ds_error_unknown">Unable to load data. Try again later.</string>
+    <string name="ds_retry">Retry</string>
+
+    <!-- Подписи, общие для нескольких экранов. -->
+    <string name="ds_you">You</string>
+    <string name="ds_new_score">New score</string>
+    <string name="ds_pin_a_profile">Pin a profile</string>
+    <string name="ds_scope_global">Global</string>
+    <string name="ds_loading_more">Loading more</string>
+    <string name="ds_undo">Undo</string>
+    <string name="ds_search_clear">Clear</string>
+    <string name="ds_sort_label">Sort by: %1$s</string>
+
+    <string name="ds_time_just_now">just now</string>
+    <string name="ds_time_minutes_ago">%1$dm ago</string>
+    <string name="ds_time_hours_ago">%1$dh ago</string>
+    <string name="ds_time_days_ago">%1$dd ago</string>
+</resources>

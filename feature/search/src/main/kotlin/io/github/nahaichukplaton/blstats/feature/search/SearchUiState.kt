@@ -1,0 +1,87 @@
+package io.github.nahaichukplaton.blstats.feature.search
+
+import io.github.nahaichukplaton.blstats.core.model.DataError
+import io.github.nahaichukplaton.blstats.core.model.FollowedPlayer
+import io.github.nahaichukplaton.blstats.core.model.Player
+
+/**
+ * Состояние экрана поиска.
+ *
+ * @property query текст в поле ввода как есть, без обрезки пробелов.
+ * @property following подписки закреплённого «моего профиля». Показываются как подсказка, пока запрос
+ * пустой ([SearchResults.Idle]).
+ * @property topPlayers верх глобального рейтинга. Показывается под подписками, тоже только при пустом запросе.
+ * @property myCountry код страны закреплённого профиля (`FR`); `null` — профиль не закреплён или страна неизвестна:
+ * переключатель «мировой / страна» скрыт. Заполняется только на лидерборде.
+ * @property rankingScope выбранный рейтинг. Страна действует, лишь пока известна [myCountry]: см. [countryRanking].
+ * @property rankingPending лидерборд ещё не знает, какой рейтинг показывать (не прочитан выбор или грузится страна
+ * профиля): заголовок раздела скрыт, чтобы не назвать рейтинг мировым.
+ */
+data class SearchUiState(
+    val query: String = "",
+    val results: SearchResults = SearchResults.Idle,
+    val following: FollowingSuggestions = FollowingSuggestions.Loading,
+    val topPlayers: TopPlayers = TopPlayers.Loading,
+    val myCountry: String? = null,
+    val rankingScope: RankingScope = RankingScope.Global,
+    val rankingPending: Boolean = false,
+) {
+    /** Показан рейтинг страны [myCountry], а не мировой. */
+    val countryRanking: Boolean get() = myCountry != null && rankingScope == RankingScope.Country
+}
+
+/** Какой рейтинг показывать на лидерборде. */
+enum class RankingScope { Global, Country }
+
+/** Подсказка при пустом запросе: на кого подписан закреплённый профиль. */
+sealed interface FollowingSuggestions {
+    /** Экран работает без подсказки с подписками (лидерборд): их не грузят и не показывают. */
+    data object Hidden : FollowingSuggestions
+
+    /** Профиль не закреплён: подписки брать не у кого. */
+    data object NoProfile : FollowingSuggestions
+
+    /** Закреплённый профиль ещё не прочитан или подписки ещё загружаются. */
+    data object Loading : FollowingSuggestions
+
+    /** [players] пустой, если профиль ни на кого не подписан. */
+    data class Loaded(val players: List<FollowedPlayer>) : FollowingSuggestions
+
+    data class Failed(val error: DataError) : FollowingSuggestions
+}
+
+/** Подсказка при пустом запросе: верх глобального рейтинга. */
+sealed interface TopPlayers {
+    data object Loading : TopPlayers
+
+    data class Loaded(val players: List<Player>) : TopPlayers
+
+    data class Failed(val error: DataError) : TopPlayers
+}
+
+sealed interface SearchResults {
+    /** Запрос пустой, искать нечего. */
+    data object Idle : SearchResults
+
+    data object Loading : SearchResults
+
+    data class Loaded(val players: List<Player>) : SearchResults
+
+    /** Запрос выполнен, но никого не нашлось. [query] — запрос (без пробелов по краям), по которому искали. */
+    data class Empty(val query: String) : SearchResults
+
+    data class Failed(val error: DataError) : SearchResults
+}
+
+sealed interface SearchEvent {
+    data class QueryChanged(val query: String) : SearchEvent
+
+    /** Повторить последний запрос после ошибки. */
+    data object Retry : SearchEvent
+
+    /** Выбран мировой рейтинг или рейтинг страны закреплённого профиля; выбор запоминается. */
+    data class RankingScopeSelected(val scope: RankingScope) : SearchEvent
+
+    /** Повторить загрузку подсказок (подписок и рейтинга), которые не загрузились. */
+    data object RetrySuggestions : SearchEvent
+}

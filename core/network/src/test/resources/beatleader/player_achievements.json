@@ -1,0 +1,96 @@
+[
+  {
+    "id": 27573,
+    "playerId": "76561199080950125",
+    "achievementDescriptionId": 2,
+    "achievementDescription": {
+      "id": 2,
+      "name": "Ranked Week 100",
+      "description": "Our big poll for the anniversary ranked week to help us gather feedback and keep improving the system.",
+      "link": "https://beatleader.com/week100",
+      "levels": [
+        {
+          "id": 4,
+          "image": "https://cdn.assets.beatleader.com/Achievement-2-1-big.png",
+          "smallImage": "https://cdn.assets.beatleader.com/Achievement-2-1-small.png",
+          "name": "Poll Participant",
+          "description": "Answered the poll",
+          "detailedDescription": null,
+          "color": "#20124d",
+          "value": null,
+          "level": 1,
+          "achievementDescriptionId": 2
+        }
+      ]
+    },
+    "levelId": 4,
+    "level": {
+      "id": 4,
+      "image": "https://cdn.assets.beatleader.com/Achievement-2-1-big.png",
+      "smallImage": "https://cdn.assets.beatleader.com/Achievement-2-1-small.png",
+      "name": "Poll Participant",
+      "description": "Answered the poll",
+      "detailedDescription": null,
+      "color": "#20124d",
+      "value": null,
+      "level": 1,
+      "achievementDescriptionId": 2
+    },
+    "additionalLevels": null,
+    "timeset": 1720822563,
+    "count": 0
+  },
+  {
+    "id": 28864,
+    "playerId": "76561199080950125",
+    "achievementDescriptionId": 8,
+    "achievementDescription": {
+      "id": 8,
+      "name": "Love Live! Birthday Pack 2026",
+      "description": "Competition and an event where players collected stickers for passing maps",
+      "link": "https://beatleader.com/event/lovelive",
+      "levels": [
+        {
+          "id": 18,
+          "image": "https://cdn.assets.beatleader.com/Achievement-8-1-big.png",
+          "smallImage": "https://cdn.assets.beatleader.com/Achievement-8-1-small.png",
+          "name": "LoveLiver",
+          "description": "Passed a map and created a sticker canvas",
+          "detailedDescription": null,
+          "color": "#a42587",
+          "value": null,
+          "level": 1,
+          "achievementDescriptionId": 8
+        },
+        {
+          "id": 19,
+          "image": "https://cdn.assets.beatleader.com/Achievement-8-2-big.gif",
+          "smallImage": "https://cdn.assets.beatleader.com/Achievement-8-2-small.gif",
+          "name": "Happy Yu!",
+          "description": "Collected all 54 idols!",
+          "detailedDescription": null,
+          "color": "#a42587",
+          "value": null,
+          "level": 2,
+          "achievementDescriptionId": 8
+        }
+      ]
+    },
+    "levelId": 18,
+    "level": {
+      "id": 18,
+      "image": "https://cdn.assets.beatleader.com/Achievement-8-1-big.png",
+      "smallImage": "https://cdn.assets.beatleader.com/Achievement-8-1-small.png",
+      "name": "LoveLiver",
+      "description": "Passed a map and created a sticker canvas",
+      "detailedDescription": null,
+      "color": "#a42587",
+      "value": null,
+      "level": 1,
+      "achievementDescriptionId": 8
+    },
+    "additionalLevels": null,
+    "timeset": 1771625517,
+    "count": 0
+  }
+]

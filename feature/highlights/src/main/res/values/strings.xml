@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="highlight_replay_preparing">Looking up the preview point…</string>
+    <string name="highlight_replay_no_map">This map’s archive is no longer on BeatSaver, so its preview point is unknown.</string>
+    <string name="highlight_replay_failed">Could not find the preview point. Check your connection and try again.</string>
+
+    <string name="highlight_replay_loading">Loading the replay. If it does not start, press play in the viewer.</string>
+    <string name="highlight_replay_playing">Playing the preview fragment</string>
+    <string name="highlight_replay_window_ended">The preview fragment is over</string>
+    <string name="highlight_replay_full">Playing the replay in full</string>
+    <string name="highlight_replay_repeat">Repeat</string>
+    <string name="highlight_replay_watch_full">Watch in full</string>
+    <string name="highlight_replay_browser">Open in browser</string>
+</resources>

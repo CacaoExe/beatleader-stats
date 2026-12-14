@@ -1,0 +1,32 @@
+# Надстройка над конфигом detekt по умолчанию (buildUponDefaultConfig = true).
+
+naming:
+  FunctionNaming:
+    # Composable-функции называются с заглавной буквы.
+    ignoreAnnotated: ['Composable']
+  TopLevelPropertyNaming:
+    constantPattern: '[A-Z][A-Za-z0-9_]*'
+
+style:
+  MagicNumber:
+    ignoreAnnotated: ['Preview']
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+  UnusedPrivateMember:
+    # Функции превью нигде не вызываются.
+    ignoreAnnotated: ['Preview']
+  MaxLineLength:
+    maxLineLength: 120
+
+complexity:
+  LongParameterList:
+    # У Composable-функций параметров обычно много.
+    ignoreAnnotated: ['Composable']
+  LongMethod:
+    ignoreAnnotated: ['Composable']
+
+formatting:
+  MaximumLineLength:
+    maxLineLength: 120
+  FunctionNaming:
+    active: false

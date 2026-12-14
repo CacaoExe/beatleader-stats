@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scores_sort_pp">PP</string>
+    <string name="scores_sort_date">Date</string>
+    <string name="scores_sort_accuracy">Accuracy</string>
+    <string name="scores_sort_stars">Stars</string>
+    <string name="scores_sort_rank">Rank on map</string>
+    <string name="scores_sort_mistakes">Mistakes</string>
+    <string name="scores_sort_pauses">Pauses</string>
+    <string name="scores_loading">Loading scores</string>
+    <string name="score_loading">Loading score</string>
+    <string name="score_stats_loading">Loading score statistics</string>
+    <string name="board_loading">Loading leaderboard</string>
+    <string name="board_header_loading">Loading map</string>
+    <string name="scores_empty_title">No scores yet</string>
+    <string name="scores_empty_description">This player has no scores on BeatLeader.</string>
+    <string name="scores_search_hint">Search maps</string>
+    <string name="scores_search_empty_title">Nothing found</string>
+    <string name="scores_search_empty_description">No scores match this title, artist or mapper.</string>
+    <string name="scores_detail_rank">#%1$s on the map</string>
+    <!-- Паузы на карточке скора. Ровно одна — отдельная строка, а во всех формах ниже «pauses»: форму
+         Android выбирает по языку системы, и при украинском вышло бы «21 pause», при японском «1 pauses». -->
+    <string name="scores_detail_one_pause">1 pause</string>
+    <plurals name="scores_detail_pauses">
+        <item quantity="one">%d pauses</item>
+        <item quantity="other">%d pauses</item>
+    </plurals>
+
+    <string name="score_map_credits" translatable="false">%1$s · %2$s</string>
+    <string name="score_rank_value" translatable="false">#%1$s</string>
+    <string name="score_pp" translatable="false">PP</string>
+
+    <string name="score_accuracy">Accuracy</string>
+    <string name="score_rank">Rank on map</string>
+    <string name="score_points">Score</string>
+    <string name="score_max_combo">Max combo</string>
+
+    <string name="score_section_mistakes">Mistakes</string>
+    <string name="score_misses">Missed notes</string>
+    <string name="score_bad_cuts">Bad cuts</string>
+    <string name="score_bomb_cuts">Bombs hit</string>
+    <string name="score_walls_hit">Walls hit</string>
+    <string name="score_pauses">Pauses</string>
+
+    <string name="score_section_stats">Details</string>
+    <string name="score_fc_accuracy">FC accuracy</string>
+    <string name="score_left_hand">Left hand</string>
+    <string name="score_right_hand">Right hand</string>
+    <string name="score_average_cut_note">average cut, out of 115</string>
+
+    <string name="score_played_at">Played: %1$s</string>
+
+    <string name="score_highlight">Watch highlight</string>
+    <string name="score_map_leaderboard">Map Leaderboard</string>
+    <string name="score_share">Share score</string>
+
+    <string name="board_scope_country" translatable="false">%1$s %2$s</string>
+    <string name="board_your_place">Your place</string>
+    <string name="board_plays">Plays: %1$s</string>
+    <string name="board_empty_title">No results yet</string>
+    <string name="board_empty">Nobody has set a score on this map.</string>
+    <string name="board_empty_country">Nobody from your country has set a score on this map.</string>
+    <string name="share_title_with_player" translatable="false">%1$s — %2$s [%3$s]</string>
+    <string name="share_title" translatable="false">%1$s [%2$s]</string>
+
+
+    <string name="modifier_da">Disappearing Arrows</string>
+    <string name="modifier_fs">Faster Song</string>
+    <string name="modifier_ss">Slower Song</string>
+    <string name="modifier_sf">Super Fast Song</string>
+    <string name="modifier_gn">Ghost Notes</string>
+    <string name="modifier_na">No Arrows</string>
+    <string name="modifier_nb">No Bombs</string>
+    <string name="modifier_nf">No Fail</string>
+    <string name="modifier_no">No Walls</string>
+    <string name="modifier_pm">Pro Mode</string>
+    <string name="modifier_sc">Small Notes</string>
+    <string name="modifier_sa">Strict Angles</string>
+</resources>

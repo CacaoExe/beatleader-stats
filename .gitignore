@@ -1,0 +1,47 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+.kotlin/
+
+# Android Studio / IntelliJ
+.idea/*
+!.idea/codeStyles/
+!.idea/inspectionProfiles/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Local config — НЕ коммитить
+local.properties
+*.keystore
+*.jks
+keystore.properties
+secrets.properties
+google-services.json
+
+# Outputs
+*.apk
+*.aab
+output-metadata.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Инструменты и заметки разработчиков: лежат только локально
+/.claude/
+/CLAUDE.md
+CLAUDE.local.md
+/DESIGN.md
+/PRODUCT.md
+/.impeccable/
+/.superpowers/
+/tmp/
+/design/
+/docs/store/
+/docs/privacy-policy.md
+
+# Python
+__pycache__/

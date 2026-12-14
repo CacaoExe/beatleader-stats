@@ -1,0 +1,169 @@
+package io.github.nahaichukplaton.blstats.feature.scores.details
+
+import androidx.lifecycle.SavedStateHandle
+import io.github.nahaichukplaton.blstats.core.data.repository.PlayerRepository
+import io.github.nahaichukplaton.blstats.core.model.DataError
+import io.github.nahaichukplaton.blstats.core.model.DataResult
+import io.github.nahaichukplaton.blstats.core.testing.data.SampleData
+import io.github.nahaichukplaton.blstats.core.testing.repository.FakePlayerRepository
+import io.github.nahaichukplaton.blstats.core.testing.repository.FakeScoreRepository
+import io.github.nahaichukplaton.blstats.feature.scores.navigation.ScoreDetailsDestination
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ScoreDetailsViewModelTest {
+    private val score = SampleData.scores.first()
+    private val stats = checkNotNull(SampleData.scoreStats(score.id))
+    private val playerName = checkNotNull(SampleData.players.firstOrNull { it.id == score.playerId }).name
+
+    @AfterEach
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun TestScope.viewModel(
+        repository: FakeScoreRepository = FakeScoreRepository(),
+        players: PlayerRepository = FakePlayerRepository(),
+        scoreId: Long = score.id,
+    ): ScoreDetailsViewModel {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        return ScoreDetailsViewModel(
+            SavedStateHandle(mapOf(ScoreDetailsDestination.ARG_SCORE_ID to scoreId)),
+            repository,
+            players,
+        )
+    }
+
+    private fun TestScope.loadedViewModel(): ScoreDetailsViewModel = viewModel().also { advanceUntilIdle() }
+
+    @Test
+    fun `starts loading`() = runTest {
+        val viewModel = viewModel()
+
+        assertEquals(
+            ScoreDetailsUiState(score = ScoreState.Loading, stats = StatsState.Loading),
+            viewModel.uiState.value,
+        )
+    }
+
+    @Test
+    fun `loads the score and its stats`() = runTest {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        assertEquals(
+            ScoreDetailsUiState(
+                score = ScoreState.Loaded(score),
+                stats = StatsState.Loaded(stats),
+                playerName = playerName,
+            ),
+            viewModel.uiState.value,
+        )
+    }
+
+    @Test
+    fun `unknown score id gives not found`() = runTest {
+        val viewModel = viewModel(scoreId = 404L)
+        advanceUntilIdle()
+
+        assertEquals(ScoreState.Failed(DataError.NotFound), viewModel.uiState.value.score)
+    }
+
+    @Test
+    fun `score without stats is still shown`() = runTest {
+        val viewModel = viewModel(repository = FakeScoreRepository(scoreStats = { null }))
+        advanceUntilIdle()
+
+        assertEquals(
+            ScoreDetailsUiState(
+                score = ScoreState.Loaded(score),
+                stats = StatsState.Unavailable,
+                playerName = playerName,
+            ),
+            viewModel.uiState.value,
+        )
+    }
+
+    @Test
+    fun `network failure is shown and retry loads everything`() = runTest {
+        val repository = FakeScoreRepository().apply { error = DataError.Network }
+        val viewModel = viewModel(repository)
+        advanceUntilIdle()
+
+        assertEquals(ScoreState.Failed(DataError.Network), viewModel.uiState.value.score)
+
+        repository.error = null
+        viewModel.onEvent(ScoreDetailsEvent.Retry)
+
+        assertEquals(ScoreState.Loading, viewModel.uiState.value.score)
+
+        advanceUntilIdle()
+
+        assertEquals(
+            ScoreDetailsUiState(
+                score = ScoreState.Loaded(score),
+                stats = StatsState.Loaded(stats),
+                playerName = playerName,
+            ),
+            viewModel.uiState.value,
+        )
+    }
+
+    @Test
+    fun `opening a highlight is left to navigation`() = runTest {
+        val viewModel = loadedViewModel()
+        val before = viewModel.uiState.value
+
+        viewModel.onEvent(ScoreDetailsEvent.OpenHighlight(score.id, score.map.hash))
+        advanceUntilIdle()
+
+        assertEquals(before, viewModel.uiState.value)
+    }
+
+    @Test
+    fun `score is shown without a player name when the profile does not load`() = runTest {
+        val viewModel = viewModel(players = FakePlayerRepository().apply { error = DataError.Network })
+        advanceUntilIdle()
+
+        assertEquals(ScoreState.Loaded(score), viewModel.uiState.value.score)
+        assertNull(viewModel.uiState.value.playerName)
+    }
+
+    @Test
+    fun `share and map leaderboard are left to the screen and navigation`() = runTest {
+        val viewModel = loadedViewModel()
+        val before = viewModel.uiState.value
+
+        viewModel.onEvent(ScoreDetailsEvent.OpenMapLeaderboard(score.leaderboardId))
+        viewModel.onEvent(ScoreDetailsEvent.Share("text"))
+        advanceUntilIdle()
+
+        assertEquals(before, viewModel.uiState.value)
+    }
+
+    @Test
+    fun `player name comes from the cache before the network returns`() = runTest {
+        val cached = FakePlayerRepository()
+        cached.refreshPlayer(score.playerId, force = false)
+        val offline = object : PlayerRepository by cached {
+            override suspend fun refreshPlayer(id: String, force: Boolean): DataResult<Unit> = awaitCancellation()
+        }
+
+        val viewModel = viewModel(players = offline)
+        advanceUntilIdle()
+
+        assertEquals(playerName, viewModel.uiState.value.playerName)
+    }
+}

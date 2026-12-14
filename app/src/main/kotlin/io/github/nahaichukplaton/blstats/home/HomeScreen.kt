@@ -1,0 +1,73 @@
+package io.github.nahaichukplaton.blstats.home
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import io.github.nahaichukplaton.blstats.R
+import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsBackground
+import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
+
+/**
+ * Вкладка «Главная»: плитки, которые открывают функции приложения.
+ * Плитка сравнения показывает имена закреплённой пары.
+ */
+@Composable
+fun HomeScreen(state: HomeUiState, onEvent: (HomeEvent) -> Unit, modifier: Modifier = Modifier) {
+    val pinned = state.pinnedComparison
+    val compareSubtitle = pinned?.let { stringResource(R.string.home_compare_pinned_names, it.nameA, it.nameB) }
+    val tiles = listOf(
+        HomeTileItem(
+            title = stringResource(R.string.home_leaderboard),
+            iconRes = R.drawable.ic_home_leaderboard,
+            onClick = { onEvent(HomeEvent.OpenLeaderboard) },
+        ),
+        HomeTileItem(
+            title = stringResource(R.string.home_clans),
+            iconRes = R.drawable.ic_home_clans,
+            onClick = { onEvent(HomeEvent.OpenClans) },
+        ),
+        HomeTileItem(
+            title = stringResource(R.string.home_follows),
+            iconRes = R.drawable.ic_home_follows,
+            onClick = { onEvent(HomeEvent.OpenFollows) },
+        ),
+        HomeTileItem(
+            title = stringResource(R.string.home_followed_activity),
+            iconRes = R.drawable.ic_home_followed_activity,
+            onClick = { onEvent(HomeEvent.OpenFollowedActivity) },
+        ),
+        HomeTileItem(
+            title = stringResource(R.string.home_compare),
+            iconRes = R.drawable.ic_home_compare,
+            subtitle = compareSubtitle,
+            onClick = { onEvent(HomeEvent.OpenCompare) },
+            wide = true,
+        ),
+    )
+    HomeTileGrid(tiles = tiles, modifier = modifier.fillMaxSize())
+}
+
+@Preview
+@Composable
+private fun HomeScreenPreview() {
+    BlStatsTheme {
+        BlStatsBackground {
+            HomeScreen(state = HomeUiState(), onEvent = {})
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun HomeScreenPinnedPreview() {
+    BlStatsTheme {
+        BlStatsBackground {
+            HomeScreen(
+                state = HomeUiState(PinnedComparisonLabel(nameA = "Alice", nameB = "Bob")),
+                onEvent = {},
+            )
+        }
+    }
+}
