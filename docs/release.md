@@ -21,7 +21,7 @@ keytool -genkeypair -v \
 
 ## 2. Ключ для сборки (в каждом терминале)
 
-Релиз собирается локально. `app/build.gradle.kts` берёт ключ из переменных окружения.
+Релиз собирается локально или на GitHub (см. ниже). `app/build.gradle.kts` берёт ключ из переменных окружения.
 Без них release собирается неподписанным (`app-release-unsigned.apk`), и это нормально для проверки R8.
 
 ```sh
@@ -33,6 +33,19 @@ export BLSTATS_KEY_PASSWORD=...
 
 Сверить ключ: `keytool -list -v -keystore ~/keys/blstats-upload.jks -alias upload | grep SHA256` должен
 дать `BB:15:11:02:63:CC:3D:37:63:7C:02:75:78:75:A1:E3:A5:48:1D:B9:F7:A8:CD:14:91:FD:4D:DC:37:0C:9B:24`.
+
+### Сборка на GitHub
+
+Workflow `.github/workflows/release.yml` собирает подписанные AAB и APK по тегу `v*` или вручную
+(Actions → Release build → Run workflow) и кладёт их вместе с `mapping.txt` в артефакты запуска.
+Нужны включённые GitHub Actions и четыре секрета (Settings → Secrets and variables → Actions):
+
+| Секрет | Что положить |
+|---|---|
+| `BLSTATS_KEYSTORE_BASE64` | файл ключа в base64: `base64 -w0 ~/keys/blstats-upload.jks` |
+| `BLSTATS_KEYSTORE_PASSWORD` | пароль хранилища |
+| `BLSTATS_KEY_ALIAS` | `upload` |
+| `BLSTATS_KEY_PASSWORD` | пароль ключа |
 
 ## 3. Выпустить версию
 
