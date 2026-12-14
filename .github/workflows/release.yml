@@ -80,7 +80,8 @@ jobs:
       - name: Upload AAB and APK
         uses: actions/upload-artifact@v7
         with:
-          name: app-release-${{ github.ref_name }}
+          # В имени артефакта нельзя "/", а в имени ветки он бывает: для ручного запуска берём SHA.
+          name: app-release-${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
           path: |
             app/build/outputs/bundle/release/*.aab
             app/build/outputs/apk/release/*.apk
