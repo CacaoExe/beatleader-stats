@@ -25,7 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -58,8 +57,6 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import io.github.nahaichukplaton.blstats.core.designsystem.R as DsR
-
-private const val NewFillAlpha = 0.14f
 
 /**
  * История уведомлений.
@@ -153,15 +150,14 @@ private fun dayLabel(date: LocalDate, today: LocalDate): String = when (date) {
 @Composable
 private fun NotificationCard(row: NotificationRow, onClick: () -> Unit) {
     val newState = stringResource(R.string.notifications_new)
-    val accent = BlStatsTheme.palette.accentStart
     BlStatsCard(
         onClick = onClick,
+        glow = row.isNew,
         modifier = Modifier.semantics { if (row.isNew) stateDescription = newState },
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(if (row.isNew) accent.copy(alpha = NewFillAlpha) else Color.Transparent)
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -176,7 +172,7 @@ private fun NotificationCard(row: NotificationRow, onClick: () -> Unit) {
                 contentScale = ContentScale.Crop,
             )
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                TitleRow(type = row.record.type, isNew = row.isNew, accent = accent)
+                TitleRow(type = row.record.type, onGlow = row.isNew)
                 Text(
                     text = row.record.playerName,
                     style = MaterialTheme.typography.titleSmall,
@@ -194,30 +190,30 @@ private fun NotificationCard(row: NotificationRow, onClick: () -> Unit) {
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Stats(row.record)
+                Stats(row.record, onGlow = row.isNew)
             }
         }
     }
 }
 
 @Composable
-private fun TitleRow(type: NotificationType, isNew: Boolean, accent: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (isNew) {
-            Box(Modifier.size(8.dp).clip(CircleShape).background(accent))
-        }
-        Text(
-            text = stringResource(titleRes(type)),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
-        )
-    }
+private fun TitleRow(type: NotificationType, onGlow: Boolean) {
+    Text(
+        text = stringResource(titleRes(type)),
+        style = MaterialTheme.typography.labelMedium,
+        color = accentTextColor(onGlow),
+    )
 }
+
+/** На свечении карточки акцент `primary` не дотягивает до 4,5:1 у левого края, поэтому там текст белый. */
+@Composable
+private fun accentTextColor(onGlow: Boolean) =
+    if (onGlow) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary
 
 /** Точность и PP скора; у побитого скора ещё и точность скора закреплённого игрока. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Stats(record: NotificationRecord) {
+private fun Stats(record: NotificationRecord, onGlow: Boolean) {
     val locale = currentLocale()
     val numbers = MaterialTheme.typography.labelMedium.tabularNumbers()
     FlowRow(
@@ -229,7 +225,7 @@ private fun Stats(record: NotificationRecord) {
             Text(
                 text = stringResource(DsR.string.ds_pp_value, formatDecimal(record.pp, locale)),
                 style = numbers,
-                color = MaterialTheme.colorScheme.primary,
+                color = accentTextColor(onGlow),
                 softWrap = false,
             )
         }
