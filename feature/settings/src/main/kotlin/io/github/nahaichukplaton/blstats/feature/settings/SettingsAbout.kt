@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
+private const val PRIVACY_POLICY_URL = "https://bruhthergg.github.io/blstats-privacy/privacy-policy"
 private const val BEATLEADER_URL = "https://beatleader.com"
 private const val BEATSAVER_URL = "https://beatsaver.com"
 
@@ -50,6 +51,10 @@ internal fun AboutSection(versionName: String) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+    LinkRow(
+        name = stringResource(R.string.settings_privacy_policy),
+        onClick = { openLink(PRIVACY_POLICY_URL) },
+    )
     LinkRow(name = "BeatLeader", onClick = { openLink(BEATLEADER_URL) })
     LinkRow(name = "BeatSaver", onClick = { openLink(BEATSAVER_URL) })
 }

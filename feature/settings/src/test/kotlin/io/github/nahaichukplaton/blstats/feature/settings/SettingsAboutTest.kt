@@ -45,6 +45,22 @@ class SettingsAboutTest {
     }
 
     @Test
+    fun `the privacy policy row opens the published policy`() {
+        val opened = mutableListOf<String>()
+        show(
+            object : UriHandler {
+                override fun openUri(uri: String) {
+                    opened += uri
+                }
+            },
+        )
+
+        composeRule.onNodeWithText("Privacy policy").assertIsDisplayed().performClick()
+
+        assertEquals(listOf("https://bruhthergg.github.io/blstats-privacy/privacy-policy"), opened)
+    }
+
+    @Test
     fun `a link without a browser shows a message instead of crashing`() {
         show(
             object : UriHandler {

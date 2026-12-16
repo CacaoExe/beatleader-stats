@@ -47,6 +47,7 @@
     <string name="settings_section_about">About</string>
     <string name="settings_version">Version %1$s</string>
     <string name="settings_disclaimer">An unofficial app. It is not affiliated with BeatLeader, BeatSaver or Beat Games. Player stats come from BeatLeader, maps from BeatSaver.</string>
+    <string name="settings_privacy_policy">Privacy policy</string>
     <string name="settings_privacy">No account, ads or analytics. To load stats, the app sends player IDs and search text to BeatLeader, and map IDs to BeatSaver.</string>
     <string name="settings_open_link">Open %1$s</string>
     <string name="settings_link_open_failed">Can’t open the link</string>
