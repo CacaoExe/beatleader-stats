@@ -4,6 +4,7 @@ import io.github.nahaichukplaton.blstats.core.model.GlobalMap
 import io.github.nahaichukplaton.blstats.core.model.GlobalMapClan
 import io.github.nahaichukplaton.blstats.core.model.GlobalMapPoint
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
@@ -17,6 +18,15 @@ private const val SpiralStart = 0.5
 
 /** Просвет между участками кланов, в единицах раскладки (шаг между точками около 1,7). */
 private const val TerritoryGap = 1.6
+
+/**
+ * Если два самых крупных клана ближе друг к другу, их координаты ничего не говорят о взаимном положении, а масштаб по
+ * ним вышел бы огромным.
+ */
+private const val MinServerDistance = 1.0
+
+/** Координаты дальше этого предела — ошибка сервера: клан ставится как клан без координат. */
+private const val MaxServerCoordinate = 1e9
 
 /** Погрешность, с которой касание участков не считается наложением. */
 private const val TouchTolerance = 1e-6
@@ -161,7 +171,8 @@ fun layOutGlobalMap(map: GlobalMap): GlobalMapLayout {
 
 /** Круг, которому ищется место рядом с ([x], [y]) — координатами сервера; нули значат, что сервер места не задал. */
 private class WishedDisc(val x: Double, val y: Double, val radius: Double) {
-    val hasPlace: Boolean get() = x != 0.0 || y != 0.0
+    val hasPlace: Boolean
+        get() = (x != 0.0 || y != 0.0) && abs(x) < MaxServerCoordinate && abs(y) < MaxServerCoordinate
     val area: Double get() = radius * radius
 }
 
@@ -174,15 +185,15 @@ private fun territoryRadius(count: Int): Double = spiralRadius(count - 1, count)
 /** Ставит круги по очереди; результат в том же порядке, что и [wishes]. */
 private fun placeDiscs(wishes: List<WishedDisc>): List<Disc> {
     val known = wishes.filter { it.hasPlace }
-    val scale = serverScale(known)
-    // Середина карты для кланов без координат: центр масс остальных. Без единой координаты это просто ноль.
+    val server = serverFrame(known)
+    // Место для кланов без координат: центр масс остальных. Без единой координаты это просто ноль.
     val area = known.sumOf { it.area }.coerceAtLeast(1.0)
-    val middleX = known.sumOf { it.x * it.area } / area * scale
-    val middleY = known.sumOf { it.y * it.area } / area * scale
+    val middleX = known.sumOf { server.x(it) * it.area } / area
+    val middleY = known.sumOf { server.y(it) * it.area } / area
     val placed = ArrayList<Disc>(wishes.size)
     for (wish in wishes) {
         placed += if (wish.hasPlace) {
-            nearestFreePlace(wish.x * scale, wish.y * scale, wish.radius, placed)
+            nearestFreePlace(server.x(wish), server.y(wish), wish.radius, placed)
         } else {
             nearestFreePlace(middleX, middleY, wish.radius, placed)
         }
@@ -190,12 +201,23 @@ private fun placeDiscs(wishes: List<WishedDisc>): List<Disc> {
     return placed
 }
 
-/** Масштаб координат сервера, при котором два самых крупных клана с координатами стоят вплотную. */
-private fun serverScale(known: List<WishedDisc>): Double {
-    if (known.size < 2) return 1.0
-    val (first, second) = known
+/** Перевод координат сервера в раскладку: ноль в ([originX], [originY]), длины умножаются на [scale]. */
+private class ServerFrame(private val originX: Double, private val originY: Double, private val scale: Double) {
+    fun x(disc: WishedDisc): Double = (disc.x - originX) * scale
+
+    fun y(disc: WishedDisc): Double = (disc.y - originY) * scale
+}
+
+/**
+ * Масштаб, при котором два самых крупных клана с координатами стоят вплотную, и ноль между ними. Ноль нужен рядом с
+ * участками: вдали от него у `Float` не хватает точности, и точки слиплись бы.
+ */
+private fun serverFrame(known: List<WishedDisc>): ServerFrame {
+    val first = known.firstOrNull() ?: return ServerFrame(0.0, 0.0, 1.0)
+    val second = known.getOrElse(1) { first }
     val distance = hypot(first.x - second.x, first.y - second.y)
-    return if (distance == 0.0) 1.0 else (first.radius + second.radius + TerritoryGap) / distance
+    val scale = if (distance < MinServerDistance) 1.0 else (first.radius + second.radius + TerritoryGap) / distance
+    return ServerFrame((first.x + second.x) / 2, (first.y + second.y) / 2, scale)
 }
 
 /**
@@ -219,7 +241,9 @@ private fun nearestFreePlace(x: Double, y: Double, radius: Double, placed: List<
             candidates.addTouchingBoth(a, reachA, b, reachB = b.radius + radius + TerritoryGap, radius = radius)
         }
     }
-    return candidates.filter { it.isFree(placed) }.minBy { hypot(it.x - x, it.y - y) }
+    return candidates.filter { it.isFree(placed) }.minByOrNull { hypot(it.x - x, it.y - y) }
+        // Свободное место касания есть всегда, но округление могло забраковать и его: тогда ставим правее всех.
+        ?: Disc(placed.maxOf { it.x + it.radius } + TerritoryGap + radius, 0.0, radius)
 }
 
 private fun Disc.isFree(placed: List<Disc>): Boolean =

@@ -120,6 +120,46 @@ class GlobalMapLayoutTest {
     }
 
     @Test
+    fun `clans almost at the same place and far from zero keep their dots apart`() {
+        listOf(0.001, 0.5, 3.0).forEach { shift ->
+            val clans = listOf(
+                SampleGlobalMap.luck.copy(x = 5e6, y = 5e6),
+                SampleGlobalMap.genx.copy(x = 5e6 + shift, y = 5e6),
+                SampleGlobalMap.crab.copy(x = -5e6, y = 0.0),
+                SampleGlobalMap.catt,
+            )
+            // Чем раньше в списке, тем больше карт: два первых клана — самые крупные.
+            val points = clans.flatMapIndexed { i, clan -> List(240 - 20 * i) { point("${clan.id}-$it", clan.id) } }
+
+            val layout = layOutGlobalMap(GlobalMap(points, clans))
+
+            assertEquals(4, layout.territories.size)
+            layout.territories.forEach { territory ->
+                val dots = territory.positions().values.toList()
+                val closest = dots.minOf { a -> dots.filter { it !== a }.minOf { distance(a, it) } }
+                assertTrue(closest > 1.5f, "${territory.clan?.tag}: dots are $closest apart at shift $shift")
+            }
+            assertTrue(layout.right - layout.left < 200f, "width ${layout.right - layout.left}")
+        }
+    }
+
+    @Test
+    fun `absurd coordinates do not break the layout`() {
+        val clans = listOf(
+            SampleGlobalMap.luck,
+            SampleGlobalMap.genx.copy(x = Double.MAX_VALUE, y = -Double.MAX_VALUE),
+            SampleGlobalMap.crab.copy(x = Double.MAX_VALUE, y = Double.MAX_VALUE),
+            SampleGlobalMap.catt,
+        )
+        val points = clans.flatMapIndexed { i, clan -> List(24 - i) { point("${clan.id}-$it", clan.id) } }
+
+        val layout = layOutGlobalMap(GlobalMap(points, clans))
+
+        assertTrue(layout.territories.all { it.x.isFinite() && it.y.isFinite() })
+        assertTrue(layout.territories.map { it.x to it.y }.toSet().size == 4)
+    }
+
+    @Test
     fun `clan without maps is only in the list and does not stretch the map`() {
         assertTrue(full.territories.none { it.clan?.tag == "GP" })
         assertTrue(full.bottom - full.top < 400f, "height ${full.bottom - full.top}")
