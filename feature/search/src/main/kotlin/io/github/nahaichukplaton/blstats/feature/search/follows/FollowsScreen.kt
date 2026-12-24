@@ -23,7 +23,6 @@ import io.github.nahaichukplaton.blstats.core.designsystem.component.SkeletonLis
 import io.github.nahaichukplaton.blstats.core.model.FollowedPlayer
 import io.github.nahaichukplaton.blstats.feature.search.FollowedPlayerRow
 import io.github.nahaichukplaton.blstats.feature.search.R
-import io.github.nahaichukplaton.blstats.core.designsystem.R as DsR
 
 private const val SkeletonCount = 5
 private const val FollowedPlayerType = "followed-player"
@@ -32,10 +31,12 @@ private const val FollowedPlayerType = "followed-player"
  * Экран «Подписки и подписчики» закреплённого профиля.
  *
  * @param onPlayerClick открыть профиль игрока с этим ID.
+ * @param onFindPlayer перейти к поиску, чтобы выбрать игрока для закрепления.
  */
 @Composable
 fun FollowsRoute(
     onPlayerClick: (playerId: String) -> Unit,
+    onFindPlayer: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: FollowsViewModel = hiltViewModel(),
 ) {
@@ -44,6 +45,7 @@ fun FollowsRoute(
         state = state,
         onEvent = viewModel::onEvent,
         onPlayerClick = onPlayerClick,
+        onFindPlayer = onFindPlayer,
         modifier = modifier,
     )
 }
@@ -53,6 +55,7 @@ fun FollowsScreen(
     state: FollowsUiState,
     onEvent: (FollowsEvent) -> Unit,
     onPlayerClick: (playerId: String) -> Unit,
+    onFindPlayer: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
@@ -64,9 +67,9 @@ fun FollowsScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         )
         when (val list = state.visible) {
-            FollowsList.NoProfile -> EmptyState(
-                title = stringResource(DsR.string.ds_pin_a_profile),
+            FollowsList.NoProfile -> NoProfileState(
                 description = stringResource(R.string.follows_no_profile_description),
+                onFindPlayer = onFindPlayer,
             )
             FollowsList.Loading -> LoadingList()
             is FollowsList.Loaded -> if (list.players.isEmpty()) {

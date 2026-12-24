@@ -40,8 +40,8 @@
 | Главная | `HomeDestination` | `:app` `home/`; пока профиль не закреплён, над плитками карточка `FindProfileCard` с переходом в лидерборд | `PinnedComparisonRepository`, `PlayerRepository`, `MyProfileRepository` |
 | Мой профиль | `MyProfileDestination` | `:app` `myprofile/`; если профиль закреплён, сразу открывает поверх экран профиля | `MyProfileRepository` |
 | Лидерборд и поиск | `LeaderboardDestination` | `:feature:search` `SearchScreen` | `PlayerRepository`, `MyProfileRepository`, `ListPreferencesRepository` |
-| Подписки | `FollowsDestination` | `:feature:search` `follows/` | `PlayerRepository`, `MyProfileRepository` |
-| Активность подписок | `FollowedActivityDestination` | `:feature:search` `followedactivity/` | `FollowedActivityRepository`, `MyProfileRepository` |
+| Подписки | `FollowsDestination` | `:feature:search` `follows/`; без профиля — `NoProfileState` с кнопкой в лидерборд | `PlayerRepository`, `MyProfileRepository` |
+| Активность подписок | `FollowedActivityDestination` | `:feature:search` `followedactivity/`; без профиля — тот же `NoProfileState` | `FollowedActivityRepository`, `MyProfileRepository` |
 | Профиль игрока | `ProfileDestination` | `:feature:profile`; список скоров — из `:feature:scores` `list/`, соединяет `:app` | `PlayerRepository`, `PlayerAwardsRepository`, `MyProfileRepository`; скоры — `ScoreRepository`, `ListPreferencesRepository` |
 | Детали скора | `ScoreDetailsDestination` | `:feature:scores` `details/` | `ScoreRepository`, `PlayerRepository` (ник для «Поделиться») |
 | Лидерборд карты | `MapLeaderboardDestination` | `:feature:scores` `board/` | `MapLeaderboardRepository`; «Your place» и страна — `ScoreRepository`, `PlayerRepository`, `MyProfileRepository` |

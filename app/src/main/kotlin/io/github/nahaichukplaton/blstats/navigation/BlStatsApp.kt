@@ -160,10 +160,14 @@ fun BlStatsApp(
                     SearchRoute(onPlayerClick = { playerId -> navController.navigateToProfile(playerId) })
                 }
                 composable<FollowsDestination> {
-                    FollowsRoute(onPlayerClick = { playerId -> navController.navigateToProfile(playerId) })
+                    FollowsRoute(
+                        onPlayerClick = { playerId -> navController.navigateToProfile(playerId) },
+                        onFindPlayer = { navController.openLeaderboard() },
+                    )
                 }
                 composable<FollowedActivityDestination> {
                     FollowedActivityRoute(
+                        onFindPlayer = { navController.openLeaderboard() },
                         onPlayerClick = { playerId -> navController.navigateToProfile(playerId) },
                         onScoreClick = { scoreId -> navController.navigateToScoreDetails(scoreId) },
                     )

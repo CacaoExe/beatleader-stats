@@ -13,7 +13,13 @@ import io.github.nahaichukplaton.blstats.feature.search.PreviewPlayers
 private fun FollowedActivityPreview(state: FollowedActivityUiState) {
     BlStatsTheme {
         Surface {
-            FollowedActivityScreen(state = state, onEvent = {}, onPlayerClick = {}, onScoreClick = {})
+            FollowedActivityScreen(
+                state = state,
+                onEvent = {},
+                onPlayerClick = {},
+                onScoreClick = {},
+                onFindPlayer = {},
+            )
         }
     }
 }

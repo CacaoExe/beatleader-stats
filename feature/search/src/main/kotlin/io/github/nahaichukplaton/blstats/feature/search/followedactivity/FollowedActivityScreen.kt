@@ -34,9 +34,9 @@ import io.github.nahaichukplaton.blstats.core.designsystem.component.messageRes
 import io.github.nahaichukplaton.blstats.core.designsystem.component.rememberListItemEntranceTracker
 import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.feature.search.R
+import io.github.nahaichukplaton.blstats.feature.search.follows.NoProfileState
 import kotlinx.coroutines.delay
 import java.time.Instant
-import io.github.nahaichukplaton.blstats.core.designsystem.R as DsR
 
 private const val SkeletonCount = 6
 private const val NowRefreshMillis = 60_000L
@@ -49,11 +49,13 @@ internal const val SkeletonTag = "followed_skeleton"
  *
  * @param onPlayerClick открыть профиль игрока с этим ID.
  * @param onScoreClick открыть детали скора с этим ID.
+ * @param onFindPlayer перейти к поиску, чтобы выбрать игрока для закрепления.
  */
 @Composable
 fun FollowedActivityRoute(
     onPlayerClick: (playerId: String) -> Unit,
     onScoreClick: (scoreId: Long) -> Unit,
+    onFindPlayer: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: FollowedActivityViewModel = hiltViewModel(),
 ) {
@@ -71,6 +73,7 @@ fun FollowedActivityRoute(
         onEvent = viewModel::onEvent,
         onPlayerClick = onPlayerClick,
         onScoreClick = onScoreClick,
+        onFindPlayer = onFindPlayer,
         modifier = modifier,
     )
 }
@@ -81,6 +84,7 @@ fun FollowedActivityScreen(
     onEvent: (FollowedActivityEvent) -> Unit,
     onPlayerClick: (playerId: String) -> Unit,
     onScoreClick: (scoreId: Long) -> Unit,
+    onFindPlayer: () -> Unit,
     modifier: Modifier = Modifier,
     now: Instant = Instant.now(),
 ) {
@@ -120,9 +124,9 @@ fun FollowedActivityScreen(
         )
         when (state.owner) {
             FollowedOwner.Unknown -> FollowedSkeleton(state.tab)
-            FollowedOwner.NotPinned -> EmptyState(
-                title = stringResource(DsR.string.ds_pin_a_profile),
+            FollowedOwner.NotPinned -> NoProfileState(
                 description = stringResource(R.string.followed_no_profile_description),
+                onFindPlayer = onFindPlayer,
             )
             is FollowedOwner.Pinned -> when (state.tab) {
                 FollowedActivityTab.Scores -> TabFrame(
