@@ -30,7 +30,7 @@ internal fun List<ClanSummary>.sortedLikeRanking(sort: ClanSort): List<ClanSumma
     ClanSort.Pp -> sortedByDescending { it.pp }
     ClanSort.Accuracy -> sortedByDescending { it.averageAccuracy }
     ClanSort.Players -> sortedByDescending { it.playersCount }
-    ClanSort.AverageRank -> sortedBy { if (it.averageRank > 0) it.averageRank else Double.MAX_VALUE }
+    ClanSort.AverageRank -> sortedBy { if (it.hasAverageRank) it.averageRank else Double.MAX_VALUE }
 }
 
 /**
