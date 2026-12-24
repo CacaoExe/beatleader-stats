@@ -91,8 +91,9 @@ internal fun ProfileContent(
             HistoryCard(
                 history = state.history,
                 mode = state.chartMode,
+                expanded = state.historyExpanded,
                 locale = locale,
-                onModeSelected = { onEvent(ProfileEvent.ChartModeSelected(it)) },
+                onEvent = onEvent,
                 modifier = BlockModifier,
             )
         }

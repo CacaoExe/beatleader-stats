@@ -12,6 +12,11 @@
     <string name="profile_week_change">%1$s this week</string>
 
     <string name="profile_chart_title">History</string>
+    <!-- TalkBack: состояние карточки и что сделает двойное нажатие. -->
+    <string name="profile_chart_expanded">Expanded</string>
+    <string name="profile_chart_collapsed">Collapsed</string>
+    <string name="profile_chart_show">Show the chart</string>
+    <string name="profile_chart_hide">Hide the chart</string>
     <string name="profile_chart_rank">Rank</string>
     <string name="profile_chart_pp" translatable="false">PP</string>
     <string name="profile_chart_empty">Not enough data for a chart yet</string>
