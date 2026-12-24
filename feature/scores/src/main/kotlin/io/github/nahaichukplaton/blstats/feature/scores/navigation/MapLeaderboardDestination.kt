@@ -1,5 +1,6 @@
 package io.github.nahaichukplaton.blstats.feature.scores.navigation
 
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
@@ -18,15 +19,22 @@ data class MapLeaderboardDestination(val leaderboardId: String) {
     }
 }
 
-/** Повторное нажатие, пока этот же лидерборд уже наверху стека, ничего не открывает. */
+/**
+ * Повторное нажатие, пока этот же лидерборд уже наверху стека, ничего не открывает. Если он лежит сразу под текущим
+ * экраном (лидерборд -> скор -> тот же лидерборд), возвращаемся на него, чтобы цикл не растил стек. Лидерборд глубже
+ * в стеке открывается заново: возврат к нему снял бы экраны между ними.
+ */
 fun NavController.navigateToMapLeaderboard(leaderboardId: String, navOptions: NavOptions? = null) {
     val route = MapLeaderboardDestination(leaderboardId)
-    val top = currentBackStackEntry
-    val isSame = top?.destination?.hasRoute<MapLeaderboardDestination>() == true &&
-        top.toRoute<MapLeaderboardDestination>() == route
-    if (isSame) return
-    navigate(route, navOptions)
+    when {
+        currentBackStackEntry.shows(route) -> Unit
+        previousBackStackEntry.shows(route) -> popBackStack()
+        else -> navigate(route, navOptions)
+    }
 }
+
+private fun NavBackStackEntry?.shows(route: MapLeaderboardDestination): Boolean =
+    this?.destination?.hasRoute<MapLeaderboardDestination>() == true && toRoute<MapLeaderboardDestination>() == route
 
 /**
  * Добавляет экран лидерборда карты в граф навигации.

@@ -19,7 +19,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Строка игрока на странице скора не должна копить цепочку «профиль → скор → профиль → скор». */
+/** Переходы со страницы скора к автору и к лидерборду карты не должны копить цепочку одинаковых экранов. */
 @RunWith(RobolectricTestRunner::class)
 class ScoreLoopNavigationTest {
     @get:Rule
@@ -55,6 +55,55 @@ class ScoreLoopNavigationTest {
         composeRule.runOnIdle { navController.navigateToScoreDetails(1) }
         composeRule.runOnIdle { navController.navigateToProfile("X") }
         composeRule.runOnIdle { assertEquals(listOf<Any>(ProfileDestination("X")), stack()) }
+    }
+
+    @Test
+    fun `leaderboard to score and back to the same leaderboard keeps one entry`() {
+        start()
+        composeRule.runOnIdle { navController.navigateToMapLeaderboard("b1") }
+        val opened = composeRule.runOnIdle { navController.currentBackStackEntry?.id }
+        repeat(3) { round ->
+            composeRule.runOnIdle { navController.navigateToScoreDetails(round.toLong()) }
+            composeRule.runOnIdle { navController.navigateToMapLeaderboard("b1") }
+        }
+        composeRule.runOnIdle {
+            assertEquals(listOf<Any>(MapLeaderboardDestination("b1")), stack())
+            assertEquals("it must be the same screen", opened, navController.currentBackStackEntry?.id)
+        }
+    }
+
+    @Test
+    fun `leaderboard of another map opens as a new screen`() {
+        start()
+        composeRule.runOnIdle { navController.navigateToMapLeaderboard("b1") }
+        composeRule.runOnIdle { navController.navigateToScoreDetails(1) }
+        composeRule.runOnIdle { navController.navigateToMapLeaderboard("b2") }
+        composeRule.runOnIdle {
+            assertEquals(
+                listOf(MapLeaderboardDestination("b1"), ScoreDetailsDestination(1), MapLeaderboardDestination("b2")),
+                stack(),
+            )
+        }
+    }
+
+    @Test
+    fun `same leaderboard deeper in the stack keeps the screens above it`() {
+        start()
+        composeRule.runOnIdle { navController.navigateToMapLeaderboard("b1") }
+        composeRule.runOnIdle { navController.navigateToProfile("X") }
+        composeRule.runOnIdle { navController.navigateToScoreDetails(1) }
+        composeRule.runOnIdle { navController.navigateToMapLeaderboard("b1") }
+        composeRule.runOnIdle {
+            assertEquals(
+                listOf(
+                    MapLeaderboardDestination("b1"),
+                    ProfileDestination("X"),
+                    ScoreDetailsDestination(1),
+                    MapLeaderboardDestination("b1"),
+                ),
+                stack(),
+            )
+        }
     }
 
     @Test
