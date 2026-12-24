@@ -52,10 +52,15 @@
 
     <string name="score_highlight">Watch highlight</string>
     <string name="score_map_leaderboard">Map Leaderboard</string>
+    <string name="score_open_profile">Open profile</string>
+    <string name="score_view_profile">View profile</string>
+    <string name="score_player_loading">Loading player</string>
     <string name="score_share">Share score</string>
 
     <string name="board_scope_country" translatable="false">%1$s %2$s</string>
     <string name="board_your_place">Your place</string>
+    <string name="board_open_score">Open score</string>
+    <string name="board_open_profile">Open profile of %1$s</string>
     <string name="board_plays">Plays: %1$s</string>
     <string name="board_empty_title">No results yet</string>
     <string name="board_empty">Nobody has set a score on this map.</string>

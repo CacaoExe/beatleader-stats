@@ -14,6 +14,7 @@ fun HomeRoute(
     onOpenCompare: () -> Unit,
     onOpenFollowedActivity: () -> Unit,
     onOpenClans: () -> Unit,
+    onFindPlayer: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
@@ -27,6 +28,7 @@ fun HomeRoute(
                 HomeEvent.OpenCompare -> onOpenCompare()
                 HomeEvent.OpenFollowedActivity -> onOpenFollowedActivity()
                 HomeEvent.OpenClans -> onOpenClans()
+                HomeEvent.FindPlayer -> onFindPlayer()
             }
         },
         modifier = modifier,

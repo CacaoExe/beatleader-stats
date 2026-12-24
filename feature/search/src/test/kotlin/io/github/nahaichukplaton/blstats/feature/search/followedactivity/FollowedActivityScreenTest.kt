@@ -53,6 +53,7 @@ class FollowedActivityScreenTest {
                     onEvent = { events += it },
                     onPlayerClick = { openedPlayers += it },
                     onScoreClick = { openedScores += it },
+                    onFindPlayer = {},
                     now = now,
                 )
             }
@@ -236,6 +237,7 @@ class FollowedActivityScreenTest {
                     onEvent = {},
                     onPlayerClick = {},
                     onScoreClick = {},
+                    onFindPlayer = {},
                     now = now,
                 )
             }

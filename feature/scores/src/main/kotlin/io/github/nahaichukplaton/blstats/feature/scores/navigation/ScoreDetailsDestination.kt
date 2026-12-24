@@ -33,12 +33,18 @@ fun NavController.navigateToScoreDetails(scoreId: Long, navOptions: NavOptions? 
  *
  * @param onOpenHighlight нажата кнопка «Хайлайт»; аргументы — ID скора и hash его карты.
  * @param onOpenMapLeaderboard нажата кнопка «Map Leaderboard»; аргумент — ID лидерборда.
+ * @param onOpenPlayer нажата строка игрока; аргумент — ID автора скора.
  */
 fun NavGraphBuilder.scoreDetailsScreen(
     onOpenHighlight: (scoreId: Long, mapHash: String) -> Unit,
     onOpenMapLeaderboard: (leaderboardId: String) -> Unit,
+    onOpenPlayer: (playerId: String) -> Unit,
 ) {
     composable<ScoreDetailsDestination> {
-        ScoreDetailsRoute(onOpenHighlight = onOpenHighlight, onOpenMapLeaderboard = onOpenMapLeaderboard)
+        ScoreDetailsRoute(
+            onOpenHighlight = onOpenHighlight,
+            onOpenMapLeaderboard = onOpenMapLeaderboard,
+            onOpenPlayer = onOpenPlayer,
+        )
     }
 }

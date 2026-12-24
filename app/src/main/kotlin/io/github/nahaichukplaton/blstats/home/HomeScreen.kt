@@ -11,7 +11,7 @@ import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 
 /**
  * Вкладка «Главная»: плитки, которые открывают функции приложения.
- * Плитка сравнения показывает имена закреплённой пары.
+ * Плитка сравнения показывает имена закреплённой пары. Пока профиль не закреплён, над плитками стоит [FindProfileCard].
  */
 @Composable
 fun HomeScreen(state: HomeUiState, onEvent: (HomeEvent) -> Unit, modifier: Modifier = Modifier) {
@@ -46,7 +46,15 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeEvent) -> Unit, modifier: Modif
             wide = true,
         ),
     )
-    HomeTileGrid(tiles = tiles, modifier = modifier.fillMaxSize())
+    HomeTileGrid(
+        tiles = tiles,
+        modifier = modifier.fillMaxSize(),
+        header = if (state.showFindProfile) {
+            { FindProfileCard(onFindPlayer = { onEvent(HomeEvent.FindPlayer) }) }
+        } else {
+            null
+        },
+    )
 }
 
 @Preview
@@ -55,6 +63,16 @@ private fun HomeScreenPreview() {
     BlStatsTheme {
         BlStatsBackground {
             HomeScreen(state = HomeUiState(), onEvent = {})
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun HomeScreenFindProfilePreview() {
+    BlStatsTheme {
+        BlStatsBackground {
+            HomeScreen(state = HomeUiState(showFindProfile = true), onEvent = {})
         }
     }
 }
