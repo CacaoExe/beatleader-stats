@@ -1,0 +1,44 @@
+[
+  {
+    "id": 1898838,
+    "timestamp": 1798070537,
+    "clanId": 57340,
+    "clan": null,
+    "globalMapCaptured": 0.051918738,
+    "playersCount": 261,
+    "mainPlayersCount": 165,
+    "pp": 483419.94,
+    "rank": 3,
+    "averageRank": 12612.299,
+    "averageAccuracy": 0.85653996,
+    "captureLeaderboardsCount": 207
+  },
+  {
+    "id": 1896288,
+    "timestamp": 1797984249,
+    "clanId": 57340,
+    "clan": null,
+    "globalMapCaptured": 0.051918738,
+    "playersCount": 260,
+    "mainPlayersCount": 163,
+    "pp": 483331.2,
+    "rank": 3,
+    "averageRank": 12547.35,
+    "averageAccuracy": 0.8566573,
+    "captureLeaderboardsCount": 207
+  },
+  {
+    "id": 1893736,
+    "timestamp": 1797811385,
+    "clanId": 57340,
+    "clan": null,
+    "globalMapCaptured": 0.052420367,
+    "playersCount": 259,
+    "mainPlayersCount": 162,
+    "pp": 483219.66,
+    "rank": 3,
+    "averageRank": 12041.097,
+    "averageAccuracy": 0.8548178,
+    "captureLeaderboardsCount": 209
+  }
+]

@@ -74,7 +74,7 @@ class ClanViewModel @Inject constructor(
      */
     val members: Flow<PagingData<Player>> = clans.observeMembers(tag).cachedIn(viewModelScope)
 
-    val capturedMaps: Flow<PagingData<ClanMap>> = clans.observeCapturedMaps(tag).cachedIn(viewModelScope)
+    val capturedMaps: Flow<PagingData<ClanMap>> = clans.observeMaps(tag).cachedIn(viewModelScope)
 
     private var headerJob: Job? = null
 
