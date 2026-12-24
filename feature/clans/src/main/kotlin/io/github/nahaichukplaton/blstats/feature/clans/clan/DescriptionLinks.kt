@@ -11,8 +11,11 @@ private val WebAddressInText = Regex("""(?<![\p{L}\p{N}])https?://$AddressChars"
 private const val SchemeSeparator = "://"
 private const val TrailingPunctuation = ".,;:!?'*"
 
-/** После хоста, кроме пробела и конца текста, может стоять только такой знак. */
-private const val ClosingPunctuation = "\"')]}>\u00BB\u203A\u201C\u201D\u2018\u2019\u2026"
+/**
+ * После хоста, кроме пробела и конца текста, может стоять только такой знак. Тире сюда не входит: оно похоже на дефис
+ * в имени сайта.
+ */
+private const val ClosingPunctuation = "\"')]}>\u00BB\u203A\u201C\u201D\u2018\u2019\u2026`|\u2022"
 private val WebSchemes = setOf("http", "https")
 private val AuthorityEnd = charArrayOf('/', '?', '#')
 private val Port = Regex("[0-9]{1,5}")

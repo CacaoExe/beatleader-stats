@@ -14,6 +14,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -31,6 +32,9 @@ import io.github.nahaichukplaton.blstats.core.model.Player
 import io.github.nahaichukplaton.blstats.feature.clans.R
 import io.github.nahaichukplaton.blstats.feature.clans.SampleClansPreview
 import kotlinx.coroutines.flow.flowOf
+
+/** Место истории в списке: сразу под шапкой. */
+private const val HistoryIndex = 1
 
 /**
  * Экран клана по тегу.
@@ -148,18 +152,30 @@ private fun ScrollToTabsOnChange(listState: LazyListState, tab: ClanTab, tabsInd
 
 /**
  * История не пришла, и заглушка над вкладками пропадает: строки, до которых уже прокрутили, остаются на месте, а сверху
- * выезжает шапка. Наверху экрана сдвигать нечего, там список просто поднимается.
+ * выезжает шапка. Если вкладок за заглушкой не было видно, список встаёт на них. Наверху экрана сдвигать нечего, там
+ * список просто поднимается. То же происходит при возврате, если история оказалась пустой, пока экран был закрыт.
  */
 @Composable
 private fun KeepRowsWithoutHistory(listState: LazyListState, showsHistory: Boolean) {
-    var showedHistory by remember { mutableStateOf(showsHistory) }
+    var showedHistory by rememberSaveable { mutableStateOf(showsHistory) }
     // Эффект срабатывает до измерения списка, поэтому кадра со сдвигом нет, а `layoutInfo` ещё прежний.
     SideEffect {
-        if (showedHistory && !showsHistory) {
-            val tabs = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == TabsKey }
-            if (tabs != null) listState.requestScrollToItem(index = 1, scrollOffset = -tabs.offset)
-        }
+        if (showedHistory && !showsHistory) listState.moveUpWithoutHistory()
         showedHistory = showsHistory
+    }
+}
+
+/** Вкладки встают на место истории, под номер [HistoryIndex]. */
+private fun LazyListState.moveUpWithoutHistory() {
+    val visibleItems = layoutInfo.visibleItemsInfo
+    val tabs = visibleItems.firstOrNull { it.key == TabsKey }
+    val firstIndex = firstVisibleItemIndex
+    when {
+        tabs != null -> requestScrollToItem(index = HistoryIndex, scrollOffset = -tabs.offset)
+        firstIndex == HistoryIndex -> requestScrollToItem(index = HistoryIndex)
+        // После возврата список ещё не измерен и ключей строк не знает, только номер: он стал на один меньше.
+        visibleItems.isEmpty() && firstIndex > HistoryIndex ->
+            requestScrollToItem(index = firstIndex - 1, scrollOffset = firstVisibleItemScrollOffset)
     }
 }
 

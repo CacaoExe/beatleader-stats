@@ -99,8 +99,15 @@ class DescriptionLinksTest {
 
     @Test
     fun `closing punctuation may follow the host`() {
-        listOf("\"", ">", "]", "}", "\u2026", "\u00BB", "\u201D", "\u2019", ").", ",\n")
+        listOf("\"", ">", "]", "}", "\u2026", "\u00BB", "\u201D", "\u2019", ").", ",\n", "`", "|", "\u2022")
             .forEach { tail -> assertEquals(listOf("https://x.y"), linksIn("(https://x.y$tail"), tail) }
+    }
+
+    @Test
+    fun `a dash after the host is not closing punctuation`() {
+        listOf("\u2010", "\u2013", "\u2014").forEach { dash ->
+            assertEquals(emptyList<String>(), linksIn("https://x.y${dash}abc.com"), dash)
+        }
     }
 
     @Test

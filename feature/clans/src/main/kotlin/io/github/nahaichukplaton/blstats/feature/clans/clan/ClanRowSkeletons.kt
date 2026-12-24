@@ -6,11 +6,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsCard
@@ -48,7 +50,7 @@ internal fun RowContent(image: @Composable () -> Unit, lines: @Composable () -> 
 internal fun MemberRowSkeleton(shimmer: Shimmer) {
     BlStatsCard(glow = true) {
         RowContent(
-            image = { ShimmerBox(modifier = Modifier.size(AvatarSize), shimmer = shimmer) },
+            image = { ShimmerBox(modifier = Modifier.size(AvatarSize).clip(CircleShape), shimmer = shimmer) },
             lines = {
                 LineSkeleton(shimmer, MaterialTheme.typography.titleMedium, TitleWidthFraction)
                 LineSkeleton(shimmer, MaterialTheme.typography.bodyMedium, ValuesWidthFraction)

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -12,6 +13,7 @@ import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsSegm
 import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsSortMenu
 import io.github.nahaichukplaton.blstats.core.designsystem.component.SkeletonList
 import io.github.nahaichukplaton.blstats.core.designsystem.component.rememberShimmer
+import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import io.github.nahaichukplaton.blstats.core.model.ClanMapSort
 import io.github.nahaichukplaton.blstats.core.model.ClanMemberSort
 import io.github.nahaichukplaton.blstats.feature.clans.R
@@ -20,6 +22,9 @@ internal const val TabsKey = "tabs"
 
 private const val SkeletonCount = 6
 
+/** Невидимое поле меню сортировки сверху и снизу: сама кнопка ниже своей области нажатия в 48 dp. */
+private val SortMenuTouchMargin = 8.dp
+
 /** Теги для тестов: вкладки (и их заглушка) и заглушка строк под ними. */
 internal const val ClanTabsTag = "clan-tabs"
 internal const val ClanRowsPlaceholderTag = "clan-rows-placeholder"
@@ -27,10 +32,24 @@ internal const val ClanRowsPlaceholderTag = "clan-rows-placeholder"
 /** Переключатель вкладок и меню сортировки открытой вкладки. */
 @Composable
 internal fun ClanTabs(state: ClanUiState, onEvent: (ClanEvent) -> Unit) {
-    Column(modifier = Modifier.testTag(ClanTabsTag)) {
+    TabsColumn {
         TabSwitch(state = state, onEvent = onEvent)
         TabSortMenu(state = state, onEvent = onEvent)
     }
+}
+
+/**
+ * Вкладки и меню под ними; раскладка общая с заглушкой. Нижнее поле меню заходит в промежуток списка, поэтому на вид
+ * от меню до строк столько же, сколько до вкладок, а область нажатия остаётся полной.
+ */
+@Composable
+private fun TabsColumn(content: @Composable () -> Unit) {
+    Column(
+        modifier = Modifier.testTag(ClanTabsTag).layout { measurable, constraints ->
+            val placeable = measurable.measure(constraints)
+            layout(placeable.width, placeable.height - SortMenuTouchMargin.roundToPx()) { placeable.place(0, 0) }
+        },
+    ) { content() }
 }
 
 @Composable
@@ -91,10 +110,14 @@ private fun TabSortMenu(state: ClanUiState, onEvent: (ClanEvent) -> Unit) {
 internal fun LazyListScope.tabsPlaceholder(state: ClanUiState) {
     item(key = TabsKey, contentType = "tabs-placeholder") {
         val shimmer = rememberShimmer()
-        Column(modifier = Modifier.testTag(ClanTabsTag)) {
-            SizedPlaceholder(shimmer = shimmer) { TabSwitch(state = state, onEvent = {}) }
-            // У меню сортировки есть невидимые поля до 48 dp, их заглушка не закрашивает.
-            SizedPlaceholder(shimmer = shimmer, inset = 8.dp) { TabSortMenu(state = state, onEvent = {}) }
+        TabsColumn {
+            // Один сегмент: очертание всего переключателя в форме темы.
+            SizedPlaceholder(shimmer = shimmer, shape = BlStatsTheme.shapes.segmentShape(0, 1)) {
+                TabSwitch(state = state, onEvent = {})
+            }
+            SizedPlaceholder(shimmer = shimmer, inset = SortMenuTouchMargin) {
+                TabSortMenu(state = state, onEvent = {})
+            }
         }
     }
     item(key = "rows-placeholder", contentType = "rows-placeholder") {

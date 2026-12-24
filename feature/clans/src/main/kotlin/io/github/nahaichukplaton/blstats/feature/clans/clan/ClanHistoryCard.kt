@@ -96,7 +96,7 @@ private fun HistoryCardFrame(
     chart: @Composable (axisTitle: String) -> Unit,
 ) {
     BlStatsCard(modifier = modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // На крупном шрифте переключатель уходит под заголовок целиком.
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
