@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -37,7 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.nahaichukplaton.blstats.core.designsystem.component.blStatsPlate
+import io.github.nahaichukplaton.blstats.core.designsystem.component.blStatsNeonPlate
 import io.github.nahaichukplaton.blstats.core.designsystem.component.pressScale
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 
@@ -60,7 +61,10 @@ internal fun HomeTile(
         modifier = modifier
             .then(if (height != null) Modifier.heightIn(min = height) else Modifier.aspectRatio(1f))
             .pressScale(interactionSource)
-            .blStatsPlate(palette, BlStatsTheme.shapes.tileShape)
+            // Свой слой: при нажатии не записывается заново рамка остальных плиток. Свечение выходит за плитку,
+            // поэтому слой не обрезает (clip = false по умолчанию).
+            .graphicsLayer()
+            .blStatsNeonPlate(palette, BlStatsTheme.shapes.tileShape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = LocalIndication.current,
