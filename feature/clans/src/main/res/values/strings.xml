@@ -60,7 +60,7 @@
     <string name="global_map_empty_description">The global map is empty right now.</string>
     <string name="global_map_description">Map of %1$s, one dot each. %2$s holds the most: %3$s. The button next to the map lists all the clans.</string>
     <string name="global_map_description_no_clans">Map of %1$s, one dot each.</string>
-    <string name="global_map_hint">Each dot is a ranked map. Tap one to open its leaderboard.</string>
+    <string name="global_map_hint">Tap to zoom in, then tap a dot to open its leaderboard.</string>
     <string name="global_map_ties">White ring: several clans share first place.</string>
     <string name="global_map_show_clans">Show clans</string>
     <string name="global_map_hide_clans">Hide clans</string>

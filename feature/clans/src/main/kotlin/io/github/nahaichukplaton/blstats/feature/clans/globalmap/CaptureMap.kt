@@ -29,6 +29,12 @@ private val MapPadding = 12.dp
 /** На единицу раскладки при самом крупном приближении: соседние карты расходятся на палец, около 45 dp. */
 private val MaxUnitSize = 26.dp
 
+/**
+ * На единицу раскладки, начиная с этого масштаба, одиночное нажатие открывает карту: соседние точки расходятся примерно
+ * на 20 dp. Мельче палец накрывает сразу несколько точек, и открылась бы случайная.
+ */
+private val OpenMapUnitSize = 12.dp
+
 /** Точка дальше этого расстояния от пальца не нажимается. */
 private val FingerRadius = 24.dp
 private const val DoubleTapZoom = 3f
@@ -53,7 +59,11 @@ internal fun rememberMapCamera(): MutableState<MapCamera> =
 
 /**
  * Холст карты захватов: двумя пальцами — масштаб, одним — сдвиг, двойное нажатие приближает (а с самого крупного
- * вида возвращает ко всей карте), одиночное открывает ближайшую к пальцу карту.
+ * вида возвращает ко всей карте).
+ *
+ * Одиночное нажатие зависит от масштаба. Пока точки мельче пальца ([OpenMapUnitSize]), оно приближает к месту под
+ * пальцем до этого масштаба и ничего не открывает, даже если попало в тег или мимо участков. Дальше оно открывает
+ * ближайшую к пальцу карту. Если карт мало и точки крупные сразу, первое же нажатие открывает.
  *
  * Положение карты читается только при отрисовке и в обработчиках жестов: экран при движении не перекомпоновывается.
  */
@@ -69,6 +79,18 @@ internal fun CaptureMap(
     val scope = rememberCoroutineScope()
     val currentOnOpenMap by rememberUpdatedState(onOpenMap)
     val painter = rememberCaptureMapPainter(layout)
+
+    // При системном «убрать анимации» animate сам приходит к концу в первом же кадре.
+    fun zoomSmoothly(viewport: MapViewport, start: MapCamera, target: Float, focus: Offset) {
+        zooming?.cancel()
+        zooming = scope.launch {
+            animate(start.zoom, target) { zoom, _ ->
+                // От начального вида, а не от прошлого кадра: иначе вид, упёршийся в край карты в начале пути, увёл бы
+                // нужное место из-под пальца.
+                camera = viewport.zoomTo(start, zoom, focus.x, focus.y)
+            }
+        }
+    }
     Spacer(
         modifier = modifier
             .clipToBounds()
@@ -87,19 +109,17 @@ internal fun CaptureMap(
                         val viewport = mapViewport(size.width.toFloat(), size.height.toFloat(), layout)
                         val start = viewport.clamp(camera)
                         val target = if (start.zoom < viewport.maxZoom) start.zoom * DoubleTapZoom else 1f
-                        zooming?.cancel()
-                        zooming = scope.launch {
-                            animate(start.zoom, target.coerceAtMost(viewport.maxZoom)) { zoom, _ ->
-                                // От начального вида, а не от прошлого кадра: иначе вид, упёршийся в край карты в
-                                // начале пути, увёл бы нужное место из-под пальца.
-                                camera = viewport.zoomTo(start, zoom, focus.x, focus.y)
-                            }
-                        }
+                        zoomSmoothly(viewport, start, target.coerceAtMost(viewport.maxZoom), focus)
                     },
                     onTap = { finger ->
                         val viewport = mapViewport(size.width.toFloat(), size.height.toFloat(), layout)
-                        layout.mapUnder(finger, viewport, viewport.clamp(camera), FingerRadius.toPx())
-                            ?.let(currentOnOpenMap)
+                        val start = viewport.clamp(camera)
+                        val openZoom = viewport.zoomFor(OpenMapUnitSize.toPx())
+                        if (start.zoom < openZoom) {
+                            zoomSmoothly(viewport, start, openZoom, finger)
+                        } else {
+                            layout.mapUnder(finger, viewport, start, FingerRadius.toPx())?.let(currentOnOpenMap)
+                        }
                     },
                 )
             }
@@ -109,6 +129,9 @@ internal fun CaptureMap(
             },
     )
 }
+
+/** Увеличение, при котором на единицу раскладки приходится [scale] пикселей. Если вся карта и так крупнее, это 1. */
+private fun MapViewport.zoomFor(scale: Float): Float = (scale / scale(MapCamera(zoom = 1f))).coerceIn(1f, maxZoom)
 
 private fun GlobalMapLayout.mapUnder(finger: Offset, viewport: MapViewport, camera: MapCamera, reach: Float): String? =
     nearestMap(

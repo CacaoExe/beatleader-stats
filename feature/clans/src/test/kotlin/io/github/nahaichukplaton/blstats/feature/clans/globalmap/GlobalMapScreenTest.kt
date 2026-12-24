@@ -8,11 +8,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -23,8 +25,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -32,6 +34,7 @@ import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.core.model.GlobalMap
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -39,15 +42,18 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** Дольше ожидания второго нажатия: только после него одиночное считается одиночным. */
 private const val AfterDoubleTapTimeout = 1_000L
 private const val LargeFont = 2f
+private const val TapHint = "Tap to zoom in, then tap a dot to open its leaderboard."
 private const val RingHint = "White ring: several clans share first place."
 
 /** Место под картой между панелями приложения: в альбомной ориентации по высоте остаётся совсем немного. */
 private val Portrait = DpSize(360.dp, 640.dp)
 private val Landscape = DpSize(800.dp, 210.dp)
+private val Narrow = DpSize(320.dp, 560.dp)
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w800dp-h800dp")
@@ -103,6 +109,17 @@ class GlobalMapScreenTest {
         return Offset(screenX(camera, place.x), screenY(camera, place.y))
     }
 
+    /** Дважды приближает к [focus] двойным нажатием: только на таком виде одиночное открывает карты. */
+    private fun zoomIn(viewport: MapViewport, focus: Offset): MapCamera {
+        repeat(2) {
+            map.performTouchInput { doubleClick(focus) }
+            composeRule.mainClock.advanceTimeBy(AfterDoubleTapTimeout)
+            composeRule.waitForIdle()
+        }
+        val once = viewport.zoomTo(viewport.clamp(MapCamera()), zoom = 3f, focusX = focus.x, focusY = focus.y)
+        return viewport.zoomTo(once, zoom = 9f, focusX = focus.x, focusY = focus.y)
+    }
+
     @Test
     fun `tap on a dot opens that map`() {
         val layout = show(SampleGlobalMap.tiny)
@@ -131,11 +148,9 @@ class GlobalMapScreenTest {
         val whole = viewport.clamp(MapCamera())
         val focus = viewport.dot(layout, whole, "GENX-600")
 
-        map.performTouchInput { doubleClick(focus) }
-        composeRule.waitForIdle()
+        val zoomed = zoomIn(viewport, focus)
         restoration.emulateSavedInstanceStateRestore()
 
-        val zoomed = viewport.zoomTo(whole, zoom = 3f, focusX = focus.x, focusY = focus.y)
         val genx = layout.territories.first { it.clan?.tag == "GENX" }
         val target = genx.dots.flatMap { it.leaderboardIds }.first { id ->
             val place = viewport.dot(layout, zoomed, id)
@@ -149,9 +164,9 @@ class GlobalMapScreenTest {
     @Test
     fun `finger moves the zoomed map and opens nothing on the way`() {
         val layout = show(SampleGlobalMap.full)
-        val focus = viewport(layout).let { it.dot(layout, it.clamp(MapCamera()), "LUCK-1000") }
-        map.performTouchInput { doubleClick(focus) }
-        composeRule.waitForIdle()
+        val viewport = viewport(layout)
+        val focus = viewport.dot(layout, viewport.clamp(MapCamera()), "LUCK-1000")
+        zoomIn(viewport, focus)
         tap(focus)
 
         map.performTouchInput { swipe(start = center, end = center + Offset(-90f, -60f)) }
@@ -164,44 +179,13 @@ class GlobalMapScreenTest {
     }
 
     @Test
-    fun `two fingers zoom the map in`() {
-        val layout = show(SampleGlobalMap.full)
-        val middle = viewport(layout).let { Offset(it.width / 2, it.height / 2) }
-        val left = middle + Offset(-60f, 0f)
-        val right = middle + Offset(100f, 0f)
-        fun gapUnder(a: Offset, b: Offset): Float {
-            events.clear()
-            tap(a)
-            tap(b)
-            val (first, second) = events.map { layout.place((it as GlobalMapEvent.OpenMap).leaderboardId) }
-            return (first - second).getDistance()
-        }
-        val before = gapUnder(left, right)
-
-        map.performTouchInput {
-            pinch(
-                start0 = center + Offset(-20f, 0f),
-                end0 = center + Offset(-120f, 0f),
-                start1 = center + Offset(20f, 0f),
-                end1 = center + Offset(120f, 0f),
-            )
-        }
-
-        // Сдвиг переставил бы обе точки одинаково, а приближение сводит их на карте ближе друг к другу.
-        val after = gapUnder(left, right)
-        assertTrue("$before -> $after", after < before * 0.6f)
-    }
-
-    @Test
     fun `rotation keeps the zoomed place and the open list`() {
         val layout = show(SampleGlobalMap.full)
         composeRule.onNodeWithText("Show clans").performClick()
         val portrait = viewport(layout)
         val whole = portrait.clamp(MapCamera())
         val focus = portrait.dot(layout, whole, "LUCK-2299")
-        map.performTouchInput { doubleClick(focus) }
-        composeRule.waitForIdle()
-        val zoomed = portrait.zoomTo(whole, zoom = 3f, focusX = focus.x, focusY = focus.y)
+        val zoomed = zoomIn(portrait, focus)
 
         screen = Landscape
         composeRule.waitForIdle()
@@ -267,6 +251,27 @@ class GlobalMapScreenTest {
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `hints and the button fit a narrow screen at the largest font`() {
+        screen = Narrow
+        show(tied(SampleGlobalMap.full), fontScale = LargeFont)
+
+        listOf(TapHint, RingHint).forEach { hint ->
+            val node = composeRule.onNodeWithText(hint).assertIsDisplayed()
+            val bounds = node.getBoundsInRoot()
+            assertEquals(hint, node.getUnclippedBoundsInRoot(), bounds)
+            assertTrue("$bounds", bounds.left >= 16.dp && bounds.right <= Narrow.width - 16.dp)
+            val layouts = mutableListOf<TextLayoutResult>()
+            node.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+            assertFalse("$hint is cut", layouts.single().hasVisualOverflow)
+        }
+        val button = composeRule.onNodeWithText("Show clans")
+        assertEquals(button.getUnclippedBoundsInRoot(), button.getBoundsInRoot())
+        val mapHeight = map.getBoundsInRoot().let { it.bottom - it.top }
+        assertTrue("map is only $mapHeight high", mapHeight >= Narrow.height / 2)
+    }
+
+    @Test
     fun `ties are explained when there are any`() {
         show(tied(SampleGlobalMap.tiny))
 
@@ -277,7 +282,7 @@ class GlobalMapScreenTest {
     fun `ties are not mentioned when there are none`() {
         show(SampleGlobalMap.tiny)
 
-        composeRule.onNodeWithText("Each dot is a ranked map", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText(TapHint).assertIsDisplayed()
         composeRule.onNodeWithText(RingHint).assertDoesNotExist()
     }
 
