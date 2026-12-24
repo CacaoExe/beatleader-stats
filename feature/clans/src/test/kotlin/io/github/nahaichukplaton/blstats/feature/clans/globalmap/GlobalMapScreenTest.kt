@@ -313,6 +313,35 @@ class GlobalMapScreenTest {
         assertEquals(Landscape.height, map.getBoundsInRoot().let { it.bottom - it.top })
     }
 
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the dots hint makes room for the button in a low landscape at the largest font`() {
+        screen = DpSize(640.dp, 210.dp)
+        show(SampleGlobalMap.full, fontScale = LargeFont)
+
+        assertFullyVisible(TapHint, "Show clans")
+        composeRule.onNodeWithText(DotsHint).assertDoesNotExist()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the dots hint makes room for the button in a landscape with ties at the largest font`() {
+        screen = DpSize(800.dp, 240.dp)
+        show(tied(SampleGlobalMap.full), fontScale = LargeFont)
+
+        assertFullyVisible(TapHint, RingHint, "Show clans")
+        composeRule.onNodeWithText(DotsHint).assertDoesNotExist()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the dots are explained in a usual landscape at the largest font`() {
+        screen = DpSize(640.dp, 280.dp)
+        show(SampleGlobalMap.full, fontScale = LargeFont)
+
+        assertFullyVisible(DotsHint, TapHint, "Show clans")
+    }
+
     private fun assertFullyVisible(vararg texts: String) = texts.forEach { text ->
         val node = composeRule.onNodeWithText(text).assertIsDisplayed()
         assertEquals(text, node.getUnclippedBoundsInRoot(), node.getBoundsInRoot())

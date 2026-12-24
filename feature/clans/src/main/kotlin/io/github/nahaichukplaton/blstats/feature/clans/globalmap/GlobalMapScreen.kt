@@ -58,10 +58,11 @@ import io.github.nahaichukplaton.blstats.feature.clans.R
 import io.github.nahaichukplaton.blstats.feature.clans.mapsText
 
 /**
- * Высота под картой при обычном шрифте, в которую на узком экране помещаются все подсказки и кнопка; с размером шрифта
- * растёт.
+ * Высота при обычном шрифте, в которую на узком экране помещаются все подсказки и кнопка: без строки про ничьи и с ней.
+ * С размером шрифта растёт.
  */
-private val AllHintsMinHeight = 160.dp
+private val AllHintsMinHeight = 128.dp
+private val AllHintsMinHeightWithTies = 160.dp
 
 /** Тег холста карты для тестов. */
 internal const val CaptureMapTag = "capture-map"
@@ -162,18 +163,20 @@ private fun LoadedMap(layout: GlobalMapLayout, onEvent: (GlobalMapEvent) -> Unit
         )
     }
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        if (maxWidth > maxHeight) {
+        val isLandscape = maxWidth > maxHeight
+        val controlsHeight = if (isLandscape) maxHeight else maxHeight / 2
+        // Не помещается всё — уступает первая подсказка: без кнопки, ушедшей за край, хуже.
+        val hintsHeight = if (layout.hasTies) AllHintsMinHeightWithTies else AllHintsMinHeight
+        val showsDotsHint = controlsHeight >= hintsHeight * LocalDensity.current.fontScale
+        if (isLandscape) {
             Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                 map(Modifier.fillMaxHeight().weight(1f))
-                controls(Modifier.weight(1f), true)
+                controls(Modifier.weight(1f), showsDotsHint)
             }
         } else {
-            val halfHeight = maxHeight / 2
             Column(modifier = Modifier.fillMaxSize()) {
                 map(Modifier.fillMaxWidth().weight(1f))
-                // Не помещается всё — уступает первая подсказка: без кнопки, ушедшей за край, хуже.
-                val fitsAllHints = halfHeight >= AllHintsMinHeight * LocalDensity.current.fontScale
-                controls(Modifier.fillMaxWidth().heightIn(max = halfHeight), !layout.hasTies || fitsAllHints)
+                controls(Modifier.fillMaxWidth().heightIn(max = controlsHeight), showsDotsHint)
             }
         }
     }
