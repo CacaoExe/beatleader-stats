@@ -78,4 +78,15 @@
     <string name="clan_description_show_more">Show more</string>
     <string name="clan_description_show_less">Show less</string>
     <string name="clan_player_summary">#%1$s · %2$spp</string>
+
+    <string name="global_map_open">Global map</string>
+    <string name="global_map_loading">Loading the global map</string>
+    <string name="global_map_empty_title">No captured maps</string>
+    <string name="global_map_empty_description">The global map is empty right now.</string>
+    <string name="global_map_description">Map of %1$s, one dot each. %2$s holds the most: %3$s. The button next to the map lists all the clans.</string>
+    <string name="global_map_description_no_clans">Map of %1$s, one dot each.</string>
+    <string name="global_map_hint">Tap to zoom in, then tap a dot to open its leaderboard.</string>
+    <string name="global_map_ties">White ring: several clans share first place.</string>
+    <string name="global_map_show_clans">Show clans</string>
+    <string name="global_map_hide_clans">Hide clans</string>
 </resources>

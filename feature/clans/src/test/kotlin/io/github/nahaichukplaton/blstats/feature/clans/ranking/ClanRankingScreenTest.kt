@@ -115,6 +115,7 @@ class ClanRankingScreenTest {
         data: PagingData<ClanSummary> = page(clans),
         fontScale: Float = 1f,
         restoration: StateRestorationTester? = null,
+        onOpenGlobalMap: () -> Unit = {},
     ) {
         state = ClanRankingUiState(sort = sort, query = search, myClans = myClans)
         ranking = rankingOf(sort, search, data)
@@ -130,6 +131,7 @@ class ClanRankingScreenTest {
                             // Поле ввода без нового текста в состоянии откатывает ввод.
                             if (event is ClanRankingEvent.QueryChanged) state = state.copy(query = event.query)
                         },
+                        onOpenGlobalMap = onOpenGlobalMap,
                     )
                 }
             }
@@ -430,6 +432,53 @@ class ClanRankingScreenTest {
             composeRule.onAllNodesWithText("Check the spelling", substring = true)
                 .assertCountEquals(if (partial) 0 else 1)
         }
+    }
+
+    @Test
+    fun `global map button is there even when the ranking is empty`() {
+        var opened = 0
+        show(data = page(emptyList()), onOpenGlobalMap = { opened++ })
+
+        composeRule.onNodeWithText("Global map").performClick()
+
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun `global map button does not jump when the saved sort is read`() = assertButtonStays(fontScale = 1f)
+
+    @Test
+    @Config(qualifiers = "w320dp-h800dp")
+    fun `global map button fits the narrowest screen at the largest font and stays there`() {
+        assertButtonStays(fontScale = 2f)
+
+        val button = composeRule.onNodeWithText("Global map").getUnclippedBoundsInRoot()
+        val chip = composeRule.onNodeWithText("Sort by: Captured maps").getUnclippedBoundsInRoot()
+        assertTrue("$button", button.left >= 16.dp && button.right <= 304.dp)
+        assertTrue("$button and $chip are too close", chip.top >= button.bottom + 8.dp || chip.left >= button.right)
+        val layouts = mutableListOf<TextLayoutResult>()
+        composeRule.onNodeWithText("Global map", useUnmergedTree = true).fetchSemanticsNode()
+            .config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val label = layouts.single()
+        val needed = label.multiParagraph.maxIntrinsicWidth
+        assertTrue("label is cut: ${label.size}, needs $needed", needed <= label.size.width + 1)
+        assertEquals(1, label.lineCount)
+    }
+
+    private fun assertButtonStays(fontScale: Float) {
+        show(fontScale = fontScale)
+        val known = state to ranking
+        state = ClanRankingUiState()
+        ranking = null
+        composeRule.waitForIdle()
+        val before = composeRule.onNodeWithText("Global map").assertIsDisplayed().getUnclippedBoundsInRoot()
+
+        state = known.first
+        ranking = known.second
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Sort by: Captured maps").assertIsDisplayed()
+        assertEquals(before, composeRule.onNodeWithText("Global map").getUnclippedBoundsInRoot())
     }
 
     @Test

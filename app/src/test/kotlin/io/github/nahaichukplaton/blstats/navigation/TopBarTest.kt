@@ -1,6 +1,7 @@
 package io.github.nahaichukplaton.blstats.navigation
 
 import io.github.nahaichukplaton.blstats.R
+import io.github.nahaichukplaton.blstats.feature.clans.navigation.GlobalMapDestination
 import io.github.nahaichukplaton.blstats.feature.highlights.navigation.HighlightDestination
 import io.github.nahaichukplaton.blstats.feature.notifications.NotificationsDestination
 import io.github.nahaichukplaton.blstats.feature.profile.navigation.ProfileDestination
@@ -66,6 +67,14 @@ class TopBarTest {
             assertEquals(true, bar.showBack, route.simpleName)
             assertEquals(true, bar.showSettings, route.simpleName)
         }
+    }
+
+    @Test
+    fun `global map has its title and only the back arrow`() {
+        assertEquals(
+            TopBar.Title(R.string.screen_global_map, showBack = true, showSettings = false),
+            topBar(GlobalMapDestination::class),
+        )
     }
 
     @Test

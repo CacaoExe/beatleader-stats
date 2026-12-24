@@ -42,6 +42,7 @@ import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsBack
 import io.github.nahaichukplaton.blstats.feature.clans.navigation.clanScreens
 import io.github.nahaichukplaton.blstats.feature.clans.navigation.navigateToClan
 import io.github.nahaichukplaton.blstats.feature.clans.navigation.navigateToClanRanking
+import io.github.nahaichukplaton.blstats.feature.clans.navigation.navigateToGlobalMap
 import io.github.nahaichukplaton.blstats.feature.highlights.navigation.highlightScreen
 import io.github.nahaichukplaton.blstats.feature.highlights.navigation.navigateToHighlight
 import io.github.nahaichukplaton.blstats.feature.notifications.NotificationsDestination
@@ -197,6 +198,7 @@ fun BlStatsApp(
                 )
                 clanScreens(
                     onOpenClan = { tag -> navController.navigateToClan(tag) },
+                    onOpenGlobalMap = { navController.navigateToGlobalMap() },
                     onOpenPlayer = { playerId -> navController.navigateToProfile(playerId) },
                     onOpenMapLeaderboard = { leaderboardId -> navController.navigateToMapLeaderboard(leaderboardId) },
                 )

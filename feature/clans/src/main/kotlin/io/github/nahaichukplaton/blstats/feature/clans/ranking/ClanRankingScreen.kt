@@ -26,6 +26,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
+import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsButton
+import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsButtonStyle
 import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsSearchField
 import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsSectionHeader
 import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsSortMenu
@@ -43,10 +45,12 @@ private const val MyClanKeyPrefix = "my:"
  * Рейтинг кланов.
  *
  * @param onOpenClan открыть экран клана с этим тегом.
+ * @param onOpenGlobalMap открыть карту захватов.
  */
 @Composable
 fun ClanRankingRoute(
     onOpenClan: (tag: String) -> Unit,
+    onOpenGlobalMap: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ClanRankingViewModel = hiltViewModel(),
 ) {
@@ -63,6 +67,7 @@ fun ClanRankingRoute(
             }
         },
         modifier = modifier,
+        onOpenGlobalMap = onOpenGlobalMap,
     )
 }
 
@@ -77,6 +82,7 @@ fun ClanRankingScreen(
     clans: LazyPagingItems<ClanSummary>?,
     onEvent: (ClanRankingEvent) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenGlobalMap: () -> Unit = {},
 ) {
     // Новая сортировка или поиск — новый список с начала; поворот и возврат на экран место сохраняют.
     val listState = rememberSaveable(shown, saver = LazyListState.Saver) { LazyListState() }
@@ -114,7 +120,11 @@ fun ClanRankingScreen(
             // Всегда первый элемент: список держится за верхнюю видимую строку, и без него «My clans», которые
             // приходят позже рейтинга, вставали бы выше экрана.
             item(key = "controls", contentType = "controls") {
-                Controls(sort = state.sort, onSortSelect = { onEvent(ClanRankingEvent.SortSelected(it)) })
+                Controls(
+                    sort = state.sort,
+                    onSortSelect = { onEvent(ClanRankingEvent.SortSelected(it)) },
+                    onOpenGlobalMap = onOpenGlobalMap,
+                )
             }
             if (shown != null && clans != null) {
                 val myClansVisible = state.myClans.isNotEmpty() && state.query.isBlank()
@@ -125,15 +135,26 @@ fun ClanRankingScreen(
     }
 }
 
-/** Ряд действий над рейтингом. Кнопка «Global map» встанет сюда вторым элементом: не поместится — перенесётся. */
+/**
+ * Ряд действий над рейтингом. Кнопка стоит первой: меню сортировки появляется позже, когда прочитана сохранённая, и её
+ * не сдвигает. Не поместится рядом — перенесётся меню.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Controls(sort: ClanSort?, onSortSelect: (ClanSort) -> Unit) {
+private fun Controls(sort: ClanSort?, onSortSelect: (ClanSort) -> Unit, onOpenGlobalMap: () -> Unit) {
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
+        BlStatsButton(
+            text = stringResource(R.string.global_map_open),
+            onClick = onOpenGlobalMap,
+            // В ряду между кнопкой и меню всегда есть просвет, даже когда они помещаются впритык.
+            modifier = Modifier.padding(end = 8.dp),
+            style = BlStatsButtonStyle.Secondary,
+        )
         if (sort != null) {
             BlStatsSortMenu(
                 options = ClanSort.entries,
