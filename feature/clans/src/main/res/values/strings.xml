@@ -58,7 +58,7 @@
     <string name="global_map_loading">Loading the global map</string>
     <string name="global_map_empty_title">No captured maps</string>
     <string name="global_map_empty_description">The global map is empty right now.</string>
-    <string name="global_map_description">Map of %1$s, one dot each. %2$s holds the most: %3$s. The clans are listed below the map.</string>
+    <string name="global_map_description">Map of %1$s, one dot each. %2$s holds the most: %3$s. The button next to the map lists all the clans.</string>
     <string name="global_map_description_no_clans">Map of %1$s, one dot each.</string>
     <string name="global_map_hint">Each dot is a ranked map. Tap one to open its leaderboard.</string>
     <string name="global_map_ties">White ring: several clans share first place.</string>

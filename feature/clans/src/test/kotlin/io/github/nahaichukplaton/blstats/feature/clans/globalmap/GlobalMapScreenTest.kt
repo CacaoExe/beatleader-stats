@@ -43,6 +43,7 @@ import org.robolectric.annotation.Config
 /** Дольше ожидания второго нажатия: только после него одиночное считается одиночным. */
 private const val AfterDoubleTapTimeout = 1_000L
 private const val LargeFont = 2f
+private const val RingHint = "White ring: several clans share first place."
 
 /** Место под картой между панелями приложения: в альбомной ориентации по высоте остаётся совсем немного. */
 private val Portrait = DpSize(360.dp, 640.dp)
@@ -89,11 +90,17 @@ class GlobalMapScreenTest {
         composeRule.waitForIdle()
     }
 
-    /** Где на экране стоит точка карты [leaderboardId]. */
-    private fun MapViewport.dot(layout: GlobalMapLayout, camera: MapCamera, leaderboardId: String): Offset {
-        val batch = layout.territories.flatMap { it.dots }.first { leaderboardId in it.leaderboardIds }
+    /** Где в раскладке стоит точка карты [leaderboardId]. */
+    private fun GlobalMapLayout.place(leaderboardId: String): Offset {
+        val batch = territories.flatMap { it.dots }.first { leaderboardId in it.leaderboardIds }
         val i = batch.leaderboardIds.indexOf(leaderboardId)
-        return Offset(screenX(camera, batch.xy[2 * i]), screenY(camera, batch.xy[2 * i + 1]))
+        return Offset(batch.xy[2 * i], batch.xy[2 * i + 1])
+    }
+
+    /** Где эта точка на экране. */
+    private fun MapViewport.dot(layout: GlobalMapLayout, camera: MapCamera, leaderboardId: String): Offset {
+        val place = layout.place(leaderboardId)
+        return Offset(screenX(camera, place.x), screenY(camera, place.y))
     }
 
     @Test
@@ -159,9 +166,17 @@ class GlobalMapScreenTest {
     @Test
     fun `two fingers zoom the map in`() {
         val layout = show(SampleGlobalMap.full)
-        val side = viewport(layout).let { it.dot(layout, it.clamp(MapCamera()), "GENX-1000") }
-        tap(side)
-        assertEquals(listOf(GlobalMapEvent.OpenMap("GENX-1000")), events)
+        val middle = viewport(layout).let { Offset(it.width / 2, it.height / 2) }
+        val left = middle + Offset(-60f, 0f)
+        val right = middle + Offset(100f, 0f)
+        fun gapUnder(a: Offset, b: Offset): Float {
+            events.clear()
+            tap(a)
+            tap(b)
+            val (first, second) = events.map { layout.place((it as GlobalMapEvent.OpenMap).leaderboardId) }
+            return (first - second).getDistance()
+        }
+        val before = gapUnder(left, right)
 
         map.performTouchInput {
             pinch(
@@ -171,10 +186,10 @@ class GlobalMapScreenTest {
                 end1 = center + Offset(120f, 0f),
             )
         }
-        tap(side)
 
-        // Там, где был GENX, после приближения к середине оказалось другое место карты.
-        assertTrue("$events", events.size == 1 || events.last() != events.first())
+        // Сдвиг переставил бы обе точки одинаково, а приближение сводит их на карте ближе друг к другу.
+        val after = gapUnder(left, right)
+        assertTrue("$before -> $after", after < before * 0.6f)
     }
 
     @Test
@@ -215,7 +230,8 @@ class GlobalMapScreenTest {
         show(SampleGlobalMap.full)
 
         composeRule.onNodeWithContentDescription(
-            "Map of 3,987 maps, one dot each. LUCK holds the most: 2,300 maps. The clans are listed below the map.",
+            "Map of 3,987 maps, one dot each. LUCK holds the most: 2,300 maps. " +
+                "The button next to the map lists all the clans.",
         ).assertIsDisplayed()
     }
 
@@ -234,6 +250,7 @@ class GlobalMapScreenTest {
         composeRule.onNodeWithText("GENX").performClick()
         assertEquals(listOf(GlobalMapEvent.OpenClan("GENX")), events)
 
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Hide clans"))
         composeRule.onNodeWithText("Hide clans").performClick()
         composeRule.onNodeWithText("GENX").assertDoesNotExist()
     }
@@ -250,14 +267,38 @@ class GlobalMapScreenTest {
     }
 
     @Test
-    fun `ties are explained only when there are any`() {
-        val ring = "White ring: several clans share first place."
-        val tie = SampleGlobalMap.point("tie", SampleGlobalMap.luck.id, isTie = true)
-        val tied = SampleGlobalMap.tiny.copy(points = SampleGlobalMap.tiny.points + tie)
-        show(tied)
+    fun `ties are explained when there are any`() {
+        show(tied(SampleGlobalMap.tiny))
 
-        composeRule.onNodeWithText(ring).assertIsDisplayed()
+        composeRule.onNodeWithText(RingHint).assertIsDisplayed()
     }
+
+    @Test
+    fun `ties are not mentioned when there are none`() {
+        show(SampleGlobalMap.tiny)
+
+        composeRule.onNodeWithText("Each dot is a ranked map", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText(RingHint).assertDoesNotExist()
+    }
+
+    @Test
+    fun `clan list has room in landscape with a large font and ties`() {
+        screen = Landscape
+        show(tied(SampleGlobalMap.full), fontScale = LargeFont)
+
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Show clans"))
+        composeRule.onNodeWithText("Show clans").performClick()
+
+        // Первая строка видна сразу после открытия, без прокрутки.
+        composeRule.onNodeWithText("LUCK").assertIsDisplayed()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("NFL"))
+        composeRule.onNodeWithText("NFL").assertIsDisplayed().performClick()
+        assertEquals(listOf(GlobalMapEvent.OpenClan("NFL")), events)
+        assertEquals(Landscape.height, map.getBoundsInRoot().let { it.bottom - it.top })
+    }
+
+    private fun tied(map: GlobalMap): GlobalMap =
+        map.copy(points = map.points + SampleGlobalMap.point("tie", SampleGlobalMap.luck.id, isTie = true))
 
     @Test
     fun `failed load offers a retry`() {
