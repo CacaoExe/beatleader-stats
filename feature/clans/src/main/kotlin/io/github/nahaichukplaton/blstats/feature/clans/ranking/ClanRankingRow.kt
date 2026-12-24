@@ -1,6 +1,7 @@
 package io.github.nahaichukplaton.blstats.feature.clans.ranking
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -65,11 +66,12 @@ internal fun rememberNumberWidth(): Dp {
  * Клан в рейтинге: число игроков и значение, по которому список отсортирован.
  *
  * @param number место в списке; `null` — номера нет.
- * @param numberWidth ширина столбца номера, см. [rememberNumberWidth].
+ * @param numberWidth ширина столбца номера, см. [rememberNumberWidth]; без номера он остаётся пустым, чтобы значки
+ * всех строк экрана стояли на одной вертикали. `null` — столбца нет: номеров нет ни у одной строки.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ClanRankingRow(clan: ClanSummary, sort: ClanSort, number: Int?, numberWidth: Dp, onClick: () -> Unit) {
+internal fun ClanRankingRow(clan: ClanSummary, sort: ClanSort, number: Int?, numberWidth: Dp?, onClick: () -> Unit) {
     val spoken = spokenRow(clan = clan, sort = sort, number = number)
     val stackNumber = LocalDensity.current.fontScale >= StackedNumberFontScale
     BlStatsCard(modifier = Modifier.semantics { contentDescription = spoken }, onClick = onClick, glow = true) {
@@ -78,7 +80,9 @@ internal fun ClanRankingRow(clan: ClanSummary, sort: ClanSort, number: Int?, num
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (number != null && !stackNumber) RowNumber(number, Modifier.widthIn(min = numberWidth))
+            if (numberWidth != null && !stackNumber) {
+                Box(modifier = Modifier.widthIn(min = numberWidth)) { if (number != null) RowNumber(number) }
+            }
             ClanIcon(iconUrl = clan.iconUrl, size = 48.dp)
             Column(
                 modifier = Modifier.weight(1f),
@@ -117,13 +121,8 @@ private fun numberText(number: Int): String = stringResource(R.string.clan_rank,
 private fun numberStyle(): TextStyle = MaterialTheme.typography.titleSmall.tabularNumbers()
 
 @Composable
-private fun RowNumber(number: Int, modifier: Modifier = Modifier) {
-    Text(
-        text = numberText(number),
-        modifier = modifier,
-        style = numberStyle(),
-        softWrap = false,
-    )
+private fun RowNumber(number: Int) {
+    Text(text = numberText(number), style = numberStyle(), softWrap = false)
 }
 
 /** @param highlighted по этому значению отсортирован список. */

@@ -190,6 +190,8 @@ private fun LazyListScope.ranking(
     onEvent: (ClanRankingEvent) -> Unit,
 ) {
     val searching = query.search.isNotEmpty()
+    // При поиске вне Captured номеров нет ни у кого, а «My clans» скрыты: пустой столбец не нужен.
+    val numberColumn = numberWidth.takeIf { !searching || query.sort == ClanSort.Captured }
     indexedPagedRows(
         items = clans,
         prefix = "clans",
@@ -212,7 +214,7 @@ private fun LazyListScope.ranking(
                 clan = clan,
                 sort = query.sort,
                 number = if (searching) clan.officialPlace(query.sort) else index + 1,
-                numberWidth = numberWidth,
+                numberWidth = numberColumn,
                 onClick = { onEvent(ClanRankingEvent.OpenClan(clan.tag)) },
             )
         },

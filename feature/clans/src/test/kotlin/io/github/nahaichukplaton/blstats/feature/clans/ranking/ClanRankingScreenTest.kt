@@ -463,11 +463,30 @@ class ClanRankingScreenTest {
     private fun assertRowsLineUp(fontScale: Float) {
         show(myClans = listOf(cats.copy(tag = "FAR", rank = 1235)), fontScale = fontScale)
 
-        val lefts = listOf("FAR", "UKR", "CATT").map {
-            composeRule.onNodeWithText(it, useUnmergedTree = true).getUnclippedBoundsInRoot().left.value
-        }
+        val lefts = listOf("FAR", "UKR", "CATT").map(::tagLeft)
 
         lefts.forEach { assertEquals("$lefts", lefts.first(), it, 0.1f) }
+    }
+
+    private fun tagLeft(tag: String): Float =
+        composeRule.onNodeWithText(tag, useUnmergedTree = true).getUnclippedBoundsInRoot().left.value
+
+    @Test
+    fun `my clans without a number line up with the ranking`() {
+        show(sort = ClanSort.Pp, myClans = listOf(cats.copy(tag = "FAR")))
+
+        assertEquals(tagLeft("UKR"), tagLeft("FAR"), 0.1f)
+    }
+
+    @Test
+    fun `no empty number column when no row has a number`() {
+        show(search = "a")
+        val withNumbers = tagLeft("UKR")
+
+        ranking = rankingOf(ClanSort.Pp, search = "a")
+        composeRule.waitForIdle()
+        val withoutNumbers = tagLeft("UKR")
+        assertTrue("$withoutNumbers, with numbers $withNumbers", withoutNumbers < withNumbers - 40f)
     }
 
     @Test
