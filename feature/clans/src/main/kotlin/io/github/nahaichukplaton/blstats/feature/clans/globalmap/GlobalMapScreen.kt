@@ -35,6 +35,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsBackground
 import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsButton
@@ -71,11 +73,16 @@ fun GlobalMapRoute(
     viewModel: GlobalMapViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     GlobalMapScreen(
         state = state,
         onEvent = { event ->
             when (event) {
-                is GlobalMapEvent.OpenMap -> onOpenMapLeaderboard(event.leaderboardId)
+                // Нажатие приходит с задержкой: холст ждёт, не двойное ли оно. За это время экран могли закрыть или
+                // открыть с него другой, и лидерборд лёг бы поверх чужого экрана.
+                is GlobalMapEvent.OpenMap -> if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                    onOpenMapLeaderboard(event.leaderboardId)
+                }
                 is GlobalMapEvent.OpenClan -> onOpenClan(event.tag)
                 GlobalMapEvent.Retry -> viewModel.onEvent(event)
             }

@@ -38,7 +38,10 @@ class MapViewport(
     private fun fit(screen: Float, map: Float, maxScale: Float): Float =
         if (map <= 0f) maxScale else ((screen - 2 * padding) / map).coerceIn(maxScale / MaxZoomLimit, maxScale)
 
-    /** Пикселей на единицу раскладки. */
+    /**
+     * Пикселей на единицу раскладки. Насколько карта приближена для пальца, судят по этому числу в dp, а не по
+     * [MapCamera.zoom]: тот отсчитан от вида «вся карта», а он зависит от размера экрана и числа карт.
+     */
     fun scale(camera: MapCamera): Float = fitScale * camera.zoom
 
     fun screenX(camera: MapCamera, x: Float): Float = (x - camera.centerX) * scale(camera) + width / 2
