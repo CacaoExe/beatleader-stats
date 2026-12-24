@@ -37,11 +37,11 @@
 
 | Экран | Destination | Где код | Откуда данные |
 |---|---|---|---|
-| Главная | `HomeDestination` | `:app` `home/` | `PinnedComparisonRepository`, `PlayerRepository` |
+| Главная | `HomeDestination` | `:app` `home/`; пока профиль не закреплён, над плитками карточка `FindProfileCard` с переходом в лидерборд | `PinnedComparisonRepository`, `PlayerRepository`, `MyProfileRepository` |
 | Мой профиль | `MyProfileDestination` | `:app` `myprofile/`; если профиль закреплён, сразу открывает поверх экран профиля | `MyProfileRepository` |
 | Лидерборд и поиск | `LeaderboardDestination` | `:feature:search` `SearchScreen` | `PlayerRepository`, `MyProfileRepository`, `ListPreferencesRepository` |
-| Подписки | `FollowsDestination` | `:feature:search` `follows/` | `PlayerRepository`, `MyProfileRepository` |
-| Активность подписок | `FollowedActivityDestination` | `:feature:search` `followedactivity/` | `FollowedActivityRepository`, `MyProfileRepository` |
+| Подписки | `FollowsDestination` | `:feature:search` `follows/`; без профиля — `NoProfileState` с кнопкой в лидерборд | `PlayerRepository`, `MyProfileRepository` |
+| Активность подписок | `FollowedActivityDestination` | `:feature:search` `followedactivity/`; без профиля — тот же `NoProfileState` | `FollowedActivityRepository`, `MyProfileRepository` |
 | Профиль игрока | `ProfileDestination` | `:feature:profile`; список скоров — из `:feature:scores` `list/`, соединяет `:app` | `PlayerRepository`, `PlayerAwardsRepository`, `MyProfileRepository`; скоры — `ScoreRepository`, `ListPreferencesRepository` |
 | Детали скора | `ScoreDetailsDestination` | `:feature:scores` `details/` | `ScoreRepository`, `PlayerRepository` (строка игрока, она открывает профиль, и ник для «Поделиться») |
 | Лидерборд карты (строка открывает скор, аватар — профиль) | `MapLeaderboardDestination` | `:feature:scores` `board/` | `MapLeaderboardRepository`; «Your place» и страна — `ScoreRepository`, `PlayerRepository`, `MyProfileRepository` |
@@ -51,7 +51,7 @@
 | Рейтинг кланов | `ClanRankingDestination` | `:feature:clans` `ranking/`; вкладка «My clans» без закреплённого профиля ведёт в лидерборд | `ClanRepository`, `MyProfileRepository`, `ListPreferencesRepository` |
 | Клан | `ClanDestination` | `:feature:clans` `clan/` | `ClanRepository`, `ListPreferencesRepository` |
 | Карта захватов | `GlobalMapDestination` | `:feature:clans` `globalmap/` | `ClanRepository` |
-| История уведомлений | `NotificationsDestination` | `:feature:notifications` | `NotificationHistoryRepository`, `NotificationSettingsRepository` |
+| История уведомлений | `NotificationsDestination` | `:feature:notifications`; пустая история при выключенных уведомлениях ведёт в настройки | `NotificationHistoryRepository`, `NotificationSettingsRepository` |
 | Настройки | `SettingsDestination` | `:feature:settings` | `ThemeRepository`, `CacheRepository`, `MediaCacheStore`, `NotificationSettingsRepository`, `WidgetPinner`, `BackgroundCheckStatus` (два последних реализованы в `:app`) |
 
 Аргументы экрана ViewModel читает из `SavedStateHandle` по имени поля Destination (константы `ARG_…`). Переименование поля компилятор не ловит. `ScoresViewModel` читает `playerId` из `ProfileDestination`, а `SearchViewModel` — `showFollowing` из `LeaderboardDestination`; эти две пары проверяет `ArgKeysTest` в `:app`.

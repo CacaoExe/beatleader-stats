@@ -20,7 +20,10 @@ fun NavController.navigateToNotifications() {
  * Добавляет экран истории уведомлений в граф навигации.
  *
  * @param onOpenScore открыть детали скора с этим ID.
+ * @param onOpenSettings открыть настройки приложения.
  */
-fun NavGraphBuilder.notificationsScreen(onOpenScore: (scoreId: Long) -> Unit) {
-    composable<NotificationsDestination> { NotificationsRoute(onOpenScore = onOpenScore) }
+fun NavGraphBuilder.notificationsScreen(onOpenScore: (scoreId: Long) -> Unit, onOpenSettings: () -> Unit) {
+    composable<NotificationsDestination> {
+        NotificationsRoute(onOpenScore = onOpenScore, onOpenSettings = onOpenSettings)
+    }
 }
