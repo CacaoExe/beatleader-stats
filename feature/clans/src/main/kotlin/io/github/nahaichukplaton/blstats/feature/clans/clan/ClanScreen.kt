@@ -1,6 +1,8 @@
 package io.github.nahaichukplaton.blstats.feature.clans.clan
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,7 +13,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -23,17 +27,23 @@ import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsSegmentedSwitch
+import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsSortMenu
 import io.github.nahaichukplaton.blstats.core.designsystem.component.ErrorState
 import io.github.nahaichukplaton.blstats.core.designsystem.component.ShimmerBox
 import io.github.nahaichukplaton.blstats.core.designsystem.component.rememberShimmer
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import io.github.nahaichukplaton.blstats.core.model.ClanMap
+import io.github.nahaichukplaton.blstats.core.model.ClanMapSort
+import io.github.nahaichukplaton.blstats.core.model.ClanMemberSort
 import io.github.nahaichukplaton.blstats.core.model.Player
 import io.github.nahaichukplaton.blstats.feature.clans.R
 import io.github.nahaichukplaton.blstats.feature.clans.SampleClansPreview
 import kotlinx.coroutines.flow.flowOf
 
 private val HeaderPlaceholderHeight = 160.dp
+
+/** Примерная высота карточки истории: пока история грузится, место под неё уже занято, и список не прыгает. */
+private val HistoryPlaceholderHeight = 308.dp
 
 /**
  * Экран клана по тегу.
@@ -49,17 +59,21 @@ fun ClanRoute(
     viewModel: ClanViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     // Собирается только список открытой вкладки: вторая не запрашивает сеть, пока на неё не перешли.
-    val members = if (state.tab == ClanTab.Members) viewModel.members.collectAsLazyPagingItems() else null
-    val maps = if (state.tab == ClanTab.Maps) viewModel.capturedMaps.collectAsLazyPagingItems() else null
+    val members = if (state.tab == ClanTab.Members) viewModel.members(state.memberSort) else null
+    val maps = if (state.tab == ClanTab.Maps) viewModel.maps(state.mapSort) else null
     ClanScreen(
         state = state,
-        members = members,
-        maps = maps,
+        members = members?.collectAsLazyPagingItems(),
+        maps = maps?.collectAsLazyPagingItems(),
         onEvent = { event ->
             when (event) {
                 is ClanEvent.OpenPlayer -> onOpenPlayer(event.playerId)
                 is ClanEvent.OpenMap -> onOpenMapLeaderboard(event.leaderboardId)
+                is ClanEvent.OpenLink -> if (!context.openExternalLink(event.url)) {
+                    Toast.makeText(context, R.string.clan_link_open_failed, Toast.LENGTH_SHORT).show()
+                }
                 else -> viewModel.onEvent(event)
             }
         },
@@ -69,7 +83,7 @@ fun ClanRoute(
 
 /**
  * @param members список участников; нужен только на вкладке [ClanTab.Members], на другой `null`.
- * @param maps список захваченных карт; нужен только на вкладке [ClanTab.Maps], на другой `null`.
+ * @param maps список карт; нужен только на вкладке [ClanTab.Maps], на другой `null`.
  */
 @Composable
 fun ClanScreen(
@@ -80,10 +94,13 @@ fun ClanScreen(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
-    // Шапка, переключатель и обе вкладки живут в одном списке: при смене вкладки в глубине списка переключатель
-    // уезжает за верх экрана, поэтому возвращаем список к нему.
+    val historyPoints = remember(state.history) { state.history?.chartPoints() }
+    val showsHistory = historyPoints == null || historyPoints.size >= MinHistoryPoints
+    // Шапка, история, переключатель и обе вкладки живут в одном списке: при смене вкладки в глубине списка
+    // переключатель уезжает за верх экрана, поэтому возвращаем список к нему.
+    val tabsIndex = if (showsHistory) 2 else 1
     LaunchedEffect(state.tab) {
-        if (listState.firstVisibleItemIndex > 1) listState.scrollToItem(1)
+        if (listState.firstVisibleItemIndex > tabsIndex) listState.scrollToItem(tabsIndex)
     }
     val header = state.header
     if (header is ClanHeader.Failed) {
@@ -102,7 +119,10 @@ fun ClanScreen(
     ) {
         item(key = "header", contentType = "header") {
             when (header) {
-                is ClanHeader.Loaded -> ClanHeaderBlock(header.details)
+                is ClanHeader.Loaded -> ClanHeaderBlock(
+                    details = header.details,
+                    onOpenLink = { onEvent(ClanEvent.OpenLink(it)) },
+                )
                 else -> {
                     val shimmer = rememberShimmer()
                     val description = stringResource(R.string.clan_loading)
@@ -117,26 +137,77 @@ fun ClanScreen(
             }
         }
         if (header is ClanHeader.Loaded) {
-            item(key = "tabs", contentType = "tabs") {
-                BlStatsSegmentedSwitch(
-                    options = ClanTab.entries,
-                    selected = state.tab,
-                    label = {
-                        stringResource(
-                            when (it) {
-                                ClanTab.Members -> R.string.clan_tab_members
-                                ClanTab.Maps -> R.string.clan_tab_maps
-                            },
+            if (showsHistory) {
+                item(key = "history", contentType = "history") {
+                    if (historyPoints == null) {
+                        ShimmerBox(
+                            modifier = Modifier.fillMaxWidth().height(HistoryPlaceholderHeight),
+                            shimmer = rememberShimmer(),
                         )
-                    },
-                    onSelect = { onEvent(ClanEvent.TabSelected(it)) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                    } else {
+                        ClanHistoryCard(
+                            points = historyPoints,
+                            mode = state.historyMode,
+                            onModeSelected = { onEvent(ClanEvent.HistoryModeSelected(it)) },
+                        )
+                    }
+                }
             }
+            item(key = "tabs", contentType = "tabs") { ClanTabs(state = state, onEvent = onEvent) }
             when (state.tab) {
                 ClanTab.Members -> if (members != null) memberRows(members, onEvent)
-                ClanTab.Maps -> if (maps != null) capturedMapRows(maps, onEvent)
+                ClanTab.Maps -> if (maps != null) mapRows(maps, state.mapSort, onEvent)
             }
+        }
+    }
+}
+
+/** Переключатель вкладок и меню сортировки открытой вкладки. */
+@Composable
+private fun ClanTabs(state: ClanUiState, onEvent: (ClanEvent) -> Unit) {
+    Column {
+        BlStatsSegmentedSwitch(
+            options = ClanTab.entries,
+            selected = state.tab,
+            label = {
+                stringResource(
+                    when (it) {
+                        ClanTab.Members -> R.string.clan_tab_members
+                        ClanTab.Maps -> R.string.clan_tab_maps
+                    },
+                )
+            },
+            onSelect = { onEvent(ClanEvent.TabSelected(it)) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        when (state.tab) {
+            ClanTab.Members -> BlStatsSortMenu(
+                options = ClanMemberSort.entries,
+                selected = state.memberSort,
+                label = {
+                    stringResource(
+                        when (it) {
+                            ClanMemberSort.Pp -> R.string.clan_member_sort_pp
+                            ClanMemberSort.Accuracy -> R.string.clan_member_sort_accuracy
+                        },
+                    )
+                },
+                onSelect = { onEvent(ClanEvent.MemberSortSelected(it)) },
+            )
+            ClanTab.Maps -> BlStatsSortMenu(
+                options = ClanMapSort.entries,
+                selected = state.mapSort,
+                label = {
+                    stringResource(
+                        when (it) {
+                            ClanMapSort.CapturedFirst -> R.string.clan_map_sort_captured_first
+                            ClanMapSort.EasiestToLose -> R.string.clan_map_sort_easiest_to_lose
+                            ClanMapSort.EasiestToCapture -> R.string.clan_map_sort_easiest_to_capture
+                        },
+                    )
+                },
+                onSelect = { onEvent(ClanEvent.MapSortSelected(it)) },
+            )
         }
     }
 }
@@ -147,7 +218,11 @@ private fun ClanScreenPreview() {
     BlStatsTheme {
         Surface {
             ClanScreen(
-                state = ClanUiState(tag = "UKR", header = ClanHeader.Loaded(SampleClansPreview.details)),
+                state = ClanUiState(
+                    tag = "UKR",
+                    header = ClanHeader.Loaded(SampleClansPreview.details),
+                    history = SampleClansPreview.history,
+                ),
                 members = flowOf(PagingData.from(SampleClansPreview.members)).collectAsLazyPagingItems(),
                 maps = null,
                 onEvent = {},
@@ -166,6 +241,7 @@ private fun ClanScreenMapsPreview() {
                     tag = "UKR",
                     header = ClanHeader.Loaded(SampleClansPreview.details),
                     tab = ClanTab.Maps,
+                    history = emptyList(),
                 ),
                 members = null,
                 maps = flowOf(PagingData.from(SampleClansPreview.maps)).collectAsLazyPagingItems(),

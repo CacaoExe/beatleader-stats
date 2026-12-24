@@ -3,6 +3,9 @@ package io.github.nahaichukplaton.blstats.feature.clans.clan
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.paging.testing.asSnapshot
+import io.github.nahaichukplaton.blstats.core.model.ClanHistoryPoint
+import io.github.nahaichukplaton.blstats.core.model.ClanMapSort
+import io.github.nahaichukplaton.blstats.core.model.ClanMemberSort
 import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.feature.clans.FakeClanRepository
 import io.github.nahaichukplaton.blstats.feature.clans.SampleClans
@@ -20,6 +23,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -35,12 +40,14 @@ class ClanViewModelTest {
         tag: String = "UKR",
         dispatcher: CoroutineDispatcher = StandardTestDispatcher(testScheduler),
         handle: SavedStateHandle = SavedStateHandle(mapOf(ClanDestination.ARG_TAG to tag)),
+        history: List<ClanHistoryPoint> = SampleClans.history,
     ): ClanViewModel {
         Dispatchers.setMain(dispatcher)
         repository = FakeClanRepository(
             details = listOf(SampleClans.ukrDetails),
             members = SampleClans.members,
-            maps = SampleClans.capturedMaps,
+            maps = SampleClans.maps,
+            history = history,
         )
         return ClanViewModel(handle, repository)
     }
@@ -103,16 +110,104 @@ class ClanViewModelTest {
     fun `members are the clan members from the repository`() = runTest {
         val viewModel = viewModel(dispatcher = UnconfinedTestDispatcher(testScheduler))
 
-        assertEquals(SampleClans.members, viewModel.members.asSnapshot())
+        assertEquals(SampleClans.members, viewModel.members(ClanMemberSort.Pp).asSnapshot())
         viewModel.viewModelScope.cancel()
     }
 
     @Test
-    fun `captured maps are the clan maps from the repository`() = runTest {
+    fun `maps are the clan maps from the repository`() = runTest {
         val viewModel = viewModel(dispatcher = UnconfinedTestDispatcher(testScheduler))
 
-        assertEquals(SampleClans.capturedMaps, viewModel.capturedMaps.asSnapshot())
+        assertEquals(SampleClans.maps, viewModel.maps(ClanMapSort.CapturedFirst).asSnapshot())
         viewModel.viewModelScope.cancel()
+    }
+
+    @Test
+    fun `history is requested by the numeric id after the header`() = runTest {
+        val viewModel = viewModel()
+        assertNull(viewModel.uiState.value.history)
+        assertEquals(emptyList<Int>(), repository.historyRequests)
+        advanceUntilIdle()
+
+        assertEquals(listOf(SampleClans.ukr.id), repository.historyRequests)
+        assertEquals(SampleClans.history, viewModel.uiState.value.history)
+        assertEquals(ClanHistoryMode.Captured, viewModel.uiState.value.historyMode)
+    }
+
+    @Test
+    fun `history of a clan without captures opens on pp`() = runTest {
+        val viewModel = viewModel(history = SampleClans.history.map { it.copy(capturedMapsCount = 0) })
+        advanceUntilIdle()
+
+        assertEquals(ClanHistoryMode.Pp, viewModel.uiState.value.historyMode)
+        viewModel.onEvent(ClanEvent.HistoryModeSelected(ClanHistoryMode.Captured))
+        assertEquals(ClanHistoryMode.Captured, viewModel.uiState.value.historyMode)
+    }
+
+    @Test
+    fun `one capture in the past is enough to open on captured`() = runTest {
+        val history = SampleClans.history.mapIndexed { index, point ->
+            point.copy(capturedMapsCount = if (index == 0) 1 else 0)
+        }
+        val viewModel = viewModel(history = history)
+        advanceUntilIdle()
+
+        assertEquals(ClanHistoryMode.Captured, viewModel.uiState.value.historyMode)
+    }
+
+    @Test
+    fun `failed history leaves the screen without the chart`() = runTest {
+        val viewModel = viewModel()
+        repository.historyError = DataError.Network
+        advanceUntilIdle()
+
+        assertEquals(emptyList<ClanHistoryPoint>(), viewModel.uiState.value.history)
+        assertEquals(ClanHeader.Loaded(SampleClans.ukrDetails), viewModel.uiState.value.header)
+    }
+
+    @Test
+    fun `history is not requested when the header failed`() = runTest {
+        viewModel(tag = "NOPE")
+        advanceUntilIdle()
+
+        assertEquals(emptyList<Int>(), repository.historyRequests)
+    }
+
+    @Test
+    fun `every sort has its own list and it is requested once`() = runTest {
+        val viewModel = viewModel()
+
+        val byAccuracy = viewModel.members(ClanMemberSort.Accuracy)
+        viewModel.members(ClanMemberSort.Pp)
+        assertSame(byAccuracy, viewModel.members(ClanMemberSort.Accuracy))
+        viewModel.maps(ClanMapSort.EasiestToLose)
+        viewModel.maps(ClanMapSort.EasiestToLose)
+
+        assertEquals(listOf(ClanMemberSort.Accuracy, ClanMemberSort.Pp), repository.memberSorts)
+        assertEquals(listOf(ClanMapSort.EasiestToLose), repository.mapSorts)
+    }
+
+    @Test
+    fun `lists of a closed tab are not requested`() = runTest {
+        val viewModel = viewModel()
+        viewModel.members(viewModel.uiState.value.memberSort)
+        viewModel.onEvent(ClanEvent.MemberSortSelected(ClanMemberSort.Accuracy))
+        advanceUntilIdle()
+
+        assertEquals(emptyList<String>(), repository.mapRequests)
+    }
+
+    @Test
+    fun `sorts start with the default order and follow the choice`() = runTest {
+        val viewModel = viewModel()
+        assertEquals(ClanMemberSort.Pp, viewModel.uiState.value.memberSort)
+        assertEquals(ClanMapSort.CapturedFirst, viewModel.uiState.value.mapSort)
+
+        viewModel.onEvent(ClanEvent.MemberSortSelected(ClanMemberSort.Accuracy))
+        viewModel.onEvent(ClanEvent.MapSortSelected(ClanMapSort.EasiestToCapture))
+
+        assertEquals(ClanMemberSort.Accuracy, viewModel.uiState.value.memberSort)
+        assertEquals(ClanMapSort.EasiestToCapture, viewModel.uiState.value.mapSort)
     }
 
     @Test

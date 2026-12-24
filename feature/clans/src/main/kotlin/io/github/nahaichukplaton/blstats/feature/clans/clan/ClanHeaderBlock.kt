@@ -14,12 +14,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsCard
@@ -41,10 +48,10 @@ internal const val ClanHeaderTag = "clan-header"
 private val IconSize = 72.dp
 private const val DescriptionCollapsedLines = 6
 
-/** Шапка клана: значок, тег в цвете клана, название, показатели и описание простым текстом. */
+/** Шапка клана: значок, тег в цвете клана, название, показатели и описание простым текстом со ссылками. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ClanHeaderBlock(details: ClanDetails, modifier: Modifier = Modifier) {
+internal fun ClanHeaderBlock(details: ClanDetails, onOpenLink: (url: String) -> Unit, modifier: Modifier = Modifier) {
     val clan = details.summary
     val locale = currentLocale()
     val description = remember(details.description) { plainDescription(details.description) }
@@ -90,7 +97,7 @@ internal fun ClanHeaderBlock(details: ClanDetails, modifier: Modifier = Modifier
                     value = mapsText(clan.capturedMapsCount),
                 )
             }
-            if (description.isNotEmpty()) ClanDescriptionText(description)
+            if (description.isNotEmpty()) ClanDescriptionText(description, onOpenLink)
         }
     }
 }
@@ -100,12 +107,12 @@ internal fun ClanHeaderBlock(details: ClanDetails, modifier: Modifier = Modifier
  * не влез. Состояние сбрасывается вместе с текстом описания.
  */
 @Composable
-private fun ClanDescriptionText(description: String) {
+private fun ClanDescriptionText(description: String, onOpenLink: (url: String) -> Unit) {
     var expanded by remember(description) { mutableStateOf(false) }
     var overflows by remember(description) { mutableStateOf(false) }
     Column {
         Text(
-            text = description,
+            text = withLinks(description, onOpenLink),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = if (expanded) Int.MAX_VALUE else DescriptionCollapsedLines,
@@ -118,6 +125,26 @@ private fun ClanDescriptionText(description: String) {
                     stringResource(
                         if (expanded) R.string.clan_description_show_less else R.string.clan_description_show_more,
                     ),
+                )
+            }
+        }
+    }
+}
+
+/** Описание с нажимаемыми ссылками; TalkBack находит их сам, по разметке текста. */
+@Composable
+private fun withLinks(description: String, onOpenLink: (url: String) -> Unit): AnnotatedString {
+    val currentOnOpenLink by rememberUpdatedState(onOpenLink)
+    val color = MaterialTheme.colorScheme.primary
+    return remember(description, color) {
+        val styles = TextLinkStyles(SpanStyle(color = color, textDecoration = TextDecoration.Underline))
+        buildAnnotatedString {
+            append(description)
+            descriptionLinks(description).forEach { link ->
+                addLink(
+                    LinkAnnotation.Clickable(tag = link.url, styles = styles) { currentOnOpenLink(link.url) },
+                    start = link.start,
+                    end = link.end,
                 )
             }
         }

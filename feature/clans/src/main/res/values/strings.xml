@@ -19,7 +19,7 @@
     </plurals>
 
     <string name="clan_tab_members">Members</string>
-    <string name="clan_tab_maps">Captured maps</string>
+    <string name="clan_tab_maps">Maps</string>
     <string name="clan_stat_rank">Rank</string>
     <string name="clan_stat_pp">PP</string>
     <string name="clan_stat_players">Players</string>
@@ -28,9 +28,28 @@
     <string name="clan_stat_maps">Captured</string>
     <string name="clan_members_empty_title">No members</string>
     <string name="clan_members_empty_description">This clan has no members yet.</string>
-    <string name="clan_maps_empty_title">No captured maps</string>
-    <string name="clan_maps_empty_description">This clan has not captured any map yet.</string>
+    <string name="clan_maps_empty_title">No maps yet</string>
+    <string name="clan_maps_empty_description">This clan has no scores on ranked maps yet.</string>
+    <string name="clan_maps_to_lose_empty_title">No captured maps</string>
+    <string name="clan_maps_to_lose_empty_description">This clan has not captured any map yet, so it has nothing to lose.</string>
+    <string name="clan_maps_to_capture_empty_title">Nothing left to capture</string>
+    <string name="clan_maps_to_capture_empty_description">This clan has no scores on maps it has not captured.</string>
+    <string name="clan_member_sort_pp">PP</string>
+    <string name="clan_member_sort_accuracy">Accuracy</string>
+    <string name="clan_map_sort_captured_first">Captured first</string>
+    <string name="clan_map_sort_easiest_to_lose">Easiest to lose</string>
+    <string name="clan_map_sort_easiest_to_capture">Easiest to capture</string>
+    <string name="clan_map_captured">Captured</string>
     <string name="clan_map_rank_on_map">Clan rank #%1$s</string>
+    <string name="clan_map_lead">+%1$spp ahead</string>
+    <string name="clan_map_deficit">-%1$spp behind</string>
+    <string name="clan_history_title">History</string>
+    <string name="clan_history_captured">Captured</string>
+    <string name="clan_history_pp">PP</string>
+    <string name="clan_history_axis_captured">Captured maps</string>
+    <string name="clan_history_axis_pp">Clan PP</string>
+    <string name="clan_history_description">%1$s, from %2$s to %3$s</string>
+    <string name="clan_link_open_failed">Can’t open the link</string>
     <string name="clan_description_show_more">Show more</string>
     <string name="clan_description_show_less">Show less</string>
     <string name="clan_player_summary">#%1$s · %2$spp</string>
