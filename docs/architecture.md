@@ -51,7 +51,7 @@
 | Рейтинг кланов | `ClanRankingDestination` | `:feature:clans` `ranking/` | `ClanRepository`, `ListPreferencesRepository` |
 | Клан | `ClanDestination` | `:feature:clans` `clan/` | `ClanRepository`, `ListPreferencesRepository` |
 | Карта захватов | `GlobalMapDestination` | `:feature:clans` `globalmap/` | `ClanRepository` |
-| История уведомлений | `NotificationsDestination` | `:feature:notifications` | `NotificationHistoryRepository`, `NotificationSettingsRepository` |
+| История уведомлений | `NotificationsDestination` | `:feature:notifications`; пустая история при выключенных уведомлениях ведёт в настройки | `NotificationHistoryRepository`, `NotificationSettingsRepository` |
 | Настройки | `SettingsDestination` | `:feature:settings` | `ThemeRepository`, `CacheRepository`, `MediaCacheStore`, `NotificationSettingsRepository`, `WidgetPinner`, `BackgroundCheckStatus` (два последних реализованы в `:app`) |
 
 Аргументы экрана ViewModel читает из `SavedStateHandle` по имени поля Destination (константы `ARG_…`). Переименование поля компилятор не ловит. `ScoresViewModel` читает `playerId` из `ProfileDestination`, а `SearchViewModel` — `showFollowing` из `LeaderboardDestination`; эти две пары проверяет `ArgKeysTest` в `:app`.

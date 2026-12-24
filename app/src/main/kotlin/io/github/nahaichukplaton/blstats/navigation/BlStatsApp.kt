@@ -106,9 +106,7 @@ fun BlStatsApp(
                         },
                         hasUnreadNotifications = hasUnread,
                         onOpenNotifications = { navController.navigateToNotifications() },
-                        onOpenSettings = {
-                            navController.navigate(SettingsDestination) { launchSingleTop = true }
-                        },
+                        onOpenSettings = { navController.openSettings() },
                         windowInsets = screenInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                     )
                 }
@@ -148,9 +146,9 @@ fun BlStatsApp(
                     HomeRoute(
                         onOpenLeaderboard = { navController.openLeaderboard() },
                         onOpenFollows = { navController.navigate(FollowsDestination) { launchSingleTop = true } },
-                        onFindPlayer = { navController.openLeaderboard() },
                         onOpenCompare = { navController.navigate(CompareDestination()) { launchSingleTop = true } },
                         onOpenClans = { navController.navigateToClanRanking() },
+                        onFindPlayer = { navController.openLeaderboard() },
                         onOpenFollowedActivity = {
                             navController.navigate(FollowedActivityDestination) { launchSingleTop = true }
                         },
@@ -167,9 +165,9 @@ fun BlStatsApp(
                 }
                 composable<FollowedActivityDestination> {
                     FollowedActivityRoute(
-                        onFindPlayer = { navController.openLeaderboard() },
                         onPlayerClick = { playerId -> navController.navigateToProfile(playerId) },
                         onScoreClick = { scoreId -> navController.navigateToScoreDetails(scoreId) },
+                        onFindPlayer = { navController.openLeaderboard() },
                     )
                 }
                 composable<MyProfileDestination> {
@@ -208,7 +206,10 @@ fun BlStatsApp(
                     onOpenMapLeaderboard = { leaderboardId -> navController.navigateToMapLeaderboard(leaderboardId) },
                 )
                 highlightScreen()
-                notificationsScreen(onOpenScore = { scoreId -> navController.navigateToScoreDetails(scoreId) })
+                notificationsScreen(
+                    onOpenScore = { scoreId -> navController.navigateToScoreDetails(scoreId) },
+                    onOpenSettings = { navController.openSettings() },
+                )
             }
         }
     }
@@ -281,6 +282,8 @@ private fun NavController.navigateToTopLevel(destination: TopLevelDestination) {
 
 private fun NavController.openLeaderboard() =
     navigate(LeaderboardDestination(showFollowing = false)) { launchSingleTop = true }
+
+private fun NavController.openSettings() = navigate(SettingsDestination) { launchSingleTop = true }
 
 /** Открывает экран по ссылке из уведомления поверх «Главной» и сообщает, что ссылка обработана. */
 @Composable

@@ -85,7 +85,8 @@ class NotificationsViewModel internal constructor(
             }
             NotificationsEvent.Started -> clockTick.update { it + 1 }
             NotificationsEvent.Stopped -> viewModelScope.launch { history.markSeen(clock.instant()) }
-            is NotificationsEvent.OpenScore -> Unit // Переход делает Route.
+            // Переходы делает Route.
+            is NotificationsEvent.OpenScore, NotificationsEvent.OpenSettings -> Unit
         }
     }
 

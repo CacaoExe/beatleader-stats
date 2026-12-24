@@ -1,5 +1,8 @@
 package io.github.nahaichukplaton.blstats.feature.notifications
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -10,14 +13,21 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import io.github.nahaichukplaton.blstats.core.data.notification.NotificationType
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -48,9 +58,14 @@ class NotificationsScreenTest {
             today = today,
             days = groupByDay(records, seen, ZoneOffset.UTC),
         ),
+        fontScale: Float = 1f,
         onEvent: (NotificationsEvent) -> Unit = {},
     ) {
-        composeRule.setContent { BlStatsTheme { NotificationsScreen(state = state, onEvent = onEvent) } }
+        composeRule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                BlStatsTheme { NotificationsScreen(state = state, onEvent = onEvent) }
+            }
+        }
     }
 
     private val isNewItem = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "New")
@@ -123,6 +138,7 @@ class NotificationsScreenTest {
 
         composeRule.onNodeWithText("No notifications yet").assertIsDisplayed()
         composeRule.onNodeWithText("Turn on notifications in Settings").assertDoesNotExist()
+        composeRule.onNodeWithText("Open settings").assertDoesNotExist()
     }
 
     @Test
@@ -131,6 +147,65 @@ class NotificationsScreenTest {
 
         composeRule.onNodeWithText("No notifications yet").assertIsDisplayed()
         composeRule.onNodeWithText("Turn on notifications in Settings").assertIsDisplayed()
+    }
+
+    @Test
+    fun `empty history with notifications off opens the settings`() {
+        val events = mutableListOf<NotificationsEvent>()
+        show(
+            NotificationsUiState(isLoading = false, today = today, notificationsEnabled = false),
+            onEvent = { events += it },
+        )
+
+        val button = composeRule.onNodeWithText("Open settings").assertIsDisplayed()
+        val touch = button.fetchSemanticsNode().touchBoundsInRoot
+        assertTrue("touch height ${touch.height}", touch.height >= with(composeRule.density) { 48.dp.toPx() })
+        button.performClick()
+
+        assertEquals(listOf<NotificationsEvent>(NotificationsEvent.OpenSettings), events)
+    }
+
+    @Test
+    fun `a history that is not empty has no settings button`() {
+        show(
+            NotificationsUiState(
+                isLoading = false,
+                today = today,
+                days = groupByDay(records, seen, ZoneOffset.UTC),
+                notificationsEnabled = false,
+            ),
+        )
+
+        composeRule.onNodeWithText("Open settings").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h320dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the empty history is not cut on a small screen with the largest font`() {
+        show(
+            NotificationsUiState(isLoading = false, today = today, notificationsEnabled = false),
+            fontScale = 2f,
+        )
+
+        listOf("No notifications yet", "Turn on notifications in Settings", "Open settings").forEach(::assertNotCut)
+    }
+
+    /** Текст целиком внутри своего узла и без многоточия. */
+    private fun assertNotCut(text: String) {
+        val node = composeRule.onNodeWithText(text, useUnmergedTree = true).performScrollTo()
+        node.assertIsDisplayed()
+        val layouts = mutableListOf<TextLayoutResult>()
+        val semantics = node.fetchSemanticsNode()
+        semantics.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val layout = layouts.single()
+        assertFalse("'$text' has more lines than allowed", layout.multiParagraph.didExceedMaxLines)
+        assertFalse("'$text' ends with an ellipsis", layout.isLineEllipsized(layout.lineCount - 1))
+        val widest = (0 until layout.lineCount).maxOf { layout.getLineRight(it) - layout.getLineLeft(it) }
+        assertTrue("'$text' is wider than its node: $widest", widest <= semantics.size.width + 1f)
+        assertTrue("'$text' is cut", semantics.size.height >= layout.multiParagraph.height.toInt())
+        // Обрезка родителями: видимая часть узла не меньше самого узла.
+        assertEquals("'$text' is clipped", semantics.size.height.toFloat(), semantics.boundsInRoot.height, 1f)
     }
 
     @Test
