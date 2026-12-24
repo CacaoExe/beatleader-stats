@@ -280,10 +280,10 @@ private fun NavController.navigateToTopLevel(destination: TopLevelDestination) {
     }
 }
 
-private fun NavController.openLeaderboard() =
+internal fun NavController.openLeaderboard() =
     navigate(LeaderboardDestination(showFollowing = false)) { launchSingleTop = true }
 
-private fun NavController.openSettings() = navigate(SettingsDestination) { launchSingleTop = true }
+internal fun NavController.openSettings() = navigate(SettingsDestination) { launchSingleTop = true }
 
 /** Открывает экран по ссылке из уведомления поверх «Главной» и сообщает, что ссылка обработана. */
 @Composable
