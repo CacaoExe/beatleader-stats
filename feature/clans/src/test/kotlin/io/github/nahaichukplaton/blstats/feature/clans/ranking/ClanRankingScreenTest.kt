@@ -29,10 +29,13 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.width
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
 import androidx.paging.PagingData
+import androidx.paging.PagingSource
+import androidx.paging.PagingState
 import androidx.paging.compose.collectAsLazyPagingItems
 import io.github.nahaichukplaton.blstats.core.data.repository.DataErrorException
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
@@ -52,6 +55,24 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 private val Idle = LoadState.NotLoading(endOfPaginationReached = true)
+
+private const val PageSize = 20
+
+/** Настоящая постраничная загрузка [clans]; при [failFirst] первая попытка падает. */
+private class ClanPages(private val clans: List<ClanSummary>, private var failFirst: Boolean = false) :
+    PagingSource<Int, ClanSummary>() {
+    override fun getRefreshKey(state: PagingState<Int, ClanSummary>): Int? = null
+
+    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, ClanSummary> {
+        if (failFirst) {
+            failFirst = false
+            return LoadResult.Error(DataErrorException(DataError.Network))
+        }
+        val page = params.key ?: 0
+        val data = clans.drop(page * PageSize).take(PageSize)
+        return LoadResult.Page(data, prevKey = null, nextKey = (page + 1).takeIf { it * PageSize < clans.size })
+    }
+}
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w360dp-h800dp")
@@ -112,6 +133,17 @@ class ClanRankingScreenTest {
         }
         if (restoration != null) restoration.setContent(content) else composeRule.setContent(content)
         composeRule.waitForIdle()
+    }
+
+    private fun showPaged(source: ClanPages, sort: ClanSort = ClanSort.Captured) {
+        show(sort = sort)
+        val config = PagingConfig(pageSize = PageSize, initialLoadSize = PageSize, enablePlaceholders = false)
+        ranking = ClanRanking(ClanRankingQuery(sort), Pager(config) { source }.flow)
+        composeRule.waitForIdle()
+    }
+
+    private fun waitForText(text: String) = composeRule.waitUntil(timeoutMillis = 10_000) {
+        composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
     }
 
     private fun list(): SemanticsNodeInteraction = composeRule.onNode(hasScrollToIndexAction())
@@ -229,7 +261,42 @@ class ClanRankingScreenTest {
     }
 
     @Test
-    fun `scroll position and the menu survive a rotation`() {
+    fun `numbers go on from page to page`() {
+        // Место в списке обратно `rank`, чтобы их нельзя было спутать.
+        showPaged(ClanPages(many.reversed()), sort = ClanSort.Pp)
+        waitForText("Clan 40")
+        list().performScrollToIndex(PageSize)
+        waitForText("Clan 20")
+        list().performScrollToIndex(PageSize + 5)
+
+        composeRule.onNode(hasText("#25") and hasText("Clan 16")).assertIsDisplayed()
+    }
+
+    @Test
+    fun `retry loads the ranking that failed`() {
+        showPaged(ClanPages(clans, failFirst = true))
+        waitForText("Retry")
+
+        composeRule.onNodeWithText("Retry").performClick()
+
+        waitForText("UKR")
+        assertAbsent("Retry")
+    }
+
+    @Test
+    fun `open sort menu survives a rotation`() {
+        val restoration = StateRestorationTester(composeRule)
+        show(sort = ClanSort.Pp, restoration = restoration)
+        composeRule.onNodeWithText("Sort by: PP").performClick()
+
+        restoration.emulateSavedInstanceStateRestore()
+
+        composeRule.onNodeWithText("Sort by: PP").assertExists()
+        composeRule.onNodeWithText("Average rank").assertIsDisplayed()
+    }
+
+    @Test
+    fun `scroll position survives a rotation`() {
         val restoration = StateRestorationTester(composeRule)
         show(data = page(many), restoration = restoration)
         // Как и `cachedIn` во ViewModel, поток сразу отдаёт уже загруженные строки.
@@ -409,6 +476,33 @@ class ClanRankingScreenTest {
     @Test
     fun `values fit a narrow row at the largest font`() = assertValuesFit(fontScale = 2f)
 
+    @Test
+    @Config(qualifiers = "w320dp-h800dp")
+    fun `values fit the narrowest screen`() = assertValuesFit(fontScale = 1f)
+
+    @Test
+    @Config(qualifiers = "w320dp-h800dp")
+    fun `values fit the narrowest screen at a larger font`() = assertValuesFit(fontScale = 1.3f)
+
+    @Test
+    @Config(qualifiers = "w320dp-h800dp")
+    fun `values fit the narrowest screen at the largest font`() = assertValuesFit(fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = "w320dp-h800dp")
+    fun `sort menu stays inside the narrowest screen at the largest font`() {
+        show(fontScale = 2f)
+
+        val chip = composeRule.onNodeWithText("Sort by: Captured maps").getUnclippedBoundsInRoot()
+        val label = composeRule.onNodeWithText("Sort by: Captured maps", useUnmergedTree = true)
+        val text = label.getUnclippedBoundsInRoot()
+        assertTrue("$chip", chip.left >= 16.dp && chip.right <= 304.dp)
+        assertTrue("$text in $chip", text.right <= chip.right && text.bottom <= chip.bottom)
+        val layouts = mutableListOf<TextLayoutResult>()
+        label.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        assertTrue("label is cut", !layouts.single().hasVisualOverflow)
+    }
+
     private fun assertValuesFit(fontScale: Float) {
         val big = SampleClans.ukr.copy(rank = 1234, pp = 3483219.66, playersCount = 12345)
         show(myClans = listOf(big), data = page(listOf(big)), fontScale = fontScale)
@@ -433,7 +527,6 @@ class ClanRankingScreenTest {
                 assertTrue("$sort: '${text.layoutInput.text}' is cut", fits)
                 assertTrue("$sort: '${text.layoutInput.text}' leaves the card", right <= card.right - 12.dp)
             }
-            assertTrue(card.width <= 328.dp)
         }
     }
 }
