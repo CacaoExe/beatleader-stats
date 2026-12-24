@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
+import io.github.nahaichukplaton.blstats.feature.clans.DrainMainLooper
 import io.github.nahaichukplaton.blstats.feature.clans.SampleClans
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -28,7 +29,10 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ClanHistoryCardTest {
     // v2, а не v1: в v1 эффекты выполняются сразу, и Vico может потерять подписку на данные.
-    @get:Rule
+    @get:Rule(order = 0)
+    val drainMainLooper = DrainMainLooper()
+
+    @get:Rule(order = 1)
     val composeRule = createComposeRule()
 
     private fun show(

@@ -43,6 +43,7 @@ import io.github.nahaichukplaton.blstats.core.model.ClanMapSort
 import io.github.nahaichukplaton.blstats.core.model.ClanMemberSort
 import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.core.testing.data.SampleData
+import io.github.nahaichukplaton.blstats.feature.clans.DrainMainLooper
 import io.github.nahaichukplaton.blstats.feature.clans.SampleClans
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -63,7 +64,10 @@ private const val FRAMES = 5
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w360dp-h800dp")
 class ClanScreenTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val drainMainLooper = DrainMainLooper()
+
+    @get:Rule(order = 1)
     val composeRule = createComposeRule()
 
     // История пустая: пока она `null`, заглушка мерцает бесконечно, а график проверяет ClanHistoryCardTest.
@@ -76,8 +80,7 @@ class ClanScreenTest {
 
     /**
      * Загруженный список. Состояния загрузки заданы явно: без них пустой список считался бы ещё не загруженным.
-     * `StateFlow`, а не `flowOf`: Paging берёт из него строки уже на первом кадре. Иначе сначала мерцают заглушки, и
-     * в режиме NATIVE строки могут не дойти за время теста.
+     * `StateFlow`, а не `flowOf`: Paging берёт из него строки уже на первом кадре, без заглушек.
      */
     private fun <T : Any> loadedPage(items: List<T>): Flow<PagingData<T>> {
         val idle = LoadState.NotLoading(endOfPaginationReached = true)
