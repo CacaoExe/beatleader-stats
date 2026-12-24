@@ -37,7 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.nahaichukplaton.blstats.core.designsystem.component.blStatsPlate
+import io.github.nahaichukplaton.blstats.core.designsystem.component.blStatsNeonPlate
 import io.github.nahaichukplaton.blstats.core.designsystem.component.pressScale
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 
@@ -60,7 +60,7 @@ internal fun HomeTile(
         modifier = modifier
             .then(if (height != null) Modifier.heightIn(min = height) else Modifier.aspectRatio(1f))
             .pressScale(interactionSource)
-            .blStatsPlate(palette, BlStatsTheme.shapes.tileShape)
+            .blStatsNeonPlate(palette, BlStatsTheme.shapes.tileShape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = LocalIndication.current,
