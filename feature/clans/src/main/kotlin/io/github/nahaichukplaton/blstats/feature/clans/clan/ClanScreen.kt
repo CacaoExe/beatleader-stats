@@ -27,7 +27,7 @@ import io.github.nahaichukplaton.blstats.core.designsystem.component.ErrorState
 import io.github.nahaichukplaton.blstats.core.designsystem.component.ShimmerBox
 import io.github.nahaichukplaton.blstats.core.designsystem.component.rememberShimmer
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
-import io.github.nahaichukplaton.blstats.core.model.CapturedMap
+import io.github.nahaichukplaton.blstats.core.model.ClanMap
 import io.github.nahaichukplaton.blstats.core.model.Player
 import io.github.nahaichukplaton.blstats.feature.clans.R
 import io.github.nahaichukplaton.blstats.feature.clans.SampleClansPreview
@@ -75,7 +75,7 @@ fun ClanRoute(
 fun ClanScreen(
     state: ClanUiState,
     members: LazyPagingItems<Player>?,
-    maps: LazyPagingItems<CapturedMap>?,
+    maps: LazyPagingItems<ClanMap>?,
     onEvent: (ClanEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {

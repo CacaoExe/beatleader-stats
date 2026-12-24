@@ -4,8 +4,8 @@ import androidx.paging.LoadState
 import androidx.paging.LoadStates
 import androidx.paging.PagingData
 import io.github.nahaichukplaton.blstats.core.data.repository.ClanRepository
-import io.github.nahaichukplaton.blstats.core.model.CapturedMap
 import io.github.nahaichukplaton.blstats.core.model.ClanDetails
+import io.github.nahaichukplaton.blstats.core.model.ClanMap
 import io.github.nahaichukplaton.blstats.core.model.ClanSummary
 import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.core.model.DataResult
@@ -20,7 +20,7 @@ class FakeClanRepository(
     private val clans: List<ClanSummary> = emptyList(),
     private val details: List<ClanDetails> = emptyList(),
     private val members: List<Player> = emptyList(),
-    private val maps: List<CapturedMap> = emptyList(),
+    private val maps: List<ClanMap> = emptyList(),
 ) : ClanRepository {
     /** Пока задана, [getClan] завершается этой ошибкой. */
     var error: DataError? = null
@@ -59,7 +59,7 @@ class FakeClanRepository(
         return flowOf(pageOf(members))
     }
 
-    override fun observeCapturedMaps(tag: String): Flow<PagingData<CapturedMap>> {
+    override fun observeCapturedMaps(tag: String): Flow<PagingData<ClanMap>> {
         mapRequests += tag
         return flowOf(pageOf(maps))
     }

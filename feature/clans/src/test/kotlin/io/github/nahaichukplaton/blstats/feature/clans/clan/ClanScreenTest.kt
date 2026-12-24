@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.Density
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
-import io.github.nahaichukplaton.blstats.core.model.CapturedMap
+import io.github.nahaichukplaton.blstats.core.model.ClanMap
 import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.core.testing.data.SampleData
 import io.github.nahaichukplaton.blstats.feature.clans.SampleClans
@@ -63,7 +63,7 @@ class ClanScreenTest {
                         null
                     }
                     val mapsItems = if (state.tab == ClanTab.Maps) {
-                        flowOf(PagingData.from<CapturedMap>(SampleClans.capturedMaps)).collectAsLazyPagingItems()
+                        flowOf(PagingData.from<ClanMap>(SampleClans.capturedMaps)).collectAsLazyPagingItems()
                     } else {
                         null
                     }

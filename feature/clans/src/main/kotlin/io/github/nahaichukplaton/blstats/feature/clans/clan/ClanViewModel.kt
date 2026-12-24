@@ -7,8 +7,8 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.nahaichukplaton.blstats.core.data.repository.ClanRepository
-import io.github.nahaichukplaton.blstats.core.model.CapturedMap
 import io.github.nahaichukplaton.blstats.core.model.ClanDetails
+import io.github.nahaichukplaton.blstats.core.model.ClanMap
 import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.core.model.DataResult
 import io.github.nahaichukplaton.blstats.core.model.Player
@@ -74,7 +74,7 @@ class ClanViewModel @Inject constructor(
      */
     val members: Flow<PagingData<Player>> = clans.observeMembers(tag).cachedIn(viewModelScope)
 
-    val capturedMaps: Flow<PagingData<CapturedMap>> = clans.observeCapturedMaps(tag).cachedIn(viewModelScope)
+    val capturedMaps: Flow<PagingData<ClanMap>> = clans.observeCapturedMaps(tag).cachedIn(viewModelScope)
 
     private var headerJob: Job? = null
 
