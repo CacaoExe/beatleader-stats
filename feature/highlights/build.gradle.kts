@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.blstats.android.feature)
+    alias(libs.plugins.blstats.android.ui.test)
     alias(libs.plugins.kotlin.serialization)
 }
 

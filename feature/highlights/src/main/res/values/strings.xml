@@ -11,4 +11,5 @@
     <string name="highlight_replay_repeat">Repeat</string>
     <string name="highlight_replay_watch_full">Watch in full</string>
     <string name="highlight_replay_browser">Open in browser</string>
+    <string name="highlight_link_open_failed">Can’t open the link</string>
 </resources>

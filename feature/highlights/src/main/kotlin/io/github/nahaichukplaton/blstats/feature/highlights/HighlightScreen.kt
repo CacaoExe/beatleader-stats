@@ -1,6 +1,7 @@
 package io.github.nahaichukplaton.blstats.feature.highlights
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -9,10 +10,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
@@ -25,6 +30,7 @@ import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsButt
 import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsButtonStyle
 import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.feature.highlights.replay.ReplayWebView
+import kotlinx.coroutines.launch
 import io.github.nahaichukplaton.blstats.core.designsystem.R as DsR
 
 /** Экран хайлайта: реплей скора на фрагменте превью карты, который запускается сам. */
@@ -36,18 +42,25 @@ fun HighlightRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     val uriHandler = LocalUriHandler.current
-    HighlightScreen(
-        state = state,
-        onEvent = viewModel::onEvent,
-        onOpenInBrowser = { url ->
-            try {
-                uriHandler.openUri(url)
-            } catch (_: IllegalArgumentException) {
-                // На устройстве нет приложения, которое открывает ссылки.
-            }
-        },
-        modifier = modifier,
-    )
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val openFailed = stringResource(R.string.highlight_link_open_failed)
+    Box(modifier = modifier.fillMaxSize()) {
+        HighlightScreen(
+            state = state,
+            onEvent = viewModel::onEvent,
+            onOpenInBrowser = { url ->
+                try {
+                    uriHandler.openUri(url)
+                } catch (_: IllegalArgumentException) {
+                    // На устройстве нет приложения, которое открывает ссылки.
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    scope.launch { snackbarHostState.showSnackbar(openFailed) }
+                }
+            },
+        )
+        SnackbarHost(hostState = snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
+    }
 }
 
 /**
