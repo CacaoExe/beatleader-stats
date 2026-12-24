@@ -56,6 +56,9 @@ internal class AppDriver(private val scope: MacrobenchmarkScope) {
 
         click(By.text(string("nav_home")))
         click(tile("home_leaderboard"))
+        // Полоса страниц появляется с ответом рейтинга, а при поиске её нет: без ожидания она не попала бы в профиль.
+        val pageLabel = By.textStartsWith(string("search_page_label", "1", ""))
+        checkNotNull(waitFor(pageLabel, NETWORK_TIMEOUT_MS)) { "Leaderboard pages did not load" }
         pickPlayer(PLAYER_A)
 
         checkNotNull(waitFor(By.text(string("profile_metric_rank")), NETWORK_TIMEOUT_MS)) { "Profile did not load" }
