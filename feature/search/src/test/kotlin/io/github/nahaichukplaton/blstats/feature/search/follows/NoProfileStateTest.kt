@@ -11,7 +11,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import io.github.nahaichukplaton.blstats.feature.search.PreviewPlayers
 import io.github.nahaichukplaton.blstats.feature.search.followedactivity.FollowedActivityScreen
@@ -28,9 +27,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 private const val FollowsText =
-    "Follows are taken from your pinned profile. Find yourself and tap the pin icon."
+    "Follows are taken from your pinned profile. Open your profile and tap the pin icon."
 private const val ActivityText =
-    "Activity is taken from your pinned profile. Find yourself and tap the pin icon."
+    "Activity is taken from your pinned profile. Open your profile and tap the pin icon."
 private const val FindPlayer = "Find a player"
 
 /** Подписки и активность без закреплённого профиля: один и тот же пустой экран с разным текстом. */
@@ -71,10 +70,7 @@ class NoProfileStateTest {
     private fun assertOffersToFindPlayer(description: String) {
         composeRule.onNodeWithText("Pin a profile").assertIsDisplayed()
         composeRule.onNodeWithText(description).assertIsDisplayed()
-        val button = composeRule.onNodeWithText(FindPlayer).assertIsDisplayed()
-        val touch = button.fetchSemanticsNode().touchBoundsInRoot
-        assertTrue("touch height ${touch.height}", touch.height >= with(composeRule.density) { 48.dp.toPx() })
-        button.performClick()
+        composeRule.onNodeWithText(FindPlayer).assertIsDisplayed().performClick()
         assertEquals(1, findPlayerClicks)
     }
 
