@@ -85,6 +85,12 @@ internal fun betterSide(a: Double?, b: Double?, lowerIsBetter: Boolean = false):
     else -> ComparisonSide.B
 }
 
+/** У кого выше место в рейтинге. 0 — места нет (игрок без PP): он уступает любому, у кого оно есть. */
+internal fun betterRankSide(a: Int, b: Int): ComparisonSide? {
+    fun position(rank: Int) = if (rank > 0) rank.toDouble() else Double.POSITIVE_INFINITY
+    return betterSide(position(a), position(b), lowerIsBetter = true)
+}
+
 /** То же сравнение с точки зрения второго игрока: без повторной загрузки при смене мест. */
 internal fun ComparisonResult.swapped(): ComparisonResult = ComparisonResult(
     playerA = playerB,

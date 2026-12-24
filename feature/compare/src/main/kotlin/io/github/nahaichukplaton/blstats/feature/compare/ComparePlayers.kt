@@ -267,13 +267,7 @@ private fun PlayerSlot(
             )
             Text(
                 text = if (player != null) {
-                    // У игроков без PP сервер отдаёт место 0: вместо него тире.
-                    val rank = if (player.rank > 0) {
-                        formatCount(player.rank, currentLocale())
-                    } else {
-                        stringResource(R.string.compare_no_value)
-                    }
-                    stringResource(R.string.compare_rank_value, rank)
+                    rankText(player.rank)
                 } else {
                     stringResource(R.string.compare_slot_choose)
                 },
@@ -290,6 +284,13 @@ private fun PlayerSlot(
             sweep = sweep,
         )
     }
+}
+
+/** «#1,234»; у игроков без PP сервер отдаёт место 0, вместо него тире. */
+@Composable
+private fun rankText(rank: Int): String {
+    val value = if (rank > 0) formatCount(rank, currentLocale()) else stringResource(R.string.compare_no_value)
+    return stringResource(R.string.compare_rank_value, value)
 }
 
 /** Показатели профилей «A против B» с подсветкой лучшего значения. */
@@ -316,9 +317,9 @@ internal fun StatsCard(
             )
             StatRow(
                 label = stringResource(R.string.compare_metric_rank),
-                valueA = stringResource(R.string.compare_rank_value, formatCount(playerA.rank, locale)),
-                valueB = stringResource(R.string.compare_rank_value, formatCount(playerB.rank, locale)),
-                better = betterSide(playerA.rank.toDouble(), playerB.rank.toDouble(), lowerIsBetter = true),
+                valueA = rankText(playerA.rank),
+                valueB = rankText(playerB.rank),
+                better = betterRankSide(playerA.rank, playerB.rank),
                 index = 4,
                 entrance = entrance,
             )
