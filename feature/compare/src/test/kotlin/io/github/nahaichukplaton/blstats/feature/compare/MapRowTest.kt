@@ -71,6 +71,7 @@ class MapRowTest {
 
     private var rowWidth by mutableStateOf(WIDE)
     private var fontScale by mutableStateOf(FONT_SCALE)
+    private var stars = 8.4
     private var buttonShapes by mutableStateOf(SkewedShapes)
 
     private fun Score.withMistakes(count: Int): Score =
@@ -88,7 +89,7 @@ class MapRowTest {
         val any = checkNotNull(scoreA ?: scoreB)
         val map = MapComparison(
             map = any.map.copy(name = MAP_NAME),
-            difficulty = MapDifficulty(Difficulty.ExpertPlus, "Standard", stars = 8.4, ranked = true),
+            difficulty = MapDifficulty(Difficulty.ExpertPlus, "Standard", stars = stars, ranked = true),
             scoreA = scoreA,
             scoreB = scoreB,
         )
@@ -435,6 +436,18 @@ class MapRowTest {
         assertTrue(bounds("2 misses").top >= bounds("398.71pp").bottom)
     }
 
+    @Test
+    fun `stars move to their own line on a 320 dp screen at font scale 2`() {
+        fontScale = 2f
+        stars = 10.2
+        // Капсула сужает содержимое карточки: рядом с обложкой значку не хватает ширины.
+        show(SCREEN_320_CARD, shapes = PillShapes)
+
+        val layout = composeRule.onNodeWithText("Expert+ · 10.20★", useUnmergedTree = true).textLayout()
+        assertEquals("Expert+\n10.20★", layout.layoutInput.text.text)
+        assertWhole(layout, "badge")
+    }
+
     private companion object {
         const val MAP_NAME = "Song"
         const val FONT_SCALE = 1.3f
@@ -450,6 +463,9 @@ class MapRowTest {
 
         /** Ширина карточки на телефоне 360 dp с отступами списка. */
         val PHONE = 328.dp
+
+        /** Ширина карточки на экране 320 dp с отступами списка. */
+        val SCREEN_320_CARD = 288.dp
 
         /** Ширина карточки на экране 379 dp с отступами списка. */
         val SCREEN_379_CARD = 347.dp

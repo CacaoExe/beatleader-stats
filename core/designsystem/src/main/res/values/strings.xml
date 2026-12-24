@@ -7,6 +7,8 @@
     <string name="ds_difficulty_expert" translatable="false">Expert</string>
     <string name="ds_difficulty_expert_plus" translatable="false">Expert+</string>
     <string name="ds_difficulty_with_stars" translatable="false">%1$s · %2$s★</string>
+    <!-- То же, когда название и звёзды не помещаются в одну строку. -->
+    <string name="ds_difficulty_with_stars_two_lines" translatable="false">%1$s\n%2$s★</string>
     <string name="ds_pp_value" translatable="false">%1$spp</string>
     <string name="ds_map_credits" translatable="false">%1$s · %2$s</string>
     <string name="ds_full_combo" translatable="false">FC</string>
