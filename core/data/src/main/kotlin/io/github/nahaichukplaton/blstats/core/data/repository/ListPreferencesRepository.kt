@@ -49,6 +49,11 @@ interface ListPreferencesRepository {
     val clanHistoryExpanded: Flow<Boolean?> get() = flowOf(null)
 
     suspend fun setClanHistoryExpanded(value: Boolean) = Unit
+
+    /** То же для карточки истории в профиле игрока: одно на все профили, от [clanHistoryExpanded] не зависит. */
+    val profileHistoryExpanded: Flow<Boolean?> get() = flowOf(null)
+
+    suspend fun setProfileHistoryExpanded(value: Boolean) = Unit
 }
 
 /** Сохранённая сортировка рейтинга кланов. Ничего не сохранено или имя неизвестно — [ClanSort.Captured]. */

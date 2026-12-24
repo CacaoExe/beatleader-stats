@@ -4,18 +4,24 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
+import io.github.nahaichukplaton.blstats.core.data.repository.ListPreferencesRepository
 import io.github.nahaichukplaton.blstats.core.model.Achievement
 import io.github.nahaichukplaton.blstats.core.model.Badge
 import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.core.model.PlayerAwards
 import io.github.nahaichukplaton.blstats.core.testing.data.SampleData
+import io.github.nahaichukplaton.blstats.core.testing.repository.FakeListPreferencesRepository
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakeMyProfileRepository
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakePlayerRepository
 import io.github.nahaichukplaton.blstats.feature.profile.navigation.ProfileDestination
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -34,6 +40,7 @@ class ProfileViewModelTest {
     private val repository = FakePlayerRepository()
     private val myProfileRepository = FakeMyProfileRepository()
     private val awardsRepository = FakePlayerAwardsRepository()
+    private val listPreferences = FakeListPreferencesRepository()
     private val alice = SampleData.alice
 
     @BeforeEach
@@ -46,12 +53,16 @@ class ProfileViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(playerId: String = alice.id) =
+    private fun viewModel(
+        playerId: String = alice.id,
+        preferences: ListPreferencesRepository = listPreferences,
+    ) =
         ProfileViewModel(
             SavedStateHandle(mapOf(ProfileDestination.ARG_PLAYER_ID to playerId)),
             repository,
             myProfileRepository,
             awardsRepository,
+            preferences,
         )
 
     /** Пропускает промежуточные состояния, пока идёт обновление. */
@@ -319,5 +330,108 @@ class ProfileViewModelTest {
             cancelAndIgnoreRemainingEvents()
         }
         viewModel.viewModelScope.cancel()
+    }
+
+    @Test
+    fun `history is collapsed until it is expanded and the choice is shared by all the profiles`() = runTest {
+        val viewModel = viewModel()
+        val other = viewModel(playerId = SampleData.bob.id)
+        viewModel.uiState.test {
+            assertFalse(awaitIdle().historyExpanded)
+
+            viewModel.onEvent(ProfileEvent.HistoryExpandedChanged(true))
+
+            assertTrue(awaitItem().historyExpanded)
+            cancelAndIgnoreRemainingEvents()
+        }
+        testScheduler.advanceUntilIdle()
+        assertEquals(true, listPreferences.profileHistoryExpanded.first())
+        assertNull(listPreferences.clanHistoryExpanded.first())
+        // И открытый раньше профиль, и новый.
+        listOf(other, viewModel(playerId = SampleData.bob.id)).forEach { profile ->
+            profile.uiState.test {
+                assertTrue(awaitIdle().historyExpanded)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+    }
+
+    @Test
+    fun `history can be collapsed again and stays so`() = runTest {
+        listPreferences.setProfileHistoryExpanded(true)
+        val viewModel = viewModel()
+        viewModel.uiState.test {
+            assertTrue(awaitIdle().historyExpanded)
+
+            viewModel.onEvent(ProfileEvent.HistoryExpandedChanged(false))
+
+            assertFalse(awaitItem().historyExpanded)
+            testScheduler.advanceUntilIdle()
+            expectNoEvents()
+        }
+        assertEquals(false, listPreferences.profileHistoryExpanded.first())
+    }
+
+    /** Настройка, которая читается только после [gate], а запись в неё ничего не сохраняет, как при полном диске. */
+    private fun lateBrokenPreferences(gate: CompletableDeferred<Unit>, saved: Boolean): ListPreferencesRepository {
+        val stored = FakeListPreferencesRepository(initialProfileHistoryExpanded = saved)
+        return object : ListPreferencesRepository by stored {
+            override val profileHistoryExpanded: Flow<Boolean?> = flow {
+                gate.await()
+                emitAll(stored.profileHistoryExpanded)
+            }
+
+            override suspend fun setProfileHistoryExpanded(value: Boolean) = Unit
+        }
+    }
+
+    @Test
+    fun `the profile does not wait for the saved history state`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        viewModel(preferences = lateBrokenPreferences(gate, saved = true)).uiState.test {
+            val state = awaitIdle()
+            assertEquals(alice, state.player)
+            assertFalse(state.historyExpanded)
+
+            gate.complete(Unit)
+
+            assertTrue(awaitItem().historyExpanded)
+        }
+    }
+
+    @Test
+    fun `a late read does not override the choice even if the write failed`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val viewModel = viewModel(preferences = lateBrokenPreferences(gate, saved = false))
+        viewModel.uiState.test {
+            awaitIdle()
+            viewModel.onEvent(ProfileEvent.HistoryExpandedChanged(true))
+            assertTrue(awaitItem().historyExpanded)
+
+            gate.complete(Unit)
+            testScheduler.advanceUntilIdle()
+
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `the choice is saved even if the profile is closed right away`() = runTest {
+        val write = CompletableDeferred<Unit>()
+        val slow = object : ListPreferencesRepository by listPreferences {
+            override suspend fun setProfileHistoryExpanded(value: Boolean) {
+                write.await()
+                listPreferences.setProfileHistoryExpanded(value)
+            }
+        }
+        val viewModel = viewModel(preferences = slow)
+        viewModel.onEvent(ProfileEvent.HistoryExpandedChanged(true))
+        testScheduler.advanceUntilIdle()
+
+        viewModel.viewModelScope.cancel()
+        write.complete(Unit)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(true, listPreferences.profileHistoryExpanded.first())
     }
 }
