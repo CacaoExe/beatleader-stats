@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -59,6 +60,7 @@ import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsSegm
 import io.github.nahaichukplaton.blstats.core.designsystem.component.rememberShimmer
 import io.github.nahaichukplaton.blstats.core.designsystem.format.currentLocale
 import io.github.nahaichukplaton.blstats.core.designsystem.format.formatCount
+import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.tabularNumbers
 import io.github.nahaichukplaton.blstats.feature.clans.R
 import kotlin.math.roundToInt
@@ -179,10 +181,17 @@ private val ClanHistoryMode.axisTitle: Int
 /** Заголовок во всю ширину карточки: нажатие раскрывает и сворачивает её. Рябь обрезает форма карточки. */
 @Composable
 private fun HistoryTitleRow(expanded: Boolean, onClick: () -> Unit) {
+    val inset = BlStatsTheme.shapes.cardContentInset
     val state = stringResource(if (expanded) R.string.clan_history_expanded else R.string.clan_history_collapsed)
     Row(
         modifier = Modifier
-            .fillMaxWidth()
+            .layout { measurable, constraints ->
+                // Забираем боковой отступ, который `BlStatsCard` положил вокруг содержимого, чтобы нажимались и края.
+                val extra = (inset * 2).roundToPx()
+                val width = constraints.maxWidth + extra
+                val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+                layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
+            }
             .clickable(
                 onClickLabel = stringResource(if (expanded) R.string.clan_history_hide else R.string.clan_history_show),
                 role = Role.Button,
@@ -193,7 +202,7 @@ private fun HistoryTitleRow(expanded: Boolean, onClick: () -> Unit) {
                 stateDescription = state
             }
             .heightIn(min = TitleRowMinHeight)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = inset + 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {

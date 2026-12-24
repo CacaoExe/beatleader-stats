@@ -24,7 +24,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsShapes
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
+import io.github.nahaichukplaton.blstats.core.designsystem.theme.PillShapes
+import io.github.nahaichukplaton.blstats.core.designsystem.theme.SkewedShapes
 import io.github.nahaichukplaton.blstats.feature.clans.DrainMainLooper
 import io.github.nahaichukplaton.blstats.feature.clans.SampleClans
 import org.junit.Assert.assertEquals
@@ -52,12 +55,13 @@ class ClanHistoryCardTest {
         mode: ClanHistoryMode = ClanHistoryMode.Captured,
         expanded: Boolean = true,
         fontScale: Float = 1f,
+        shapes: BlStatsShapes = SkewedShapes,
         onEvent: (ClanEvent) -> Unit = {},
     ) {
         composeRule.setContent {
             val density = LocalDensity.current.density
             CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) {
-                BlStatsTheme {
+                BlStatsTheme(shapes = shapes) {
                     ClanHistoryCard(
                         points = SampleClans.history.chartPoints(),
                         mode = mode,
@@ -156,6 +160,20 @@ class ClanHistoryCardTest {
             listOf<ClanEvent>(ClanEvent.HistoryExpandedChanged(true), ClanEvent.HistoryExpandedChanged(false)),
             events,
         )
+    }
+
+    /** У капсулы карточка отодвигает содержимое от краёв, но нажиматься строка должна и там. */
+    @Test
+    fun `the row takes the whole width of a pill card and its title stays above the axis name`() {
+        val events = mutableListOf<ClanEvent>()
+        show(shapes = PillShapes, onEvent = events::add)
+
+        title().assertWidthIsEqualTo(360.dp)
+        title().performTouchInput { click(centerLeft + Offset(2f, 0f)) }
+        assertEquals(listOf<ClanEvent>(ClanEvent.HistoryExpandedChanged(false)), events)
+        val text = composeRule.onNodeWithText("History", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val axis = composeRule.onNodeWithTag(ClanHistoryAxisTag).fetchSemanticsNode().boundsInRoot
+        assertEquals(axis.left, text.left, 0f)
     }
 
     private fun assertSpoken(expanded: Boolean, state: String, action: String) {
