@@ -148,6 +148,7 @@ fun BlStatsApp(
                     HomeRoute(
                         onOpenLeaderboard = { navController.openLeaderboard() },
                         onOpenFollows = { navController.navigate(FollowsDestination) { launchSingleTop = true } },
+                        onFindPlayer = { navController.openLeaderboard() },
                         onOpenCompare = { navController.navigate(CompareDestination()) { launchSingleTop = true } },
                         onOpenClans = { navController.navigateToClanRanking() },
                         onOpenFollowedActivity = {

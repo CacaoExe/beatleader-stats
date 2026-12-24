@@ -32,6 +32,9 @@
     <string name="home_clans">Clans</string>
     <string name="home_compare_pinned_names">%1$s vs %2$s</string>
 
+    <string name="home_find_profile_title">Find your profile</string>
+    <string name="home_find_profile_description">Pin it to see your follows, their new scores and your clans.</string>
+
     <string name="my_profile_empty_title">No profile pinned</string>
     <string name="my_profile_empty_description">Find yourself in the Leaderboard and tap “Pin as my profile” on the profile screen.</string>
     <string name="my_profile_find_player">Find a player</string>

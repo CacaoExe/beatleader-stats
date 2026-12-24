@@ -37,7 +37,7 @@
 
 | Экран | Destination | Где код | Откуда данные |
 |---|---|---|---|
-| Главная | `HomeDestination` | `:app` `home/` | `PinnedComparisonRepository`, `PlayerRepository` |
+| Главная | `HomeDestination` | `:app` `home/`; пока профиль не закреплён, над плитками карточка `FindProfileCard` с переходом в лидерборд | `PinnedComparisonRepository`, `PlayerRepository`, `MyProfileRepository` |
 | Мой профиль | `MyProfileDestination` | `:app` `myprofile/`; если профиль закреплён, сразу открывает поверх экран профиля | `MyProfileRepository` |
 | Лидерборд и поиск | `LeaderboardDestination` | `:feature:search` `SearchScreen` | `PlayerRepository`, `MyProfileRepository`, `ListPreferencesRepository` |
 | Подписки | `FollowsDestination` | `:feature:search` `follows/` | `PlayerRepository`, `MyProfileRepository` |
