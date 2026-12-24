@@ -123,6 +123,12 @@ class ClanScreenLoadingTest {
     fun `members page keeps its places at font scale 2`() = assertNothingMoves(fontScale = 2f, firstRow = "Alice")
 
     @Test
+    fun `members page with the expanded history keeps its places after loading`() {
+        state = state.copy(historyExpanded = true)
+        assertNothingMoves(fontScale = 1f, firstRow = "Alice")
+    }
+
+    @Test
     fun `maps page keeps its places after loading`() {
         state = state.copy(tab = ClanTab.Maps)
         assertNothingMoves(fontScale = 1f, firstRow = "Falling Stars")

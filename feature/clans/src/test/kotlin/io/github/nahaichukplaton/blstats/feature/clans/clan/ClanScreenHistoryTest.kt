@@ -1,6 +1,7 @@
 package io.github.nahaichukplaton.blstats.feature.clans.clan
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +25,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
 import androidx.paging.PagingData
@@ -58,7 +60,12 @@ class ClanScreenHistoryTest {
     val composeRule = createComposeRule()
 
     private var state by mutableStateOf(
-        ClanUiState(tag = "UKR", header = ClanHeader.Loaded(SampleClans.ukrDetails), history = null),
+        ClanUiState(
+            tag = "UKR",
+            header = ClanHeader.Loaded(SampleClans.ukrDetails),
+            history = null,
+            historyExpanded = true,
+        ),
     )
 
     /** `false` — поверх экрана открыт другой, например профиль игрока. */
@@ -67,16 +74,27 @@ class ClanScreenHistoryTest {
     private fun show(onEvent: (ClanEvent) -> Unit = {}) {
         val idle = LoadState.NotLoading(endOfPaginationReached = true)
         val players = (1..60).map { SampleData.alice.copy(id = "p$it", name = "Player $it") }
+        val mapRows = (1..60).map {
+            SampleClans.maps[0].copy(leaderboardId = "m$it", map = SampleData.maps[0].copy(name = "Map $it"))
+        }
         composeRule.setContent {
             BlStatsTheme {
                 val members = remember {
                     MutableStateFlow(PagingData.from(players, sourceLoadStates = LoadStates(idle, idle, idle)))
                 }.collectAsLazyPagingItems()
+                val maps = remember {
+                    MutableStateFlow(PagingData.from(mapRows, sourceLoadStates = LoadStates(idle, idle, idle)))
+                }.collectAsLazyPagingItems()
                 // Навигация хранит состояние закрытого экрана так же.
                 val stateHolder = rememberSaveableStateHolder()
                 if (isOpen) {
                     stateHolder.SaveableStateProvider("clan") {
-                        ClanScreen(state = state, members = members, maps = null, onEvent = onEvent)
+                        ClanScreen(
+                            state = state,
+                            members = members.takeIf { state.tab == ClanTab.Members },
+                            maps = maps.takeIf { state.tab == ClanTab.Maps },
+                            onEvent = onEvent,
+                        )
                     }
                 }
             }
@@ -218,35 +236,159 @@ class ClanScreenHistoryTest {
         assertEquals(listOf<ClanEvent>(ClanEvent.HistoryModeSelected(ClanHistoryMode.Pp)), events)
     }
 
-    private fun assertPlaceholderMatchesCard(fontScale: Float) {
+    @Test
+    fun `history is one row until it is expanded`() {
+        state = ClanUiState(tag = "UKR", header = state.header, history = SampleClans.history)
+        show { event ->
+            if (event is ClanEvent.HistoryExpandedChanged) state = state.copy(historyExpanded = event.expanded)
+        }
+        composeRule.onNodeWithTag(ClanHistoryChartTag).assertDoesNotExist()
+        val collapsedTabs = tabsTop()
+
+        composeRule.onNodeWithText("History").performClick()
+        composeRule.onNodeWithTag(ClanHistoryChartTag).assertIsDisplayed()
+        assertTrue("the chart must push the tabs down", tabsTop() - collapsedTabs > 200f)
+
+        composeRule.onNodeWithText("History").performClick()
+        composeRule.onNodeWithTag(ClanHistoryChartTag).assertDoesNotExist()
+        assertEquals(collapsedTabs, tabsTop(), 0f)
+    }
+
+    private fun assertTopStaysOnToggle(scroll: () -> Unit) {
+        state = state.copy(history = SampleClans.history, historyExpanded = false)
+        show { event ->
+            if (event is ClanEvent.HistoryExpandedChanged) state = state.copy(historyExpanded = event.expanded)
+        }
+        scroll()
+        composeRule.waitForIdle()
+        val before = topOf("History")
+
+        composeRule.onNodeWithText("History").performClick()
+        composeRule.onNodeWithTag(ClanHistoryChartTag).assertExists()
+        assertEquals("expanded", before, topOf("History"), 0f)
+
+        composeRule.onNodeWithText("History").performClick()
+        composeRule.onNodeWithTag(ClanHistoryChartTag).assertDoesNotExist()
+        assertEquals("collapsed", before, topOf("History"), 0f)
+    }
+
+    @Test
+    fun `the top of the card stays in place at the top of the page`() = assertTopStaysOnToggle(scroll = {})
+
+    @Test
+    fun `the top of the card stays in place when it is cut by the edge of the screen`() = assertTopStaysOnToggle {
+        val list = composeRule.onNode(hasScrollToIndexAction())
+        list.performScrollToIndex(1)
+        list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, LIST_PADDING + 10f) }
+        composeRule.waitForIdle()
+        assertEquals(-10f, topOf("History"), 1f)
+    }
+
+    private fun assertTabsStayWhenHistoryComes(expanded: Boolean) {
+        state = state.copy(historyExpanded = expanded)
+        composeRule.mainClock.autoAdvance = false
+        show()
+        composeRule.mainClock.advanceTimeBy(SCROLL_MILLIS)
+        val before = tabsTop()
+
+        composeRule.runOnUiThread {
+            state = state.copy(history = SampleClans.history)
+            Snapshot.sendApplyNotifications()
+        }
+        composeRule.mainClock.advanceTimeBy(SCROLL_MILLIS)
+
+        composeRule.onNodeWithText("History").assertIsDisplayed()
+        assertEquals(before, tabsTop(), 0f)
+    }
+
+    @Test
+    fun `tabs stay in place when the expanded history comes`() = assertTabsStayWhenHistoryComes(expanded = true)
+
+    @Test
+    fun `tabs stay in place when the collapsed history comes`() = assertTabsStayWhenHistoryComes(expanded = false)
+
+    @Test
+    fun `rows stay in place when a collapsed placeholder goes away`() {
+        state = state.copy(historyExpanded = false)
+        assertRowsStay(scrolledBy = 20f)
+    }
+
+    @Test
+    fun `the list keeps its place when a collapsed history turns out empty behind another screen`() {
+        state = state.copy(historyExpanded = false)
+        showLoadingScrolledBy(1_000f)
+        val row = "$FLAG Player 15"
+        val before = topOf(row)
+
+        finishWithoutHistoryWhileAway()
+
+        assertEquals(before, topOf(row), 1f)
+    }
+
+    private fun assertTabSwitchShowsTabs(expanded: Boolean) {
+        state = state.copy(history = SampleClans.history, historyExpanded = expanded)
+        show()
+        composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(40)
+        composeRule.onNodeWithText("Maps").assertDoesNotExist()
+
+        composeRule.runOnIdle { state = state.copy(tab = ClanTab.Maps) }
+        composeRule.waitForIdle()
+
+        assertEquals(LIST_PADDING, topOf("Maps"), 1f)
+        composeRule.onNodeWithText("Map 1").assertExists()
+    }
+
+    @Test
+    fun `switching tabs deep in the list returns to the tabs under the expanded history`() =
+        assertTabSwitchShowsTabs(expanded = true)
+
+    @Test
+    fun `switching tabs deep in the list returns to the tabs under the collapsed history`() =
+        assertTabSwitchShowsTabs(expanded = false)
+
+    private data class CardCase(val expanded: Boolean, val mode: ClanHistoryMode, val width: Int, val fontScale: Float)
+
+    /** Одна высота нужна при любой ширине и шрифте: на крупном переключатель переносится под подпись оси. */
+    @Test
+    @Config(qualifiers = "w420dp-h2000dp")
+    fun `placeholder is as high as the card in both states and modes`() {
+        val cases = listOf(false, true).flatMap { expanded ->
+            listOf(320, 360, 393, 411).flatMap { width ->
+                listOf(1f, 1.15f, 1.3f, 1.5f, 1.8f, 2f).flatMap { fontScale ->
+                    ClanHistoryMode.entries.map { mode -> CardCase(expanded, mode, width - 32, fontScale) }
+                }
+            }
+        }
+        var case by mutableStateOf(cases.first())
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             val density = LocalDensity.current.density
-            CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) {
+            CompositionLocalProvider(LocalDensity provides Density(density, case.fontScale)) {
                 BlStatsTheme {
-                    Column {
-                        ClanHistoryPlaceholder(modifier = Modifier.testTag("placeholder"))
+                    Column(modifier = Modifier.width(case.width.dp)) {
+                        ClanHistoryPlaceholder(expanded = case.expanded, modifier = Modifier.testTag("placeholder"))
                         ClanHistoryCard(
                             points = SampleClans.history.chartPoints(),
-                            mode = ClanHistoryMode.Captured,
-                            onModeSelected = {},
+                            mode = case.mode,
+                            expanded = case.expanded,
+                            onEvent = {},
                             modifier = Modifier.testTag("card"),
                         )
                     }
                 }
             }
         }
-        composeRule.mainClock.advanceTimeByFrame()
 
         fun height(tag: String) = composeRule.onNodeWithTag(tag).fetchSemanticsNode().size.height
-        assertEquals(height("card"), height("placeholder"))
+        val different = cases.mapNotNull { next ->
+            composeRule.runOnUiThread {
+                case = next
+                Snapshot.sendApplyNotifications()
+            }
+            repeat(2) { composeRule.mainClock.advanceTimeByFrame() }
+            "$next: card ${height("card")}, placeholder ${height("placeholder")}"
+                .takeIf { height("card") != height("placeholder") }
+        }
+        assertEquals(emptyList<String>(), different)
     }
-
-    @Test
-    @Config(qualifiers = "w360dp-h2000dp")
-    fun `placeholder is as high as the card`() = assertPlaceholderMatchesCard(fontScale = 1f)
-
-    @Test
-    @Config(qualifiers = "w360dp-h2000dp")
-    fun `placeholder is as high as the card at font scale 2`() = assertPlaceholderMatchesCard(fontScale = 2f)
 }

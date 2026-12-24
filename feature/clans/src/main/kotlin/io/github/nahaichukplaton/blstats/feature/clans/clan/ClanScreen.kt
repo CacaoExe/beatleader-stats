@@ -115,12 +115,13 @@ fun ClanScreen(
         if (showsHistory) {
             item(key = "history", contentType = "history") {
                 if (historyPoints == null) {
-                    ClanHistoryPlaceholder()
+                    ClanHistoryPlaceholder(expanded = state.historyExpanded)
                 } else {
                     ClanHistoryCard(
                         points = historyPoints,
                         mode = state.historyMode,
-                        onModeSelected = { onEvent(ClanEvent.HistoryModeSelected(it)) },
+                        expanded = state.historyExpanded,
+                        onEvent = onEvent,
                     )
                 }
             }

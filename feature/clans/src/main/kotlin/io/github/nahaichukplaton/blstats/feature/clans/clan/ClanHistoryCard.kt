@@ -1,13 +1,19 @@
 package io.github.nahaichukplaton.blstats.feature.clans.clan
 
+import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,12 +21,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
@@ -51,64 +62,77 @@ import io.github.nahaichukplaton.blstats.core.designsystem.format.formatCount
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.tabularNumbers
 import io.github.nahaichukplaton.blstats.feature.clans.R
 import kotlin.math.roundToInt
+import io.github.nahaichukplaton.blstats.core.designsystem.R as DsR
 
-/** Тег графика для тестов. */
+/** Теги графика и подписи его оси Y для тестов. */
 internal const val ClanHistoryChartTag = "clan-history-chart"
+internal const val ClanHistoryAxisTag = "clan-history-axis"
 
 private val ChartHeight = 200.dp
+private val TitleRowMinHeight = 48.dp
+private const val HalfTurn = 180f
 
 /**
  * История клана: число захваченных карт или PP по дням. График того же вида, что в профиле игрока, но проще: ось X
- * идёт по датам, линия появляется сразу. [points] — не меньше [MinHistoryPoints].
+ * идёт по датам, линия появляется сразу. [points] — не меньше [MinHistoryPoints]. Пока карточка не [expanded], графика
+ * нет вовсе.
  */
 @Composable
 internal fun ClanHistoryCard(
     points: List<ClanChartPoint>,
     mode: ClanHistoryMode,
-    onModeSelected: (ClanHistoryMode) -> Unit,
+    expanded: Boolean,
+    onEvent: (ClanEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    HistoryCardFrame(mode = mode, onModeSelected = onModeSelected, modifier = modifier) { axisTitle ->
+    HistoryCardFrame(mode = mode, expanded = expanded, onEvent = onEvent, modifier = modifier) { axisTitle ->
         HistoryChart(points = points, mode = mode, axisTitle = axisTitle)
     }
 }
 
 /**
- * Заглушка на месте [ClanHistoryCard], пока история грузится. Размер ей даёт невидимая карточка без графика, поэтому
- * список под ней не сдвигается, когда история приходит.
+ * Заглушка на месте [ClanHistoryCard], пока история грузится. Размер ей даёт невидимая карточка без графика в том же
+ * состоянии [expanded], поэтому список под ней не сдвигается, когда история приходит.
  */
 @Composable
-internal fun ClanHistoryPlaceholder(modifier: Modifier = Modifier) {
+internal fun ClanHistoryPlaceholder(expanded: Boolean, modifier: Modifier = Modifier) {
     SizedPlaceholder(shimmer = rememberShimmer(), modifier = modifier) {
-        HistoryCardFrame(mode = ClanHistoryMode.Captured, onModeSelected = {}) {
+        HistoryCardFrame(mode = ClanHistoryMode.Captured, expanded = expanded, onEvent = {}) {
             Spacer(modifier = Modifier.fillMaxWidth().height(ChartHeight))
         }
     }
 }
 
-/** Карточка с заголовком, переключателем и подписью оси Y; [chart] получает эту подпись для своего описания. */
+/**
+ * Карточка, общая для готовой и заглушки. Свёрнутая — одна строка [HistoryTitleRow], раскрытая — ещё подпись оси Y,
+ * переключатель и [chart]; он получает эту подпись для своего описания.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HistoryCardFrame(
     mode: ClanHistoryMode,
-    onModeSelected: (ClanHistoryMode) -> Unit,
+    expanded: Boolean,
+    onEvent: (ClanEvent) -> Unit,
     modifier: Modifier = Modifier,
     chart: @Composable (axisTitle: String) -> Unit,
 ) {
     BlStatsCard(modifier = modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            // На крупном шрифте переключатель уходит под заголовок целиком.
+        HistoryTitleRow(expanded = expanded, onClick = { onEvent(ClanEvent.HistoryExpandedChanged(!expanded)) })
+        // Без анимации размера, как описание клана.
+        if (!expanded) return@BlStatsCard
+        Column(
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            val axisTitle = stringResource(mode.axisTitle)
+            // На крупном шрифте переключатель уходит под подпись оси целиком.
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = stringResource(R.string.clan_history_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.semantics { heading() },
-                )
+                AxisTitle(mode)
                 BlStatsSegmentedSwitch(
                     options = ClanHistoryMode.entries,
                     selected = mode,
@@ -120,24 +144,66 @@ private fun HistoryCardFrame(
                             },
                         )
                     },
-                    onSelect = onModeSelected,
+                    onSelect = { onEvent(ClanEvent.HistoryModeSelected(it)) },
                 )
             }
-            val axisTitle = stringResource(
-                when (mode) {
-                    ClanHistoryMode.Captured -> R.string.clan_history_axis_captured
-                    ClanHistoryMode.Pp -> R.string.clan_history_axis_pp
-                },
-            )
-            // Подпись оси Y. TalkBack её пропускает: те же слова начинают описание графика.
-            Text(
-                text = axisTitle,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.clearAndSetSemantics {},
-            )
             chart(axisTitle)
         }
+    }
+}
+
+/**
+ * Подпись оси Y. Место занимают обе подписи, видна одна: иначе в одном режиме переключатель переносился бы, а в другом
+ * нет, и высота карточки менялась бы. TalkBack подпись пропускает: те же слова начинают описание графика.
+ */
+@Composable
+private fun AxisTitle(mode: ClanHistoryMode) {
+    Box(modifier = Modifier.clearAndSetSemantics { testTag = ClanHistoryAxisTag }) {
+        ClanHistoryMode.entries.forEach { option ->
+            Text(
+                text = stringResource(option.axisTitle),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.alpha(if (option == mode) 1f else 0f),
+            )
+        }
+    }
+}
+
+private val ClanHistoryMode.axisTitle: Int
+    @StringRes get() = when (this) {
+        ClanHistoryMode.Captured -> R.string.clan_history_axis_captured
+        ClanHistoryMode.Pp -> R.string.clan_history_axis_pp
+    }
+
+/** Заголовок во всю ширину карточки: нажатие раскрывает и сворачивает её. Рябь обрезает форма карточки. */
+@Composable
+private fun HistoryTitleRow(expanded: Boolean, onClick: () -> Unit) {
+    val state = stringResource(if (expanded) R.string.clan_history_expanded else R.string.clan_history_collapsed)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(
+                onClickLabel = stringResource(if (expanded) R.string.clan_history_hide else R.string.clan_history_show),
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .semantics {
+                heading()
+                stateDescription = state
+            }
+            .heightIn(min = TitleRowMinHeight)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = stringResource(R.string.clan_history_title), style = MaterialTheme.typography.titleMedium)
+        Icon(
+            painter = painterResource(DsR.drawable.ds_ic_arrow_drop_down),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.rotate(if (expanded) HalfTurn else 0f),
+        )
     }
 }
 
