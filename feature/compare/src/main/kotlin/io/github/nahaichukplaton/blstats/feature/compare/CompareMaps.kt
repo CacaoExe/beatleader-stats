@@ -32,7 +32,8 @@ internal fun sortedMaps(
         }
         MapSort.Accuracy -> visible.sortedNullsLast { it.scoreA?.accuracy }
         MapSort.Stars -> visible.sortedNullsLast { it.difficulty.stars }
-        MapSort.Rank -> visible.sortedNullsLast(descending = false) { it.scoreA?.rank }
+        // Место 0 — неизвестное, а не первое.
+        MapSort.Rank -> visible.sortedNullsLast(descending = false) { map -> map.scoreA?.rank?.takeIf { it > 0 } }
         MapSort.Mistakes -> visible.sortedNullsLast { it.scoreA?.mistakes }
         MapSort.Pauses -> visible.sortedNullsLast { it.scoreA?.pauses }
     }

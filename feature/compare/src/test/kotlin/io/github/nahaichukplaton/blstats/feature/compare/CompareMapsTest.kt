@@ -147,6 +147,18 @@ class CompareMapsTest {
     }
 
     @Test
+    fun `sorting by rank keeps maps with an unknown rank at the end`() {
+        val unknown = row(aliceOnFirst.copy(rank = 0), null)
+        val fifth = row(aliceOnSecond.copy(rank = 5), bobOnSecond)
+        val tenth = row(aliceOnThird.copy(rank = 10), bobOnThird)
+
+        assertEquals(
+            listOf(fifth, tenth, unknown),
+            sortedMaps(listOf(unknown, tenth, fifth), MapSort.Rank, onlyCommon = false),
+        )
+    }
+
+    @Test
     fun `sorting by mistakes uses all mistakes of the first player`() {
         val clean = row(aliceOnFirst.copy(missedNotes = 0, badCuts = 0, bombCuts = 0, wallsHit = 0), null)
         // Промахов меньше, но бомбы и стены в сумме дают больше всех.
