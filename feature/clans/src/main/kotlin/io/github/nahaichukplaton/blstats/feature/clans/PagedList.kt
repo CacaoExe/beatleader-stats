@@ -50,6 +50,35 @@ internal fun <T : Any> LazyListScope.pagedRows(
     skeleton: @Composable (Shimmer) -> Unit,
     row: @Composable (T) -> Unit,
 ) {
+    indexedPagedRows(
+        items = items,
+        prefix = prefix,
+        key = key,
+        emptyTitle = emptyTitle,
+        emptyDescription = emptyDescription,
+        skeleton = skeleton,
+        row = { _, value -> row(value) },
+    )
+}
+
+/**
+ * [pagedRows], где строка знает своё место в списке.
+ *
+ * @param onRetry повтор после ошибки; кроме `items.retry()` экран может перезагрузить и то, что стоит рядом со списком.
+ * @param row номер строки с нуля и сама запись. Номер считается по загруженным строкам: список грузится только вниз,
+ * поэтому дозагрузка номера не сдвигает.
+ */
+@Suppress("LongParameterList") // См. [pagedRows].
+internal fun <T : Any> LazyListScope.indexedPagedRows(
+    items: LazyPagingItems<T>,
+    prefix: String,
+    key: (T) -> Any,
+    emptyTitle: @Composable () -> String,
+    emptyDescription: @Composable () -> String,
+    skeleton: @Composable (Shimmer) -> Unit,
+    onRetry: () -> Unit = items::retry,
+    row: @Composable (index: Int, value: T) -> Unit,
+) {
     val refresh = items.loadState.refresh
     when {
         items.itemCount > 0 -> {
@@ -59,14 +88,14 @@ internal fun <T : Any> LazyListScope.pagedRows(
                 contentType = items.itemContentType { prefix },
             ) { index ->
                 val value = items[index]
-                if (value != null) row(value) else skeleton(rememberShimmer())
+                if (value != null) row(index, value) else skeleton(rememberShimmer())
             }
             when (val append = items.loadState.append) {
                 is LoadState.Loading -> item(key = "$prefix-append-loading", contentType = "append") {
                     AppendLoading()
                 }
                 is LoadState.Error -> item(key = "$prefix-append-error", contentType = "append") {
-                    AppendError(error = append.error.toDataError(), onRetry = items::retry)
+                    AppendError(error = append.error.toDataError(), onRetry = onRetry)
                 }
                 is LoadState.NotLoading -> Unit
             }
@@ -80,7 +109,7 @@ internal fun <T : Any> LazyListScope.pagedRows(
             )
         }
         refresh is LoadState.Error -> item(key = "$prefix-error", contentType = "error") {
-            ErrorState(error = refresh.error.toDataError(), onRetry = items::retry)
+            ErrorState(error = refresh.error.toDataError(), onRetry = onRetry)
         }
         else -> item(key = "$prefix-empty", contentType = "empty") {
             EmptyState(title = emptyTitle(), description = emptyDescription())

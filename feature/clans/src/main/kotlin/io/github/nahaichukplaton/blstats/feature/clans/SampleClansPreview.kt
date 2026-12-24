@@ -28,6 +28,12 @@ internal object SampleClansPreview {
         averageRank = 1234.5,
     )
 
+    val ranking = listOf(
+        ClanSummary(2, "CATT", "Cats", "#47ffaf", null, 1, 483219.66, 209, 0.9312, 1207, 0.3, 9800.0),
+        ClanSummary(3, "NFL", "No Fail League", "#ff4757", null, 2, 201500.5, 87, 0.9401, 640, 0.16, 4210.0),
+        summary,
+    )
+
     val details = ClanDetails(summary = summary, description = "We play fast maps and have fun.")
 
     val members = listOf(
