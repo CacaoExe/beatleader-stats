@@ -63,11 +63,13 @@ class PagedListTest {
                     ),
                     pagingSourceFactory = { source },
                 ).flow.collectAsLazyPagingItems()
+                val retryHold = rememberRetryHold(items)
                 LazyColumn {
                     pagedRows(
                         items = items,
                         prefix = "test",
                         key = { it },
+                        retryHold = retryHold,
                         emptyTitle = { "Nothing here" },
                         emptyDescription = { "Come back later" },
                         skeleton = { Text("skeleton") },
@@ -167,5 +169,21 @@ class PagedListTest {
         waitForText("row c")
         composeRule.onAllNodes(progress).assertCountEquals(0)
         composeRule.onAllNodes(hasContentDescription("Loading more")).assertCountEquals(0)
+    }
+
+    @Test
+    fun `retry shows the skeletons long enough to notice`() {
+        show(ScriptedSource(pages = listOf(listOf("a")), failFirst = setOf(0)))
+        waitForText("Retry")
+        composeRule.mainClock.autoAdvance = false
+
+        composeRule.onNodeWithText("Retry").performClick()
+        composeRule.mainClock.advanceTimeBy(RetryHoldMillis * 3 / 4)
+        composeRule.onAllNodesWithText("skeleton", useUnmergedTree = true).assertCountEquals(6)
+        composeRule.onAllNodesWithText("row a").assertCountEquals(0)
+
+        composeRule.mainClock.advanceTimeBy(RetryHoldMillis)
+        composeRule.onNodeWithText("row a").assertExists()
+        composeRule.onAllNodesWithText("skeleton", useUnmergedTree = true).assertCountEquals(0)
     }
 }

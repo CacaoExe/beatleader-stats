@@ -47,6 +47,7 @@ import org.robolectric.annotation.GraphicsMode
 /** Дольше ожидания второго нажатия: только после него одиночное считается одиночным. */
 private const val AfterDoubleTapTimeout = 1_000L
 private const val LargeFont = 2f
+private const val DotsHint = "Each dot is a ranked map."
 private const val TapHint = "Tap to zoom in, then tap a dot to open its leaderboard."
 private const val RingHint = "White ring: several clans share first place."
 
@@ -269,6 +270,81 @@ class GlobalMapScreenTest {
         assertEquals(button.getUnclippedBoundsInRoot(), button.getBoundsInRoot())
         val mapHeight = map.getBoundsInRoot().let { it.bottom - it.top }
         assertTrue("map is only $mapHeight high", mapHeight >= Narrow.height / 2)
+        // Все три подсказки сюда не помещаются: кнопка ушла бы за край.
+        composeRule.onNodeWithText(DotsHint).assertDoesNotExist()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the first hint tells what a dot is`() {
+        show(SampleGlobalMap.full)
+
+        val dots = composeRule.onNodeWithText(DotsHint).assertIsDisplayed().getBoundsInRoot()
+        val tap = composeRule.onNodeWithText(TapHint).assertIsDisplayed().getBoundsInRoot()
+        assertTrue("$dots, $tap", dots.bottom <= tap.top)
+        val mapHeight = map.getBoundsInRoot().let { it.bottom - it.top }
+        assertTrue("map is only $mapHeight high", mapHeight >= Portrait.height * 3 / 4)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the dots are explained on a narrow screen at the largest font`() {
+        screen = Narrow
+        show(SampleGlobalMap.full, fontScale = LargeFont)
+
+        assertFullyVisible(DotsHint, TapHint, "Show clans")
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `all the hints fit a usual screen at the largest font`() {
+        show(tied(SampleGlobalMap.full), fontScale = LargeFont)
+
+        assertFullyVisible(DotsHint, TapHint, RingHint, "Show clans")
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `hints and the button fit next to the map in landscape`() {
+        screen = Landscape
+        show(tied(SampleGlobalMap.full))
+
+        assertFullyVisible(DotsHint, TapHint, RingHint, "Show clans")
+        assertEquals(Landscape.height, map.getBoundsInRoot().let { it.bottom - it.top })
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the dots hint makes room for the button in a low landscape at the largest font`() {
+        screen = DpSize(640.dp, 210.dp)
+        show(SampleGlobalMap.full, fontScale = LargeFont)
+
+        assertFullyVisible(TapHint, "Show clans")
+        composeRule.onNodeWithText(DotsHint).assertDoesNotExist()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the dots hint makes room for the button in a landscape with ties at the largest font`() {
+        screen = DpSize(800.dp, 240.dp)
+        show(tied(SampleGlobalMap.full), fontScale = LargeFont)
+
+        assertFullyVisible(TapHint, RingHint, "Show clans")
+        composeRule.onNodeWithText(DotsHint).assertDoesNotExist()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the dots are explained in a usual landscape at the largest font`() {
+        screen = DpSize(640.dp, 280.dp)
+        show(SampleGlobalMap.full, fontScale = LargeFont)
+
+        assertFullyVisible(DotsHint, TapHint, "Show clans")
+    }
+
+    private fun assertFullyVisible(vararg texts: String) = texts.forEach { text ->
+        val node = composeRule.onNodeWithText(text).assertIsDisplayed()
+        assertEquals(text, node.getUnclippedBoundsInRoot(), node.getBoundsInRoot())
     }
 
     @Test

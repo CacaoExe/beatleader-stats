@@ -9,8 +9,13 @@
     <string name="clans_search_empty_description">Nothing matches “%1$s”. Check the spelling or try another name.</string>
     <!-- Сортировки по точности и среднему рангу: сервер не отдаёт в них маленькие кланы. -->
     <string name="clans_search_empty_description_partial">Nothing matches “%1$s”. This sort leaves out small clans, try another one.</string>
-    <string name="clans_my_title">My clans</string>
-    <string name="clans_all_title">All clans</string>
+    <string name="clans_tab_all">All clans</string>
+    <string name="clans_tab_my">My clans</string>
+    <string name="clans_my_no_profile_description">My clans are taken from your pinned profile. Open your profile and tap the pin icon.</string>
+    <string name="clans_my_find_player">Find a player</string>
+    <!-- Закреплённый профиль не состоит в клане или нет сети: приложение этого не различает, текст верен всегда. -->
+    <string name="clans_my_empty_title">No clans to show</string>
+    <string name="clans_my_empty_description">Clans of your pinned profile show up here. If it is already in a clan, check your connection and try again.</string>
     <string name="clans_sort_captured">Captured maps</string>
     <string name="clans_sort_pp">PP</string>
     <string name="clans_sort_accuracy">Accuracy</string>
@@ -90,6 +95,7 @@
     <string name="global_map_empty_description">The global map is empty right now.</string>
     <string name="global_map_description">Map of %1$s, one dot each. %2$s holds the most: %3$s. The button next to the map lists all the clans.</string>
     <string name="global_map_description_no_clans">Map of %1$s, one dot each.</string>
+    <string name="global_map_dots">Each dot is a ranked map.</string>
     <string name="global_map_hint">Tap to zoom in, then tap a dot to open its leaderboard.</string>
     <string name="global_map_ties">White ring: several clans share first place.</string>
     <string name="global_map_show_clans">Show clans</string>

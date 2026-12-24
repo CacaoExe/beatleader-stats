@@ -12,12 +12,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -29,40 +30,42 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsButton
 import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsButtonStyle
 import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsSearchField
-import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsSectionHeader
+import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsSegmentedSwitch
 import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsSortMenu
 import io.github.nahaichukplaton.blstats.core.model.ClanSort
 import io.github.nahaichukplaton.blstats.core.model.ClanSummary
 import io.github.nahaichukplaton.blstats.feature.clans.R
+import io.github.nahaichukplaton.blstats.feature.clans.RetryHold
 import io.github.nahaichukplaton.blstats.feature.clans.indexedPagedRows
-
-private const val HeaderType = "header"
-
-/** Тот же клан есть и в «My clans», и в рейтинге, поэтому ключи блока с префиксом. */
-private const val MyClanKeyPrefix = "my:"
+import io.github.nahaichukplaton.blstats.feature.clans.rememberRetryHold
 
 /**
  * Рейтинг кланов.
  *
  * @param onOpenClan открыть экран клана с этим тегом.
  * @param onOpenGlobalMap открыть карту захватов.
+ * @param onFindPlayer открыть лидерборд, чтобы найти и закрепить свой профиль.
  */
 @Composable
 fun ClanRankingRoute(
     onOpenClan: (tag: String) -> Unit,
     onOpenGlobalMap: () -> Unit,
+    onFindPlayer: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ClanRankingViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val ranking by viewModel.ranking.collectAsStateWithLifecycle()
+    // Собирается только список открытой вкладки: пока на экране «My clans», рейтинг в сеть не ходит.
+    val clans = if (state.tab == ClanRankingTab.All) ranking?.clans else null
     ClanRankingScreen(
         state = state,
         shown = ranking?.query,
-        clans = ranking?.clans?.collectAsLazyPagingItems(),
+        clans = clans?.collectAsLazyPagingItems(),
         onEvent = { event ->
             when (event) {
                 is ClanRankingEvent.OpenClan -> onOpenClan(event.tag)
+                ClanRankingEvent.FindPlayer -> onFindPlayer()
                 else -> viewModel.onEvent(event)
             }
         },
@@ -73,7 +76,8 @@ fun ClanRankingRoute(
 
 /**
  * @param shown запрос, с которым загружен [clans]: значения и номера строк берутся по нему, а не по [state], который
- * меняется раньше списка. `null` вместе с [clans], пока не прочитана сохранённая сортировка.
+ * меняется раньше списка. `null`, пока не прочитана сохранённая сортировка.
+ * @param clans список рейтинга; нужен только на вкладке [ClanRankingTab.All], на другой `null`.
  */
 @Composable
 fun ClanRankingScreen(
@@ -84,9 +88,15 @@ fun ClanRankingScreen(
     modifier: Modifier = Modifier,
     onOpenGlobalMap: () -> Unit = {},
 ) {
-    // Новая сортировка или поиск — новый список с начала; поворот и возврат на экран место сохраняют.
-    val listState = rememberSaveable(shown, saver = LazyListState.Saver) { LazyListState() }
+    // Новая сортировка или поиск — новый список с начала; поворот и возврат на экран место сохраняют. У вкладок оно
+    // своё, поэтому оба состояния живут, какая бы ни была открыта.
+    val rankingListState = rememberSaveable(shown, saver = LazyListState.Saver) { LazyListState() }
+    val myListState = rememberSaveable(state.sort, saver = LazyListState.Saver) { LazyListState() }
+    val showsMine = state.tab == ClanRankingTab.Mine
+    val myClans = remember(state.myClans, state.sort) { state.sort?.let { state.myClans?.sortedLikeRanking(it) } }
     val numberWidth = rememberNumberWidth()
+    val focusManager = LocalFocusManager.current
+    val retryHold = rememberRetryHold(clans)
     val onRetry = {
         clans?.retry()
         onEvent(ClanRankingEvent.Retry)
@@ -104,8 +114,11 @@ fun ClanRankingScreen(
             onSearch = {
                 onEvent(ClanRankingEvent.SearchSubmitted)
                 // Если поиск по этому тексту не удался, «Search» его повторяет. Список другого текста не трогаем.
-                val sameText = shown?.search == state.query.trim()
-                if (sameText && clans?.loadState?.refresh is LoadState.Error) onRetry()
+                val sameText = !showsMine && shown?.search == state.query.trim()
+                if (sameText && clans?.loadState?.refresh is LoadState.Error) {
+                    retryHold.start()
+                    onRetry()
+                }
             },
             modifier = Modifier
                 .fillMaxWidth()
@@ -113,12 +126,20 @@ fun ClanRankingScreen(
         )
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            state = listState,
+            state = if (showsMine) myListState else rankingListState,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // Всегда первый элемент: список держится за верхнюю видимую строку, и без него «My clans», которые
-            // приходят позже рейтинга, вставали бы выше экрана.
+            item(key = "tabs", contentType = "tabs") {
+                TabSwitch(
+                    tab = state.tab,
+                    onSelect = { tab ->
+                        // Поиска на «My clans» нет: вместе с фокусом уходит и клавиатура.
+                        if (tab == ClanRankingTab.Mine) focusManager.clearFocus(force = true)
+                        onEvent(ClanRankingEvent.TabSelected(tab))
+                    },
+                )
+            }
             item(key = "controls", contentType = "controls") {
                 Controls(
                     sort = state.sort,
@@ -126,17 +147,35 @@ fun ClanRankingScreen(
                     onOpenGlobalMap = onOpenGlobalMap,
                 )
             }
-            if (shown != null && clans != null) {
-                val myClansVisible = state.myClans.isNotEmpty() && state.query.isBlank()
-                if (myClansVisible) myClans(state.myClans, shown.sort, numberWidth, onEvent)
-                ranking(shown, clans, numberWidth, onRetry, onEvent)
+            if (showsMine) {
+                if (state.sort != null) myClans(state.needsProfile, myClans, state.sort, numberWidth, onEvent)
+            } else if (shown != null && clans != null) {
+                ranking(shown, clans, numberWidth, retryHold, onRetry, onEvent)
             }
         }
     }
 }
 
+@Composable
+private fun TabSwitch(tab: ClanRankingTab, onSelect: (ClanRankingTab) -> Unit) {
+    BlStatsSegmentedSwitch(
+        options = ClanRankingTab.entries,
+        selected = tab,
+        label = {
+            stringResource(
+                when (it) {
+                    ClanRankingTab.All -> R.string.clans_tab_all
+                    ClanRankingTab.Mine -> R.string.clans_tab_my
+                },
+            )
+        },
+        onSelect = onSelect,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
 /**
- * Ряд действий над рейтингом. Кнопка стоит первой: меню сортировки появляется позже, когда прочитана сохранённая, и её
+ * Ряд действий под вкладками. Кнопка стоит первой: меню сортировки появляется позже, когда прочитана сохранённая, и её
  * не сдвигает. Не поместится рядом — перенесётся меню.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -178,44 +217,23 @@ private fun ClanSort.labelRes(): Int = when (this) {
 private val ClanSort.leavesOutSmallClans: Boolean
     get() = this == ClanSort.Accuracy || this == ClanSort.AverageRank
 
-private fun LazyListScope.myClans(
-    clans: List<ClanSummary>,
-    sort: ClanSort,
-    numberWidth: Dp,
-    onEvent: (ClanRankingEvent) -> Unit,
-) {
-    item(key = "my-header", contentType = HeaderType) {
-        BlStatsSectionHeader(text = stringResource(R.string.clans_my_title))
-    }
-    items(items = clans, key = { MyClanKeyPrefix + it.id }, contentType = { "clans" }) { clan ->
-        ClanRankingRow(
-            clan = clan,
-            sort = sort,
-            number = clan.officialPlace(sort),
-            numberWidth = numberWidth,
-            onClick = { onEvent(ClanRankingEvent.OpenClan(clan.tag)) },
-        )
-    }
-    item(key = "all-header", contentType = HeaderType) {
-        // Список уже даёт 8 dp между элементами: ещё 16 dp сверху — вместе 24 dp до предыдущего блока.
-        BlStatsSectionHeader(text = stringResource(R.string.clans_all_title), modifier = Modifier.padding(top = 16.dp))
-    }
-}
-
+@Suppress("LongParameterList") // Как у [indexedPagedRows]: каждый параметр задаёт свою часть списка.
 private fun LazyListScope.ranking(
     query: ClanRankingQuery,
     clans: LazyPagingItems<ClanSummary>,
     numberWidth: Dp,
+    retryHold: RetryHold,
     onRetry: () -> Unit,
     onEvent: (ClanRankingEvent) -> Unit,
 ) {
     val searching = query.search.isNotEmpty()
-    // При поиске вне Captured номеров нет ни у кого, а «My clans» скрыты: пустой столбец не нужен.
+    // При поиске вне Captured номеров нет ни у кого: пустой столбец не нужен.
     val numberColumn = numberWidth.takeIf { !searching || query.sort == ClanSort.Captured }
     indexedPagedRows(
         items = clans,
         prefix = "clans",
         key = { it.id },
+        retryHold = retryHold,
         emptyTitle = {
             stringResource(if (searching) R.string.clans_search_empty_title else R.string.clans_empty_title)
         },
@@ -242,4 +260,4 @@ private fun LazyListScope.ranking(
 }
 
 /** Место клана вне общего списка: известно только для [ClanSort.Captured], это [ClanSummary.rank]. */
-private fun ClanSummary.officialPlace(sort: ClanSort): Int? = rank.takeIf { sort == ClanSort.Captured }
+internal fun ClanSummary.officialPlace(sort: ClanSort): Int? = rank.takeIf { sort == ClanSort.Captured }

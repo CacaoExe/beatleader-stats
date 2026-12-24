@@ -42,13 +42,13 @@
 | Лидерборд и поиск | `LeaderboardDestination` | `:feature:search` `SearchScreen` | `PlayerRepository`, `MyProfileRepository`, `ListPreferencesRepository` |
 | Подписки | `FollowsDestination` | `:feature:search` `follows/`; без профиля — `NoProfileState` с кнопкой в лидерборд | `PlayerRepository`, `MyProfileRepository` |
 | Активность подписок | `FollowedActivityDestination` | `:feature:search` `followedactivity/`; без профиля — тот же `NoProfileState` | `FollowedActivityRepository`, `MyProfileRepository` |
-| Профиль игрока | `ProfileDestination` | `:feature:profile`; список скоров — из `:feature:scores` `list/`, соединяет `:app` | `PlayerRepository`, `PlayerAwardsRepository`, `MyProfileRepository`; скоры — `ScoreRepository`, `ListPreferencesRepository` |
+| Профиль игрока | `ProfileDestination` | `:feature:profile`; список скоров — из `:feature:scores` `list/`, соединяет `:app` | `PlayerRepository`, `PlayerAwardsRepository`, `MyProfileRepository`, `ListPreferencesRepository`; скоры — `ScoreRepository`, `ListPreferencesRepository` |
 | Детали скора | `ScoreDetailsDestination` | `:feature:scores` `details/` | `ScoreRepository`, `PlayerRepository` (строка игрока, она открывает профиль, и ник для «Поделиться») |
 | Лидерборд карты (строка открывает скор, аватар — профиль) | `MapLeaderboardDestination` | `:feature:scores` `board/` | `MapLeaderboardRepository`; «Your place» и страна — `ScoreRepository`, `PlayerRepository`, `MyProfileRepository` |
 | Хайлайт и реплей | `HighlightDestination` | `:feature:highlights`, реплей в WebView | `PreviewRepository`, `replay.beatleader.com` |
 | Сравнение | `CompareDestination` | `:feature:compare`, граф в `:app` `navigation/CompareNavigation.kt` | `ComparePlayersUseCase` поверх `PlayerRepository` и `ScoreRepository`; `PinnedComparisonRepository`, `MyProfileRepository`, `ListPreferencesRepository` |
 | Выбор игрока для сравнения | `ComparePickDestination` | `SearchRoute` из `:feature:search`, граф в `CompareNavigation.kt` | как у поиска |
-| Рейтинг кланов | `ClanRankingDestination` | `:feature:clans` `ranking/` | `ClanRepository`, `ListPreferencesRepository` |
+| Рейтинг кланов | `ClanRankingDestination` | `:feature:clans` `ranking/`; вкладка «My clans» без закреплённого профиля ведёт в лидерборд | `ClanRepository`, `MyProfileRepository`, `ListPreferencesRepository` |
 | Клан | `ClanDestination` | `:feature:clans` `clan/` | `ClanRepository`, `ListPreferencesRepository` |
 | Карта захватов | `GlobalMapDestination` | `:feature:clans` `globalmap/` | `ClanRepository` |
 | История уведомлений | `NotificationsDestination` | `:feature:notifications`; пустая история при выключенных уведомлениях ведёт в настройки | `NotificationHistoryRepository`, `NotificationSettingsRepository` |

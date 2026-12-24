@@ -17,6 +17,7 @@ import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.core.model.DataResult
 import io.github.nahaichukplaton.blstats.core.model.Player
 import io.github.nahaichukplaton.blstats.core.model.getOrNull
+import io.github.nahaichukplaton.blstats.feature.clans.holdRetry
 import io.github.nahaichukplaton.blstats.feature.clans.navigation.ClanDestination
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -50,7 +51,8 @@ sealed interface ClanHeader {
 /**
  * @property history точки истории от старых к новым; `null`, пока они грузятся. Пустой список — показывать нечего:
  * истории нет или она не загрузилась.
- * @property historyExpanded раскрыта ли карточка истории; выбор один на все кланы и переживает перезапуск.
+ * @property historyExpanded раскрыта ли карточка истории; выбор один на все кланы и переживает перезапуск. Открытая
+ * страница, на которой карточку уже нажимали, держит свой выбор: сделанный потом на другой странице её не меняет.
  */
 data class ClanUiState(
     val tag: String,
@@ -141,7 +143,7 @@ class ClanViewModel @Inject constructor(
             is ClanEvent.HistoryExpandedChanged -> changeHistoryExpanded(event.expanded)
             is ClanEvent.MemberSortSelected -> _uiState.update { it.copy(memberSort = event.sort) }
             is ClanEvent.MapSortSelected -> _uiState.update { it.copy(mapSort = event.sort) }
-            ClanEvent.Retry -> loadHeader()
+            ClanEvent.Retry -> loadHeader(isRetry = true)
             is ClanEvent.OpenPlayer, is ClanEvent.OpenMap, is ClanEvent.OpenLink -> Unit
         }
     }
@@ -160,11 +162,11 @@ class ClanViewModel @Inject constructor(
         savedStateHandle.get<String>(KEY_TAB)?.let { name -> ClanTab.entries.firstOrNull { it.name == name } }
             ?: ClanTab.Members
 
-    private fun loadHeader() {
+    private fun loadHeader(isRetry: Boolean = false) {
         headerJob?.cancel()
         _uiState.update { it.copy(header = ClanHeader.Loading, history = null) }
         headerJob = viewModelScope.launch {
-            val header = when (val result = clans.getClan(tag)) {
+            val header = when (val result = holdRetry(isRetry) { clans.getClan(tag) }) {
                 is DataResult.Success -> ClanHeader.Loaded(result.data)
                 is DataResult.Failure -> ClanHeader.Failed(result.error)
             }

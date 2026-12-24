@@ -39,12 +39,14 @@ internal fun Throwable.toDataError(): DataError = (this as? DataErrorException)?
  * ошибка с повтором и пустой список. Шиммер заглушек живёт только пока они на экране.
  *
  * @param prefix префикс ключей служебных элементов: в одном `LazyColumn` их может быть два набора.
+ * @param retryHold держит заглушки после Retry, см. [rememberRetryHold].
  */
 @Suppress("LongParameterList") // Каждый параметр задаёт свою часть списка; общего объекта настроек не нужно.
 internal fun <T : Any> LazyListScope.pagedRows(
     items: LazyPagingItems<T>,
     prefix: String,
     key: (T) -> Any,
+    retryHold: RetryHold,
     emptyTitle: @Composable () -> String,
     emptyDescription: @Composable () -> String,
     skeleton: @Composable (Shimmer) -> Unit,
@@ -54,6 +56,7 @@ internal fun <T : Any> LazyListScope.pagedRows(
         items = items,
         prefix = prefix,
         key = key,
+        retryHold = retryHold,
         emptyTitle = emptyTitle,
         emptyDescription = emptyDescription,
         skeleton = skeleton,
@@ -73,6 +76,7 @@ internal fun <T : Any> LazyListScope.indexedPagedRows(
     items: LazyPagingItems<T>,
     prefix: String,
     key: (T) -> Any,
+    retryHold: RetryHold,
     emptyTitle: @Composable () -> String,
     emptyDescription: @Composable () -> String,
     skeleton: @Composable (Shimmer) -> Unit,
@@ -81,6 +85,7 @@ internal fun <T : Any> LazyListScope.indexedPagedRows(
 ) {
     val refresh = items.loadState.refresh
     when {
+        retryHold.isActive -> loadingItem(prefix, skeleton)
         items.itemCount > 0 -> {
             items(
                 count = items.itemCount,
@@ -100,20 +105,30 @@ internal fun <T : Any> LazyListScope.indexedPagedRows(
                 is LoadState.NotLoading -> Unit
             }
         }
-        refresh is LoadState.Loading -> item(key = "$prefix-loading", contentType = "loading") {
-            // Одно объявление на весь блок, сами заглушки TalkBack не читает.
-            SkeletonList(
-                count = SkeletonCount,
-                contentDescription = stringResource(R.string.clans_loading),
-                skeleton = skeleton,
-            )
-        }
+        refresh is LoadState.Loading -> loadingItem(prefix, skeleton)
         refresh is LoadState.Error -> item(key = "$prefix-error", contentType = "error") {
-            ErrorState(error = refresh.error.toDataError(), onRetry = onRetry)
+            ErrorState(
+                error = refresh.error.toDataError(),
+                onRetry = {
+                    retryHold.start()
+                    onRetry()
+                },
+            )
         }
         else -> item(key = "$prefix-empty", contentType = "empty") {
             EmptyState(title = emptyTitle(), description = emptyDescription())
         }
+    }
+}
+
+private fun LazyListScope.loadingItem(prefix: String, skeleton: @Composable (Shimmer) -> Unit) {
+    item(key = "$prefix-loading", contentType = "loading") {
+        // Одно объявление на весь блок, сами заглушки TalkBack не читает.
+        SkeletonList(
+            count = SkeletonCount,
+            contentDescription = stringResource(R.string.clans_loading),
+            skeleton = skeleton,
+        )
     }
 }
 

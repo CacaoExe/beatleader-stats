@@ -3,13 +3,16 @@ package io.github.nahaichukplaton.blstats.feature.clans.globalmap
 import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.core.model.GlobalMap
 import io.github.nahaichukplaton.blstats.feature.clans.FakeClanRepository
+import io.github.nahaichukplaton.blstats.feature.clans.RetryHoldMillis
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
@@ -64,5 +67,21 @@ class GlobalMapViewModelTest {
 
         assertEquals(2, repository.globalMapRequests)
         assertEquals(2, (viewModel.uiState.value as GlobalMapUiState.Loaded).layout.mapsCount)
+    }
+
+    @Test
+    fun `retry shows the loading long enough to notice`() = runTest {
+        val repository = FakeClanRepository()
+        repository.globalMapError = DataError.Network
+        // Первая загрузка ничего не ждёт.
+        val viewModel = viewModel(repository)
+        assertEquals(GlobalMapUiState.Failed(DataError.Network), viewModel.uiState.value)
+
+        viewModel.onEvent(GlobalMapEvent.Retry)
+        advanceTimeBy(RetryHoldMillis)
+        assertEquals(GlobalMapUiState.Loading, viewModel.uiState.value)
+
+        runCurrent()
+        assertEquals(GlobalMapUiState.Failed(DataError.Network), viewModel.uiState.value)
     }
 }
