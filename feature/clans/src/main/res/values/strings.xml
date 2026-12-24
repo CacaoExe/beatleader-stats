@@ -4,6 +4,23 @@
     <string name="clan_loading">Loading clan</string>
     <string name="clans_empty_title">No clans yet</string>
     <string name="clans_empty_description">The clan ranking is empty right now.</string>
+    <string name="clans_search_hint">Clan tag or name</string>
+    <string name="clans_search_empty_title">No clans found</string>
+    <string name="clans_search_empty_description">Nothing matches “%1$s”. Check the spelling or try another name.</string>
+    <string name="clans_my_title">My clans</string>
+    <string name="clans_all_title">All clans</string>
+    <string name="clans_sort_captured">Captured maps</string>
+    <string name="clans_sort_pp">PP</string>
+    <string name="clans_sort_accuracy">Accuracy</string>
+    <string name="clans_sort_players">Players</string>
+    <string name="clans_sort_average_rank">Average rank</string>
+    <!-- Средний ранг игроков клана: avg #1,234 -->
+    <string name="clans_average_rank">avg #%1$s</string>
+    <!-- Озвучка строки рейтинга в TalkBack: Place 3, Cats, CATT, Captured maps: 321, 142 players -->
+    <string name="clans_spoken_place">Place %1$s</string>
+    <string name="clans_spoken_captured">Captured maps: %1$s</string>
+    <string name="clans_spoken_accuracy">Average accuracy: %1$s</string>
+    <string name="clans_spoken_average_rank">Average rank: %1$s</string>
     <string name="clan_rank">#%1$s</string>
     <!-- Ровно один — отдельная строка, а в формах plurals везде множественное число: форму Android выбирает по
          языку системы, и при русском вышло бы «21 player». -->
