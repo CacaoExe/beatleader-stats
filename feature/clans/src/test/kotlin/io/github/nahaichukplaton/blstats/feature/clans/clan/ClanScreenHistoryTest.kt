@@ -355,7 +355,7 @@ class ClanScreenHistoryTest {
 
     private data class CardCase(val expanded: Boolean, val mode: ClanHistoryMode, val width: Int, val fontScale: Float)
 
-    /** Одна высота нужна при любой ширине и шрифте: на крупном переключатель переносится под подпись оси. */
+    /** Одна высота нужна при любой ширине и шрифте: на крупном переключатель переносится под заголовок. */
     @Test
     @Config(qualifiers = "w420dp-h2000dp")
     fun `placeholder is as high as the card in both states and modes`() {

@@ -7,11 +7,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
@@ -19,6 +22,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -156,6 +160,12 @@ class ClanHistoryCardTest {
     @Config(qualifiers = "w393dp")
     fun `title, switch and arrow share one row in a pill card`() = assertOneRow(PillShapes)
 
+    /** В отличие от `boundsInRoot` узла, не обрезаны краями карточки и экрана. Уменьшение слоем учтено. */
+    private fun unclippedBoundsOf(matcher: SemanticsMatcher): Rect {
+        val coordinates = composeRule.onNode(matcher).fetchSemanticsNode().layoutInfo.coordinates
+        return coordinates.findRootCoordinates().localBoundingBoxOf(coordinates, clipBounds = false)
+    }
+
     private fun assertWhole(text: String) {
         val node = composeRule.onNodeWithText(text, useUnmergedTree = true).assertIsDisplayed().fetchSemanticsNode()
         val results = mutableListOf<TextLayoutResult>()
@@ -175,11 +185,15 @@ class ClanHistoryCardTest {
         show(shapes = shapes, fontScale = 2f)
 
         listOf("History", "Captured", "PP").forEach(::assertWhole)
-        val card = composeRule.onNodeWithTag("card").fetchSemanticsNode().boundsInRoot
         assertTrue("the switch must be below the title", boundsOf("History").bottom <= boundsOf("Captured").top)
         assertTrue("segments must not overlap", boundsOf("Captured").right <= boundsOf("PP").left)
-        assertTrue("the switch must start inside the card", boundsOf("Captured").left >= card.left)
-        assertTrue("the switch must end inside the card", boundsOf("PP").right <= card.right)
+        // Весь переключатель, а не слова: у слов по бокам поля, и вылезший переключатель они бы не показали.
+        val switch = unclippedBoundsOf(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup))
+        val contentLeft = unclippedBoundsOf(hasTestTag(ClanHistoryAxisTag)).left
+        val contentRight = unclippedBoundsOf(hasTestTag("card")).right - shapes.cardContentInset.value - 16
+        // Полпикселя — на округление при уменьшении.
+        assertTrue("$switch must start at $contentLeft or later", switch.left >= contentLeft - 0.5f)
+        assertTrue("$switch must end at $contentRight or earlier", switch.right <= contentRight + 0.5f)
     }
 
     @Test
