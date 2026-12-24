@@ -106,7 +106,6 @@ class ClanDescriptionTest {
     fun `real tags with names digits and attributes are dropped`() {
         assertEquals("a\nb", plainDescription("a<br/>b"))
         assertEquals("abc", plainDescription("<b>a</b><h1>b</h1>c"))
-        assertEquals("see link", plainDescription("see <a href=\"https://x.y\">link</a>"))
     }
 
     @Test
@@ -117,6 +116,83 @@ class ClanDescriptionTest {
         val millis = (System.nanoTime() - start) / 1_000_000
         assertEquals(raw, result)
         assertTrue(millis < 2_000, "took $millis ms")
+    }
+
+    @Test
+    fun `an anchor shows its real address instead of the label`() {
+        assertEquals("see https://x.y", plainDescription("see <a href=\"https://x.y\">link</a>"))
+        val misleading = "<A class='b' HREF='https://evil.com/a'>https://good.com</A>"
+        assertEquals("https://evil.com/a", plainDescription(misleading))
+        assertEquals("https://x.y/a", plainDescription("<a href=https://x.y/a><b>Join</b><br>us</a>"))
+        assertEquals("https://x.y/?a=1&b=2", plainDescription("<a href=\" https://x.y/?a=1&amp;b=2 \">x</a>"))
+    }
+
+    @Test
+    fun `an anchor without a web address keeps its label`() {
+        listOf(
+            "javascript:alert(1)",
+            "java&#115;cript:alert(1)",
+            "intent://x.y#Intent;scheme=https;end",
+            "data:text/html,hi",
+            "file:///sdcard/a",
+            "mailto:a@b.c",
+            "//x.y",
+            "/clans",
+            "https://discord.gg@evil.com",
+            "https://x.y/a b",
+            "",
+        ).forEach { href -> assertEquals("a label b", plainDescription("a <a href=\"$href\">label</a> b"), href) }
+        assertEquals("label", plainDescription("<a name=\"x\">label</a>"))
+        assertEquals("label", plainDescription("<a data-href=\"https://x.y\">label</a>"))
+    }
+
+    @Test
+    fun `an anchor address does not stick to the text around it`() {
+        val anchor = "<a href=\"https://x.y\">link</a>"
+        assertEquals("join https://x.y now", plainDescription("join${anchor}now"))
+        assertEquals("https://x.y .evil.com", plainDescription("$anchor.evil.com"))
+        assertEquals("https://x.y https://x.y", plainDescription("$anchor$anchor"))
+        assertEquals("(https://x.y), https://x.y.", plainDescription("($anchor), $anchor."))
+        assertEquals("https://x.y more", plainDescription("<b>$anchor</b> more"))
+    }
+
+    @Test
+    fun `an unclosed anchor does not swallow the rest`() {
+        assertEquals("https://x.y the rest", plainDescription("<a href=\"https://x.y\">the rest"))
+        assertEquals(
+            "https://x.y the rest https://a.b end",
+            plainDescription("<a href=\"https://x.y\">the rest <a href=\"https://a.b\">label</a> end"),
+        )
+    }
+
+    @Test
+    fun `characters that reorder the text are removed`() {
+        assertEquals("a moc.live", plainDescription("a \u202E&#8238;moc.live\u2066\u202C"))
+    }
+
+    @Test
+    fun `invisible characters are removed`() {
+        val characters = listOf("\u200B", "\u200E", "\u200F", "\u061C", "\u2060", "\uFEFF", "\u00AD")
+        (characters + "&#8203;" + "&#xAD;").forEach { char ->
+            val raw = "https://discord-invite.com$char.discord.gg/abc"
+            assertEquals("https://discord-invite.com.discord.gg/abc", plainDescription(raw))
+        }
+    }
+
+    @Test
+    fun `joined emoji stay whole`() {
+        val family = "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67"
+        assertEquals(family, plainDescription(family))
+    }
+
+    @Test
+    fun `many unclosed anchors are processed fast`() {
+        val raw = "<a href=\"https://x.y\">".repeat(20_000)
+        val start = System.nanoTime()
+        plainDescription(raw)
+        val millis = (System.nanoTime() - start) / 1_000_000
+        // Обычно около 0,2 с, но на холодной JVM под нагрузкой доходило до 2,4 с.
+        assertTrue(millis < 5_000, "took $millis ms")
     }
 
     @Test

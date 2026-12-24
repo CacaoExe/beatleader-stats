@@ -1,20 +1,23 @@
 package io.github.nahaichukplaton.blstats.feature.clans.clan
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -22,10 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
-import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsSegmentedSwitch
 import io.github.nahaichukplaton.blstats.core.designsystem.component.ErrorState
-import io.github.nahaichukplaton.blstats.core.designsystem.component.ShimmerBox
-import io.github.nahaichukplaton.blstats.core.designsystem.component.rememberShimmer
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import io.github.nahaichukplaton.blstats.core.model.ClanMap
 import io.github.nahaichukplaton.blstats.core.model.Player
@@ -33,7 +33,8 @@ import io.github.nahaichukplaton.blstats.feature.clans.R
 import io.github.nahaichukplaton.blstats.feature.clans.SampleClansPreview
 import kotlinx.coroutines.flow.flowOf
 
-private val HeaderPlaceholderHeight = 160.dp
+/** Место истории в списке: сразу под шапкой. */
+private const val HistoryIndex = 1
 
 /**
  * Экран клана по тегу.
@@ -49,17 +50,21 @@ fun ClanRoute(
     viewModel: ClanViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     // Собирается только список открытой вкладки: вторая не запрашивает сеть, пока на неё не перешли.
-    val members = if (state.tab == ClanTab.Members) viewModel.members.collectAsLazyPagingItems() else null
-    val maps = if (state.tab == ClanTab.Maps) viewModel.capturedMaps.collectAsLazyPagingItems() else null
+    val members = if (state.tab == ClanTab.Members) viewModel.members(state.memberSort) else null
+    val maps = if (state.tab == ClanTab.Maps) viewModel.maps(state.mapSort) else null
     ClanScreen(
         state = state,
-        members = members,
-        maps = maps,
+        members = members?.collectAsLazyPagingItems(),
+        maps = maps?.collectAsLazyPagingItems(),
         onEvent = { event ->
             when (event) {
                 is ClanEvent.OpenPlayer -> onOpenPlayer(event.playerId)
                 is ClanEvent.OpenMap -> onOpenMapLeaderboard(event.leaderboardId)
+                is ClanEvent.OpenLink -> if (!context.openExternalLink(event.url)) {
+                    Toast.makeText(context, R.string.clan_link_open_failed, Toast.LENGTH_SHORT).show()
+                }
                 else -> viewModel.onEvent(event)
             }
         },
@@ -69,7 +74,7 @@ fun ClanRoute(
 
 /**
  * @param members список участников; нужен только на вкладке [ClanTab.Members], на другой `null`.
- * @param maps список захваченных карт; нужен только на вкладке [ClanTab.Maps], на другой `null`.
+ * @param maps список карт; нужен только на вкладке [ClanTab.Maps], на другой `null`.
  */
 @Composable
 fun ClanScreen(
@@ -80,11 +85,11 @@ fun ClanScreen(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
-    // Шапка, переключатель и обе вкладки живут в одном списке: при смене вкладки в глубине списка переключатель
-    // уезжает за верх экрана, поэтому возвращаем список к нему.
-    LaunchedEffect(state.tab) {
-        if (listState.firstVisibleItemIndex > 1) listState.scrollToItem(1)
-    }
+    val historyPoints = remember(state.history) { state.history?.chartPoints() }
+    val showsHistory = historyPoints == null || historyPoints.size >= MinHistoryPoints
+    val tabsIndex = if (showsHistory) 2 else 1
+    ScrollToTabsOnChange(listState = listState, tab = state.tab, tabsIndex = tabsIndex)
+    KeepRowsWithoutHistory(listState = listState, showsHistory = showsHistory)
     val header = state.header
     if (header is ClanHeader.Failed) {
         ErrorState(
@@ -101,43 +106,76 @@ fun ClanScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item(key = "header", contentType = "header") {
-            when (header) {
-                is ClanHeader.Loaded -> ClanHeaderBlock(header.details)
-                else -> {
-                    val shimmer = rememberShimmer()
-                    val description = stringResource(R.string.clan_loading)
-                    ShimmerBox(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(HeaderPlaceholderHeight)
-                            .clearAndSetSemantics { contentDescription = description },
-                        shimmer = shimmer,
+            if (header is ClanHeader.Loaded) {
+                ClanHeaderBlock(details = header.details, onOpenLink = { onEvent(ClanEvent.OpenLink(it)) })
+            } else {
+                ClanHeaderPlaceholder()
+            }
+        }
+        if (showsHistory) {
+            item(key = "history", contentType = "history") {
+                if (historyPoints == null) {
+                    ClanHistoryPlaceholder()
+                } else {
+                    ClanHistoryCard(
+                        points = historyPoints,
+                        mode = state.historyMode,
+                        onModeSelected = { onEvent(ClanEvent.HistoryModeSelected(it)) },
                     )
                 }
             }
         }
         if (header is ClanHeader.Loaded) {
-            item(key = "tabs", contentType = "tabs") {
-                BlStatsSegmentedSwitch(
-                    options = ClanTab.entries,
-                    selected = state.tab,
-                    label = {
-                        stringResource(
-                            when (it) {
-                                ClanTab.Members -> R.string.clan_tab_members
-                                ClanTab.Maps -> R.string.clan_tab_maps
-                            },
-                        )
-                    },
-                    onSelect = { onEvent(ClanEvent.TabSelected(it)) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            when (state.tab) {
-                ClanTab.Members -> if (members != null) memberRows(members, onEvent)
-                ClanTab.Maps -> if (maps != null) capturedMapRows(maps, onEvent)
-            }
+            item(key = TabsKey, contentType = TabsKey) { ClanTabs(state = state, onEvent = onEvent) }
+            if (members != null) memberRows(members, onEvent)
+            if (maps != null) mapRows(maps, state.mapSort, onEvent)
+        } else {
+            tabsPlaceholder(state)
         }
+    }
+}
+
+/**
+ * Шапка, история, переключатель и обе вкладки живут в одном списке: при смене вкладки в глубине списка переключатель
+ * уезжает за верх экрана, поэтому список возвращается к нему. При возврате на экран и повороте вкладка та же, и место
+ * в списке остаётся.
+ */
+@Composable
+private fun ScrollToTabsOnChange(listState: LazyListState, tab: ClanTab, tabsIndex: Int) {
+    var shownTab by remember { mutableStateOf(tab) }
+    LaunchedEffect(tab) {
+        val isChanged = shownTab != tab
+        shownTab = tab
+        if (isChanged && listState.firstVisibleItemIndex > tabsIndex) listState.scrollToItem(tabsIndex)
+    }
+}
+
+/**
+ * История не пришла, и заглушка над вкладками пропадает: строки, до которых уже прокрутили, остаются на месте, а сверху
+ * выезжает шапка. Если вкладок за заглушкой не было видно, список встаёт на них. Наверху экрана сдвигать нечего, там
+ * список просто поднимается. То же происходит при возврате, если история оказалась пустой, пока экран был закрыт.
+ */
+@Composable
+private fun KeepRowsWithoutHistory(listState: LazyListState, showsHistory: Boolean) {
+    var showedHistory by rememberSaveable { mutableStateOf(showsHistory) }
+    // Эффект срабатывает до измерения списка, поэтому кадра со сдвигом нет, а `layoutInfo` ещё прежний.
+    SideEffect {
+        if (showedHistory && !showsHistory) listState.moveUpWithoutHistory()
+        showedHistory = showsHistory
+    }
+}
+
+/** Вкладки встают на место истории, под номер [HistoryIndex]. */
+private fun LazyListState.moveUpWithoutHistory() {
+    val visibleItems = layoutInfo.visibleItemsInfo
+    val tabs = visibleItems.firstOrNull { it.key == TabsKey }
+    val firstIndex = firstVisibleItemIndex
+    when {
+        tabs != null -> requestScrollToItem(index = HistoryIndex, scrollOffset = -tabs.offset)
+        firstIndex == HistoryIndex -> requestScrollToItem(index = HistoryIndex)
+        // После возврата список ещё не измерен и ключей строк не знает, только номер: он стал на один меньше.
+        visibleItems.isEmpty() && firstIndex > HistoryIndex ->
+            requestScrollToItem(index = firstIndex - 1, scrollOffset = firstVisibleItemScrollOffset)
     }
 }
 
@@ -147,12 +185,24 @@ private fun ClanScreenPreview() {
     BlStatsTheme {
         Surface {
             ClanScreen(
-                state = ClanUiState(tag = "UKR", header = ClanHeader.Loaded(SampleClansPreview.details)),
+                state = ClanUiState(
+                    tag = "UKR",
+                    header = ClanHeader.Loaded(SampleClansPreview.details),
+                    history = SampleClansPreview.history,
+                ),
                 members = flowOf(PagingData.from(SampleClansPreview.members)).collectAsLazyPagingItems(),
                 maps = null,
                 onEvent = {},
             )
         }
+    }
+}
+
+@Preview(widthDp = 360, heightDp = 780)
+@Composable
+private fun ClanScreenLoadingPreview() {
+    BlStatsTheme {
+        Surface { ClanScreen(state = ClanUiState(tag = "UKR"), members = null, maps = null, onEvent = {}) }
     }
 }
 
@@ -166,6 +216,7 @@ private fun ClanScreenMapsPreview() {
                     tag = "UKR",
                     header = ClanHeader.Loaded(SampleClansPreview.details),
                     tab = ClanTab.Maps,
+                    history = emptyList(),
                 ),
                 members = null,
                 maps = flowOf(PagingData.from(SampleClansPreview.maps)).collectAsLazyPagingItems(),

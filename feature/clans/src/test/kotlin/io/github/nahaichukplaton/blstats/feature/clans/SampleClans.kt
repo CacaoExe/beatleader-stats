@@ -1,12 +1,14 @@
 package io.github.nahaichukplaton.blstats.feature.clans
 
 import io.github.nahaichukplaton.blstats.core.model.ClanDetails
+import io.github.nahaichukplaton.blstats.core.model.ClanHistoryPoint
 import io.github.nahaichukplaton.blstats.core.model.ClanMap
 import io.github.nahaichukplaton.blstats.core.model.ClanMapPp
 import io.github.nahaichukplaton.blstats.core.model.ClanSummary
 import io.github.nahaichukplaton.blstats.core.model.Difficulty
 import io.github.nahaichukplaton.blstats.core.model.MapDifficulty
 import io.github.nahaichukplaton.blstats.core.testing.data.SampleData
+import java.time.Instant
 
 /** Кланы для тестов экранов и ViewModel. */
 object SampleClans {
@@ -41,7 +43,18 @@ object SampleClans {
 
     val members = listOf(SampleData.alice, SampleData.bob)
 
-    val capturedMaps = listOf(
+    /** Точки истории от старых к новым, по одной в сутки. */
+    val history = listOf(319, 320, 321).mapIndexed { day, captured ->
+        ClanHistoryPoint(
+            timestamp = Instant.ofEpochSecond(1_797_811_385L + day * 86_400L),
+            pp = 120_000.0 + day * 1_500.0,
+            capturedMapsCount = captured,
+            rankedPoolPercentCaptured = 0.12,
+        )
+    }
+
+    /** Захваченная карта и карта, где клан второй. */
+    val maps = listOf(
         ClanMap(
             leaderboardId = "b72491",
             map = SampleData.maps[0],
