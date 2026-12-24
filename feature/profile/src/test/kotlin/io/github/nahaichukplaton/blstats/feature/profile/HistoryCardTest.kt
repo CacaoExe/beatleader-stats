@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -69,6 +71,7 @@ class HistoryCardTest {
                 BlStatsTheme(shapes = shapes) {
                     Box(Modifier.width(widthDp.dp)) {
                         HistoryCard(
+                            modifier = Modifier.testTag("card"),
                             history = history,
                             mode = ChartMode.Rank,
                             expanded = this@HistoryCardTest.expanded,
@@ -129,10 +132,73 @@ class HistoryCardTest {
         assertEquals(listOf<ProfileEvent>(ProfileEvent.HistoryExpandedChanged(false)), events)
     }
 
+    /** Карточка профиля на экране 393 dp. Высота — как у карточки, которая ещё не сворачивалась. */
+    private fun assertOneRow(shapes: BlStatsShapes) {
+        show(expanded = false, widthDp = 361, shapes = shapes)
+        val collapsed = boundsOf("History")
+        title().performClick()
+
+        val (text, rank, pp) = listOf("History", "Rank", "PP").map(::boundsOf)
+        val row = title().fetchSemanticsNode().boundsInRoot
+        assertEquals("the switch must be in the middle of the row", row.center.y, rank.center.y, 1f)
+        assertEquals("the title must be in the middle of the row", row.center.y, text.center.y, 1f)
+        assertTrue("$text, $rank, $pp must not overlap", text.right < rank.left && rank.right < pp.left)
+        val arrowLeft = row.right - shapes.cardContentInset.value - 12 - 24
+        assertTrue("$pp must be left of the arrow at $arrowLeft", pp.right < arrowLeft)
+        assertEquals(304f, composeRule.onNodeWithTag("card").fetchSemanticsNode().size.height.toFloat(), 2f)
+        assertEquals("the title moves only to the middle of the switch", 12f, text.top - collapsed.top, 1f)
+        assertEquals(collapsed.left, text.left, 0f)
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp")
+    fun `title, switch and arrow share one row and the card is not higher than before`() = assertOneRow(SkewedShapes)
+
+    @Test
+    @Config(qualifiers = "w393dp")
+    fun `title, switch and arrow share one row in a pill card`() = assertOneRow(PillShapes)
+
+    @Test
+    @Config(qualifiers = "w393dp")
+    fun `the row around the switch collapses the card`() {
+        show(expanded = true, widthDp = 361)
+        val text = boundsOf("History")
+        val rank = boundsOf("Rank")
+        val row = title().fetchSemanticsNode().boundsInRoot
+        val places = mapOf(
+            "title" to text.center,
+            "gap" to Offset(text.right + 6f, row.center.y),
+            "above the switch" to Offset(rank.center.x, row.top + 3f),
+            "arrow" to Offset(row.right - 24f, row.center.y),
+        )
+
+        places.forEach { (name, place) ->
+            events.clear()
+            composeRule.runOnIdle { expanded = true }
+            title().performTouchInput { click(place - row.topLeft) }
+            composeRule.waitForIdle()
+            assertEquals(name, listOf<ProfileEvent>(ProfileEvent.HistoryExpandedChanged(false)), events)
+        }
+    }
+
+    @Test
+    fun `the switch is not a part of the title button`() {
+        show(expanded = true)
+
+        val row = title().fetchSemanticsNode()
+        assertEquals(listOf("History"), row.config[SemanticsProperties.Text].map { it.text })
+        assertFalse("the title is not a group", row.config.contains(SemanticsProperties.SelectableGroup))
+        assertTrue("the title must not contain other nodes", row.children.isEmpty())
+        val rank = composeRule.onNode(isSelected()).fetchSemanticsNode().config
+        assertEquals(listOf("Rank"), rank[SemanticsProperties.Text].map { it.text })
+        assertFalse("the segment has no state of the card", rank.contains(SemanticsProperties.StateDescription))
+    }
+
     @Test
     fun `switch and chart do not collapse the card`() {
         show(expanded = true)
 
+        composeRule.onNodeWithText("Rank").performClick()
         composeRule.onNodeWithText("PP").performClick()
         composeRule.onNodeWithTag(HISTORY_CHART_TAG).performTouchInput { click(center) }
 

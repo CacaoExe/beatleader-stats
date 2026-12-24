@@ -6,14 +6,16 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -21,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
@@ -268,18 +271,19 @@ class ProfileScreenTest {
             }
         }
         composeRule.onNodeWithTag(HISTORY_CHART_TAG).assertDoesNotExist()
-        val titleTop = boundsOf("History").top
+        fun cardTop() = composeRule.onNodeWithText("History").fetchSemanticsNode().boundsInRoot.top
+        val top = cardTop()
         val collapsed = boundsOf("scores-probe").top
 
         composeRule.onNodeWithText("History").performClick()
         composeRule.onNodeWithTag(HISTORY_CHART_TAG).assertIsDisplayed()
         val shift = (boundsOf("scores-probe").top - collapsed) / composeRule.density.density
         assertTrue("the chart must push the scores down, was ${shift}dp", shift > 220f)
-        assertEquals(titleTop, boundsOf("History").top, 0f)
+        assertEquals(top, cardTop(), 0f)
 
-        composeRule.onNodeWithText("History").performClick()
+        composeRule.onNodeWithText("History").performTouchInput { click(centerLeft + Offset(20f, 0f)) }
         assertEquals(collapsed, boundsOf("scores-probe").top, 0f)
-        assertEquals(titleTop, boundsOf("History").top, 0f)
+        assertEquals(top, cardTop(), 0f)
     }
 
     @Test
