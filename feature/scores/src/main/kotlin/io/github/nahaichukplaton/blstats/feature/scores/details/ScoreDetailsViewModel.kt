@@ -13,16 +13,19 @@ import io.github.nahaichukplaton.blstats.core.model.Score
 import io.github.nahaichukplaton.blstats.core.model.ScoreStats
 import io.github.nahaichukplaton.blstats.feature.scores.navigation.ScoreDetailsDestination
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Скор, его подробная статистика и игрок грузятся независимо: без статистики и без игрока скор всё равно показывается.
+ * Скор и его подробная статистика грузятся независимо, игрок — после скора: его ID известен только оттуда. Без
+ * статистики и без игрока скор всё равно показывается.
  *
  * @property player чей это скор: строка под шапкой карты и ник в тексте «Поделиться» (не загружен — текст без ника).
  */
@@ -114,7 +117,7 @@ class ScoreDetailsViewModel @Inject constructor(
                     is DataResult.Failure -> ScoreState.Failed(result.error)
                 }
                 _uiState.update { it.copy(score = score) }
-                if (score is ScoreState.Loaded) loadPlayer(score.score.playerId)
+                if (score is ScoreState.Loaded) followPlayer(score.score.playerId)
             }
             launch {
                 val stats = when (val result = scoreRepository.getScoreStats(scoreId)) {
@@ -126,17 +129,21 @@ class ScoreDetailsViewModel @Inject constructor(
         }
     }
 
-    /** Не загрузился — не страшно: скор показывается и без игрока. */
-    private suspend fun loadPlayer(playerId: String) {
-        // Кэш отвечает сразу, поэтому игрок на экране ещё до ответа сети.
-        cachedPlayer(playerId)?.let { cached -> _uiState.update { it.copy(player = cached) } }
+    /**
+     * Следит за игроком в базе, пока жив экран: сначала приходит кэш, потом ответ сети, а после ошибки — и профиль,
+     * загруженный другим экраном. Уже показанный игрок не пропадает. Не загрузился — не страшно: скор виден и без него.
+     */
+    private suspend fun followPlayer(playerId: String) = coroutineScope {
+        launch {
+            playerRepository.observePlayer(playerId).filterNotNull().collect { player ->
+                _uiState.update { it.copy(player = PlayerState.Loaded(player)) }
+            }
+        }
         playerRepository.refreshPlayer(playerId, force = false)
-        val fresh = cachedPlayer(playerId)
+        // Спрашиваем базу, а не состояние: ошибка сети может прийти раньше кэша, и строка мигнула бы без ника.
+        val isMissing = playerRepository.observePlayer(playerId).firstOrNull() == null
         _uiState.update {
-            it.copy(player = fresh ?: it.player as? PlayerState.Loaded ?: PlayerState.Unavailable)
+            if (isMissing && it.player is PlayerState.Loading) it.copy(player = PlayerState.Unavailable) else it
         }
     }
-
-    private suspend fun cachedPlayer(playerId: String): PlayerState.Loaded? =
-        playerRepository.observePlayer(playerId).firstOrNull()?.let(PlayerState::Loaded)
 }

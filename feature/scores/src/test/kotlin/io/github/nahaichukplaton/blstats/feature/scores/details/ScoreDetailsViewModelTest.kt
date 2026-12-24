@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import io.github.nahaichukplaton.blstats.core.data.repository.PlayerRepository
 import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.core.model.DataResult
+import io.github.nahaichukplaton.blstats.core.model.Player
 import io.github.nahaichukplaton.blstats.core.testing.data.SampleData
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakePlayerRepository
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakeScoreRepository
@@ -11,6 +12,8 @@ import io.github.nahaichukplaton.blstats.feature.scores.navigation.ScoreDetailsD
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -178,6 +181,38 @@ class ScoreDetailsViewModelTest {
 
         assertEquals(ScoreState.Loaded(score), viewModel.uiState.value.score)
         assertEquals(PlayerState.Loading, viewModel.uiState.value.player)
+    }
+
+    @Test
+    fun `player that appears in the database after an error is shown`() = runTest {
+        val players = FakePlayerRepository().apply { error = DataError.Network }
+        val viewModel = viewModel(players = players)
+        advanceUntilIdle()
+        assertEquals(PlayerState.Unavailable, viewModel.uiState.value.player)
+
+        // Как если бы пользователь открыл профиль, тот загрузился, и он вернулся на скор.
+        players.error = null
+        players.refreshPlayer(score.playerId)
+        advanceUntilIdle()
+
+        assertEquals(PlayerState.Loaded(player), viewModel.uiState.value.player)
+    }
+
+    @Test
+    fun `retry replaces the observation of the player`() = runTest {
+        val cache = MutableStateFlow<Player?>(player)
+        val players = object : PlayerRepository by FakePlayerRepository() {
+            override fun observePlayer(id: String): Flow<Player?> = cache
+        }
+        val viewModel = viewModel(players = players)
+        advanceUntilIdle()
+        assertEquals(1, cache.subscriptionCount.value)
+
+        viewModel.onEvent(ScoreDetailsEvent.Retry)
+        advanceUntilIdle()
+
+        assertEquals(1, cache.subscriptionCount.value)
+        assertEquals(PlayerState.Loaded(player), viewModel.uiState.value.player)
     }
 
     @Test
