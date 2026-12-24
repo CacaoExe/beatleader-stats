@@ -66,7 +66,8 @@ internal fun plainDescription(raw: String): String {
 
 /**
  * Заменяет `<a href="адрес">подпись</a>` на адрес. Если адрес нельзя сделать ссылкой ([webAddressOrNull]), остаётся
- * подпись. У незакрытого тега подпись не отличить от остального текста, поэтому она тоже остаётся.
+ * подпись. У незакрытого тега подпись не отличить от остального текста, поэтому она тоже остаётся: подпись — это текст
+ * только между открывающим и закрывающим тегом.
  */
 private fun showAddresses(text: String): String {
     val tags = AnchorTag.findAll(text).toList()
@@ -83,7 +84,7 @@ private fun showAddresses(text: String): String {
             afterAddress = true
         }
         val next = tags.getOrNull(index + 1)
-        if (address == null || next == null) {
+        if (address == null || next == null || !next.isClosingTag()) {
             val following = text.substring(tag.range.last + 1, next?.range?.first ?: text.length)
             if (afterAddress && following.sticksToAddress()) result.append(' ')
             result.append(following)
@@ -105,9 +106,10 @@ private fun addressOf(tag: MatchResult): String? {
         .firstOrNull { it.groupValues[1].equals("href", ignoreCase = true) }
     // Значение лежит в одной из трёх групп: в двойных кавычках, в одинарных или без них.
     val address = href?.groupValues?.drop(2)?.firstOrNull { it.isNotEmpty() }?.trim()
-    val isOpening = tag.groupValues[1].isEmpty()
-    return address?.takeIf { isOpening && webAddressOrNull(decodeEntities(it)) != null }
+    return address?.takeIf { !tag.isClosingTag() && webAddressOrNull(decodeEntities(it)) != null }
 }
+
+private fun MatchResult.isClosingTag(): Boolean = groupValues[1].isNotEmpty()
 
 private fun decodeEntities(text: String): String = Entity.replace(text) { match -> decodeEntity(match) }
 

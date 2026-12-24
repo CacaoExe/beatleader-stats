@@ -159,6 +159,10 @@ class ClanDescriptionTest {
     @Test
     fun `an unclosed anchor does not swallow the rest`() {
         assertEquals("https://x.y the rest", plainDescription("<a href=\"https://x.y\">the rest"))
+        assertEquals(
+            "https://x.y the rest https://a.b end",
+            plainDescription("<a href=\"https://x.y\">the rest <a href=\"https://a.b\">label</a> end"),
+        )
     }
 
     @Test
