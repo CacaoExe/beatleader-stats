@@ -41,7 +41,7 @@ class CaptureMapRenderTest {
         composeRule.setContent {
             BlStatsTheme {
                 Box(Modifier.background(Color.Black)) {
-                    CaptureMap(layout, onOpenMap = {}, modifier = Modifier.size(300.dp).testTag(Tag))
+                    CaptureMap(layout, rememberMapCamera(), {}, Modifier.size(300.dp).testTag(Tag))
                 }
             }
         }

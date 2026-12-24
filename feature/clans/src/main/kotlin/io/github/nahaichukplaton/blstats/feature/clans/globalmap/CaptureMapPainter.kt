@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
@@ -26,6 +27,12 @@ private const val LightenStep = 0.05f
 /** Кегль тега: у самого маленького клана [MinTagSize], дальше растёт вместе с радиусом участка. */
 private const val MinTagSize = 10f
 private const val TagSizePerRadius = 0.5f
+
+/**
+ * Предел увеличения тегов вслед за системным шрифтом: участки от шрифта не растут, и двойной тег закрыл бы соседей.
+ * Полным размером теги написаны в списке кланов.
+ */
+private const val MaxTagFontScale = 1.3f
 private const val TagAlpha = 0.9f
 private const val TagShadowBlur = 8f
 
@@ -63,11 +70,13 @@ internal fun rememberCaptureMapPainter(layout: GlobalMapLayout): CaptureMapPaint
     val tagColor = MaterialTheme.colorScheme.onSurface.copy(alpha = TagAlpha)
     val noColor = MaterialTheme.colorScheme.primary
     val noOwner = MaterialTheme.colorScheme.onSurfaceVariant
-    return remember(layout, measurer, base, tagColor, noColor, noOwner) {
+    val fontScale = LocalDensity.current.fontScale
+    val shrink = fontScale.coerceAtMost(MaxTagFontScale) / fontScale
+    return remember(layout, measurer, base, tagColor, noColor, noOwner, shrink) {
         val looks = layout.territories.map { territory ->
             val clan = territory.clan
             val color = if (clan == null) noOwner else parseHexColor(clan.color) ?: noColor
-            val size = (MinTagSize + territory.radius * TagSizePerRadius).sp
+            val size = ((MinTagSize + territory.radius * TagSizePerRadius) * shrink).sp
             TerritoryLook(
                 territory = territory,
                 color = visibleOnDark(color).toArgb(),

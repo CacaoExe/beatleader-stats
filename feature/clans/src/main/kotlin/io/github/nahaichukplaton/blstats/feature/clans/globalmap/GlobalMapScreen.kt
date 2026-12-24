@@ -1,10 +1,14 @@
 package io.github.nahaichukplaton.blstats.feature.clans.globalmap
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -105,44 +109,69 @@ fun GlobalMapScreen(state: GlobalMapUiState, onEvent: (GlobalMapEvent) -> Unit, 
 }
 
 /**
- * Карта и под ней кнопка списка кланов. Список открывается под картой, а не поверх: по точкам TalkBack не ходит, и
- * список — единственный путь к кланам без прицеливания.
+ * Карта, а под ней (в альбомной ориентации сбоку, иначе обоим не хватит высоты) кнопка списка кланов. Список
+ * открывается рядом с картой, а не поверх: по точкам TalkBack не ходит, и список — единственный путь к кланам без
+ * прицеливания.
  */
 @Composable
 private fun LoadedMap(layout: GlobalMapLayout, onEvent: (GlobalMapEvent) -> Unit, modifier: Modifier = Modifier) {
+    // Оба состояния живут выше развилки: при смене ориентации ни вид карты, ни открытый список не теряются.
+    val camera = rememberMapCamera()
     var showClans by rememberSaveable { mutableStateOf(false) }
     val description = mapDescription(layout)
-    Column(modifier = modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+    val map = @Composable { mapModifier: Modifier ->
         CaptureMap(
             layout = layout,
+            cameraState = camera,
             onOpenMap = { onEvent(GlobalMapEvent.OpenMap(it)) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
+            modifier = mapModifier
                 .testTag(CaptureMapTag)
                 .semantics { contentDescription = description },
         )
-        Hint(text = stringResource(R.string.global_map_hint))
-        if (layout.hasTies) Hint(text = stringResource(R.string.global_map_ties))
-        if (layout.clans.isNotEmpty()) {
-            BlStatsButton(
-                text = stringResource(
-                    if (showClans) R.string.global_map_hide_clans else R.string.global_map_show_clans,
-                ),
-                onClick = { showClans = !showClans },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                style = BlStatsButtonStyle.Secondary,
-            )
-        }
-        if (showClans) {
-            LazyColumn(
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(items = layout.clans, key = { it.clan.id }) { captures ->
-                    ClanRow(captures, onClick = { onEvent(GlobalMapEvent.OpenClan(captures.clan.tag)) })
+    }
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        if (maxWidth > maxHeight) {
+            Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                map(Modifier.fillMaxHeight().weight(1f))
+                Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    MapControls(layout, showClans, onToggleClans = { showClans = !showClans }, onEvent = onEvent)
                 }
+            }
+        } else {
+            Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                map(Modifier.fillMaxWidth().weight(1f))
+                MapControls(layout, showClans, onToggleClans = { showClans = !showClans }, onEvent = onEvent)
+            }
+        }
+    }
+}
+
+/** Подсказки, кнопка списка и сам список, если он открыт. */
+@Composable
+private fun ColumnScope.MapControls(
+    layout: GlobalMapLayout,
+    showClans: Boolean,
+    onToggleClans: () -> Unit,
+    onEvent: (GlobalMapEvent) -> Unit,
+) {
+    Hint(text = stringResource(R.string.global_map_hint))
+    if (layout.hasTies) Hint(text = stringResource(R.string.global_map_ties))
+    if (layout.clans.isNotEmpty()) {
+        BlStatsButton(
+            text = stringResource(if (showClans) R.string.global_map_hide_clans else R.string.global_map_show_clans),
+            onClick = onToggleClans,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            style = BlStatsButtonStyle.Secondary,
+        )
+    }
+    if (showClans) {
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(items = layout.clans, key = { it.clan.id }) { captures ->
+                ClanRow(captures, onClick = { onEvent(GlobalMapEvent.OpenClan(captures.clan.tag)) })
             }
         }
     }

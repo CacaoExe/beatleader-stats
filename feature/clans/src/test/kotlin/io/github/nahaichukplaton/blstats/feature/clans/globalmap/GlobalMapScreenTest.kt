@@ -1,12 +1,18 @@
 package io.github.nahaichukplaton.blstats.feature.clans.globalmap
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -17,12 +23,16 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.pinch
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.core.model.GlobalMap
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -34,12 +44,18 @@ import org.robolectric.annotation.Config
 private const val AfterDoubleTapTimeout = 1_000L
 private const val LargeFont = 2f
 
+/** Место под картой между панелями приложения: в альбомной ориентации по высоте остаётся совсем немного. */
+private val Portrait = DpSize(360.dp, 640.dp)
+private val Landscape = DpSize(800.dp, 210.dp)
+
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w360dp-h800dp")
+@Config(qualifiers = "w800dp-h800dp")
 class GlobalMapScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
 
+    /** Размер экрана; тест меняет его, чтобы повернуть экран. */
+    private var screen by mutableStateOf(Portrait)
     private val events = mutableListOf<GlobalMapEvent>()
     private val restoration = StateRestorationTester(composeRule)
 
@@ -47,7 +63,9 @@ class GlobalMapScreenTest {
         restoration.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                BlStatsTheme { GlobalMapScreen(state = state, onEvent = events::add) }
+                BlStatsTheme {
+                    GlobalMapScreen(state = state, onEvent = events::add, modifier = Modifier.size(screen))
+                }
             }
         }
     }
@@ -122,13 +140,74 @@ class GlobalMapScreenTest {
     }
 
     @Test
-    fun `moving the map does not open anything`() {
-        show(SampleGlobalMap.full)
+    fun `finger moves the zoomed map and opens nothing on the way`() {
+        val layout = show(SampleGlobalMap.full)
+        val focus = viewport(layout).let { it.dot(layout, it.clamp(MapCamera()), "LUCK-1000") }
+        map.performTouchInput { doubleClick(focus) }
+        composeRule.waitForIdle()
+        tap(focus)
 
-        map.performTouchInput { swipeLeft() }
+        map.performTouchInput { swipe(start = center, end = center + Offset(-90f, -60f)) }
         composeRule.mainClock.advanceTimeBy(AfterDoubleTapTimeout)
+        assertEquals(1, events.size)
 
-        assertTrue(events.isEmpty())
+        tap(focus)
+        assertEquals(2, events.size)
+        assertNotEquals(events.first(), events.last())
+    }
+
+    @Test
+    fun `two fingers zoom the map in`() {
+        val layout = show(SampleGlobalMap.full)
+        val side = viewport(layout).let { it.dot(layout, it.clamp(MapCamera()), "GENX-1000") }
+        tap(side)
+        assertEquals(listOf(GlobalMapEvent.OpenMap("GENX-1000")), events)
+
+        map.performTouchInput {
+            pinch(
+                start0 = center + Offset(-20f, 0f),
+                end0 = center + Offset(-120f, 0f),
+                start1 = center + Offset(20f, 0f),
+                end1 = center + Offset(120f, 0f),
+            )
+        }
+        tap(side)
+
+        // Там, где был GENX, после приближения к середине оказалось другое место карты.
+        assertTrue("$events", events.size == 1 || events.last() != events.first())
+    }
+
+    @Test
+    fun `rotation keeps the zoomed place and the open list`() {
+        val layout = show(SampleGlobalMap.full)
+        composeRule.onNodeWithText("Show clans").performClick()
+        val portrait = viewport(layout)
+        val whole = portrait.clamp(MapCamera())
+        val focus = portrait.dot(layout, whole, "LUCK-2299")
+        map.performTouchInput { doubleClick(focus) }
+        composeRule.waitForIdle()
+        val zoomed = portrait.zoomTo(whole, zoom = 3f, focusX = focus.x, focusY = focus.y)
+
+        screen = Landscape
+        composeRule.waitForIdle()
+
+        val landscape = viewport(layout)
+        assertTrue(landscape.width > landscape.height)
+        tap(landscape.dot(layout, landscape.clamp(zoomed), "LUCK-2299"))
+        assertEquals(listOf(GlobalMapEvent.OpenMap("LUCK-2299")), events)
+        composeRule.onNodeWithText("Hide clans").assertIsDisplayed()
+    }
+
+    @Test
+    fun `landscape has room for both the map and the list`() {
+        screen = Landscape
+        show(SampleGlobalMap.full)
+        composeRule.onNodeWithText("Show clans").performClick()
+
+        val bounds = map.assertIsDisplayed().getBoundsInRoot()
+        assertEquals(Landscape.height, bounds.bottom - bounds.top)
+        composeRule.onNodeWithText("LUCK").assertIsDisplayed().performClick()
+        assertEquals(listOf(GlobalMapEvent.OpenClan("LUCK")), events)
     }
 
     @Test

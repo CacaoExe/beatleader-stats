@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +46,11 @@ internal fun Density.mapViewport(width: Float, height: Float, layout: GlobalMapL
     maxScale = MaxUnitSize.toPx(),
 )
 
+/** Положение карты; переживает поворот экрана. */
+@Composable
+internal fun rememberMapCamera(): MutableState<MapCamera> =
+    rememberSaveable(stateSaver = CameraSaver) { mutableStateOf(MapCamera()) }
+
 /**
  * Холст карты захватов: двумя пальцами — масштаб, одним — сдвиг, двойное нажатие приближает (а с самого крупного
  * вида возвращает ко всей карте), одиночное открывает ближайшую к пальцу карту.
@@ -52,8 +58,13 @@ internal fun Density.mapViewport(width: Float, height: Float, layout: GlobalMapL
  * Положение карты читается только при отрисовке и в обработчиках жестов: экран при движении не перекомпоновывается.
  */
 @Composable
-internal fun CaptureMap(layout: GlobalMapLayout, onOpenMap: (leaderboardId: String) -> Unit, modifier: Modifier) {
-    var camera by rememberSaveable(stateSaver = CameraSaver) { mutableStateOf(MapCamera()) }
+internal fun CaptureMap(
+    layout: GlobalMapLayout,
+    cameraState: MutableState<MapCamera>,
+    onOpenMap: (leaderboardId: String) -> Unit,
+    modifier: Modifier,
+) {
+    var camera by cameraState
     var zooming by remember { mutableStateOf<Job?>(null) }
     val scope = rememberCoroutineScope()
     val currentOnOpenMap by rememberUpdatedState(onOpenMap)
