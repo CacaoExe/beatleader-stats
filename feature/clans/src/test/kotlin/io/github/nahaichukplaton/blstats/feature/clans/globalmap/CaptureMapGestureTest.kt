@@ -18,6 +18,7 @@ import androidx.compose.ui.test.pinch
 import androidx.compose.ui.unit.dp
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import io.github.nahaichukplaton.blstats.core.model.GlobalMap
+import io.github.nahaichukplaton.blstats.feature.clans.DrainMainLooper
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -85,7 +86,10 @@ private class MapUnderTest(private val rule: ComposeContentTestRule, map: Global
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w360dp-h640dp-xhdpi")
 class CaptureMapGestureTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val drainMainLooper = DrainMainLooper()
+
+    @get:Rule(order = 1)
     val composeRule = createComposeRule()
 
     @Test
@@ -213,7 +217,10 @@ private object NoMotion : MotionDurationScale {
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w360dp-h640dp-xhdpi")
 class CaptureMapWithoutMotionTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val drainMainLooper = DrainMainLooper()
+
+    @get:Rule(order = 1)
     val composeRule = createComposeRule(effectContext = NoMotion)
 
     @Test

@@ -11,6 +11,7 @@ import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import io.github.nahaichukplaton.blstats.core.model.GlobalMap
+import io.github.nahaichukplaton.blstats.feature.clans.DrainMainLooper
 import io.github.nahaichukplaton.blstats.feature.clans.FakeClanRepository
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -25,7 +26,10 @@ private const val AfterDoubleTapTimeout = 1_000L
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w360dp-h800dp")
 class GlobalMapRouteTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val drainMainLooper = DrainMainLooper()
+
+    @get:Rule(order = 1)
     val composeRule = createComposeRule()
 
     private val owner = object : LifecycleOwner {
