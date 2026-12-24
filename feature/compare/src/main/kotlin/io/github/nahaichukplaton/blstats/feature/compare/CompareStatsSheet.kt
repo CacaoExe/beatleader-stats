@@ -277,8 +277,8 @@ private fun MapStatRow.labelRes(): Int = when (this) {
 }
 
 /**
- * Значение строки для игрока. Прочерк — если игрок карту не играл, если PP нет (нерейтинговый скор) или если
- * нет модификаторов.
+ * Значение строки для игрока. Прочерк — если игрок карту не играл, если PP нет (нерейтинговый скор), если место
+ * неизвестно или если нет модификаторов.
  */
 @Composable
 private fun MapStatRow.value(score: Score?): String {
@@ -297,7 +297,11 @@ private fun MapStatRow.value(score: Score, none: String): String {
         } else {
             none
         }
-        MapStatRow.Rank -> stringResource(R.string.compare_rank_value, formatCount(score.rank, locale))
+        MapStatRow.Rank -> if (score.rank > 0) {
+            stringResource(R.string.compare_rank_value, formatCount(score.rank, locale))
+        } else {
+            none
+        }
         MapStatRow.FullCombo -> stringResource(if (score.fullCombo) R.string.compare_yes else R.string.compare_no)
         MapStatRow.Modifiers -> score.modifiers.joinToString(", ").ifEmpty { none }
         MapStatRow.Date -> formatStatDate(score.postedAt, locale, ZoneId.systemDefault())
