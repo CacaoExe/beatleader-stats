@@ -30,10 +30,15 @@ class ClanRankingScreenTest {
     private fun show(
         data: PagingData<ClanSummary> = PagingData.from(SampleClans.summaries),
         onEvent: (ClanRankingEvent) -> Unit = {},
+        onOpenGlobalMap: () -> Unit = {},
     ) {
         composeRule.setContent {
             BlStatsTheme {
-                ClanRankingScreen(clans = flowOf(data).collectAsLazyPagingItems(), onEvent = onEvent)
+                ClanRankingScreen(
+                    clans = flowOf(data).collectAsLazyPagingItems(),
+                    onEvent = onEvent,
+                    onOpenGlobalMap = onOpenGlobalMap,
+                )
             }
         }
     }
@@ -57,6 +62,16 @@ class ClanRankingScreenTest {
         composeRule.onNodeWithText("Cats").performClick()
 
         assertEquals(listOf<ClanRankingEvent>(ClanRankingEvent.OpenClan("CATT")), events)
+    }
+
+    @Test
+    fun `global map button is there even when the ranking is empty`() {
+        var opened = 0
+        show(data = PagingData.empty(sourceLoadStates = notLoading()), onOpenGlobalMap = { opened++ })
+
+        composeRule.onNodeWithText("Global map").performClick()
+
+        assertEquals(1, opened)
     }
 
     @Test

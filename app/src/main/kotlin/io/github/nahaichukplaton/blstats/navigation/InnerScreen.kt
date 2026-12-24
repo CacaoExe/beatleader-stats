@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import io.github.nahaichukplaton.blstats.R
 import io.github.nahaichukplaton.blstats.feature.clans.navigation.ClanDestination
 import io.github.nahaichukplaton.blstats.feature.clans.navigation.ClanRankingDestination
+import io.github.nahaichukplaton.blstats.feature.clans.navigation.GlobalMapDestination
 import io.github.nahaichukplaton.blstats.feature.highlights.navigation.HighlightDestination
 import io.github.nahaichukplaton.blstats.feature.notifications.NotificationsDestination
 import io.github.nahaichukplaton.blstats.feature.profile.navigation.ProfileDestination
@@ -28,6 +29,7 @@ enum class InnerScreen(
     ScoreDetails(ScoreDetailsDestination::class, R.string.screen_score_details),
     MapLeaderboard(MapLeaderboardDestination::class, R.string.screen_map_leaderboard),
     Clan(ClanDestination::class, R.string.screen_clan),
+    GlobalMap(GlobalMapDestination::class, R.string.screen_global_map),
     Highlight(HighlightDestination::class, R.string.screen_highlight),
     PickPlayer(ComparePickDestination::class, R.string.screen_pick_player),
     Leaderboard(LeaderboardDestination::class, R.string.screen_leaderboard, hasSettings = true),

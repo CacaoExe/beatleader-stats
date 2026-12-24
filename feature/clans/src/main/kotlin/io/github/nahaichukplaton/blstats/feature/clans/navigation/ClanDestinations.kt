@@ -7,6 +7,7 @@ import androidx.navigation.NavOptions
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import io.github.nahaichukplaton.blstats.feature.clans.clan.ClanRoute
+import io.github.nahaichukplaton.blstats.feature.clans.globalmap.GlobalMapRoute
 import io.github.nahaichukplaton.blstats.feature.clans.ranking.ClanRankingRoute
 import kotlinx.serialization.Serializable
 
@@ -23,10 +24,20 @@ data class ClanDestination(val tag: String) {
     }
 }
 
+/** Карта захватов: все рейтинговые карты и кланы, которые их держат. */
+@Serializable
+data object GlobalMapDestination
+
 /** Повторное нажатие, пока рейтинг уже наверху стека, ничего не открывает. */
 fun NavController.navigateToClanRanking(navOptions: NavOptions? = null) {
     if (currentBackStackEntry?.destination?.hasRoute<ClanRankingDestination>() == true) return
     navigate(ClanRankingDestination, navOptions)
+}
+
+/** Повторное нажатие, пока карта уже наверху стека, ничего не открывает. */
+fun NavController.navigateToGlobalMap(navOptions: NavOptions? = null) {
+    if (currentBackStackEntry?.destination?.hasRoute<GlobalMapDestination>() == true) return
+    navigate(GlobalMapDestination, navOptions)
 }
 
 /** Тот же клан наверху стека не открывается повторно, а уже лежащий глубже — выносится наверх возвратом к нему. */
@@ -44,15 +55,22 @@ fun NavController.navigateToClan(tag: String, navOptions: NavOptions? = null) {
  * Добавляет экраны кланов в граф навигации.
  *
  * @param onOpenClan открыть клан с этим тегом.
+ * @param onOpenGlobalMap открыть карту захватов.
  * @param onOpenPlayer открыть профиль игрока с этим ID.
  * @param onOpenMapLeaderboard открыть лидерборд карты с этим ID.
  */
 fun NavGraphBuilder.clanScreens(
     onOpenClan: (tag: String) -> Unit,
+    onOpenGlobalMap: () -> Unit,
     onOpenPlayer: (playerId: String) -> Unit,
     onOpenMapLeaderboard: (leaderboardId: String) -> Unit,
 ) {
-    composable<ClanRankingDestination> { ClanRankingRoute(onOpenClan = onOpenClan) }
+    composable<ClanRankingDestination> {
+        ClanRankingRoute(onOpenClan = onOpenClan, onOpenGlobalMap = onOpenGlobalMap)
+    }
+    composable<GlobalMapDestination> {
+        GlobalMapRoute(onOpenMapLeaderboard = onOpenMapLeaderboard, onOpenClan = onOpenClan)
+    }
     composable<ClanDestination> {
         ClanRoute(onOpenPlayer = onOpenPlayer, onOpenMapLeaderboard = onOpenMapLeaderboard)
     }

@@ -25,6 +25,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
+import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsButton
+import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsButtonStyle
 import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsCard
 import io.github.nahaichukplaton.blstats.core.designsystem.component.ClanTag
 import io.github.nahaichukplaton.blstats.core.designsystem.component.ScoreCardSkeleton
@@ -46,10 +48,12 @@ import io.github.nahaichukplaton.blstats.core.designsystem.R as DsR
  * Рейтинг кланов.
  *
  * @param onOpenClan открыть экран клана с этим тегом.
+ * @param onOpenGlobalMap открыть карту захватов.
  */
 @Composable
 fun ClanRankingRoute(
     onOpenClan: (tag: String) -> Unit,
+    onOpenGlobalMap: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ClanRankingViewModel = hiltViewModel(),
 ) {
@@ -62,6 +66,7 @@ fun ClanRankingRoute(
             }
         },
         modifier = modifier,
+        onOpenGlobalMap = onOpenGlobalMap,
     )
 }
 
@@ -70,12 +75,21 @@ fun ClanRankingScreen(
     clans: LazyPagingItems<ClanSummary>,
     onEvent: (ClanRankingEvent) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenGlobalMap: () -> Unit = {},
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        item(key = "global-map", contentType = "global-map") {
+            BlStatsButton(
+                text = stringResource(R.string.global_map_open),
+                onClick = onOpenGlobalMap,
+                modifier = Modifier.fillMaxWidth(),
+                style = BlStatsButtonStyle.Secondary,
+            )
+        }
         pagedRows(
             items = clans,
             prefix = "clans",
