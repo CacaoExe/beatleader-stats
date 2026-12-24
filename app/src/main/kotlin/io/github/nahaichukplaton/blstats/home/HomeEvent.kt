@@ -11,4 +11,7 @@ sealed interface HomeEvent {
     data object OpenFollowedActivity : HomeEvent
 
     data object OpenClans : HomeEvent
+
+    /** Кнопка карточки «Find your profile». */
+    data object FindPlayer : HomeEvent
 }

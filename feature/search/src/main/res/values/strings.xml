@@ -23,14 +23,16 @@
 
     <string name="follows_tab_following">Following</string>
     <string name="follows_tab_followers">Followers</string>
-    <string name="follows_no_profile_description">Following and followers are taken from your pinned profile. Open your own profile, for example from the Leaderboard, and tap “Pin as my profile” first.</string>
+    <string name="follows_no_profile_description">Follows are taken from your pinned profile. Open your profile and tap the pin icon.</string>
+    <!-- Кнопка пустого экрана без профиля: подписки и активность -->
+    <string name="follows_find_player">Find a player</string>
     <string name="follows_empty_following">The pinned player does not follow anyone yet</string>
     <string name="follows_empty_followers">The pinned player has no followers yet</string>
 
     <string name="followed_tab_scores">Scores</string>
     <string name="followed_tab_ranking">Ranking</string>
     <string name="followed_loaded_of">Loaded %1$d of %2$d</string>
-    <string name="followed_no_profile_description">Followed activity is taken from your pinned profile. Open your own profile, for example from the Leaderboard, and tap “Pin as my profile” first.</string>
+    <string name="followed_no_profile_description">Activity is taken from your pinned profile. Open your profile and tap the pin icon.</string>
     <string name="followed_no_follows_title">You do not follow anyone yet</string>
     <string name="followed_no_follows_description">Follow players on BeatLeader and their latest scores and ranking will show up here.</string>
     <string name="followed_no_scores_title">No recent scores</string>

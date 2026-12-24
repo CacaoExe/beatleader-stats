@@ -11,7 +11,7 @@ import io.github.nahaichukplaton.blstats.feature.search.PreviewPlayers
 private fun FollowsScreenPreview(state: FollowsUiState) {
     BlStatsTheme {
         Surface {
-            FollowsScreen(state = state, onEvent = {}, onPlayerClick = {})
+            FollowsScreen(state = state, onEvent = {}, onPlayerClick = {}, onFindPlayer = {})
         }
     }
 }

@@ -114,6 +114,8 @@ internal class AppDriver(private val scope: MacrobenchmarkScope) {
      */
     fun compare() {
         click(By.text(string("nav_home")))
+        // Без закреплённого профиля над плитками стоит карточка, и нижняя плитка может уйти за край экрана.
+        bringIntoView(tile("home_compare"))
         click(tile("home_compare"))
         repeat(2) {
             val slot = waitFor(By.text(string("compare_slot_choose")), SHORT_TIMEOUT_MS) ?: return@repeat
