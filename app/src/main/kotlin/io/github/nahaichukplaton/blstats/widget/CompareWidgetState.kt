@@ -171,7 +171,7 @@ private fun comparePlayer(player: Player, locale: Locale) = ComparePlayer(
     id = player.id,
     name = player.name,
     pp = formatDecimal(player.pp, locale),
-    rank = "#" + formatCount(player.rank, locale),
+    rank = rankText(player.rank, locale),
     avatarUrl = player.avatarUrl,
     weeklyPp = player.stats?.let { ppChange(player.pp, it.lastWeekPp, locale) },
 )

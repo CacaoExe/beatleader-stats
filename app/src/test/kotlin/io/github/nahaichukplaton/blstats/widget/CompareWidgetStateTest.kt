@@ -57,6 +57,14 @@ class CompareWidgetStateTest {
     }
 
     @Test
+    fun `a player without a rank gets a dash`() {
+        val ready = state(b = bob.copy(rank = 0)) as CompareWidgetState.Ready
+
+        assertEquals("#8,450", ready.a.rank)
+        assertEquals("#—", ready.b.rank)
+    }
+
+    @Test
     fun `the pp difference is signed relative to me`() {
         val ahead = state() as CompareWidgetState.Ready
         val behind = state(myId = bob.id) as CompareWidgetState.Ready

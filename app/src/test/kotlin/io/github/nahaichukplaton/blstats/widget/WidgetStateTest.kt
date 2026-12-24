@@ -75,6 +75,14 @@ class WidgetStateTest {
     }
 
     @Test
+    fun `an unknown rank is a dash without a change`() {
+        val state = widgetState(alice.id, alice.copy(rank = 0), Locale.US) as WidgetState.Profile
+
+        assertEquals("#—", state.rank)
+        assertNull(state.rankChange)
+    }
+
+    @Test
     fun `the country is the flag and the country rank, or nothing when it is not set`() {
         fun country(player: io.github.nahaichukplaton.blstats.core.model.Player) =
             (widgetState(player.id, player, Locale.US) as WidgetState.Profile).country
