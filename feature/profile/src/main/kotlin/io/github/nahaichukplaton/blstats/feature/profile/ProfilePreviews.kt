@@ -75,6 +75,7 @@ private fun ProfileScreenCachedPreview() {
                 history = previewHistory(),
                 error = DataError.Network,
                 chartMode = ChartMode.Pp,
+                historyExpanded = true,
             ),
             onEvent = {},
         )
@@ -151,7 +152,12 @@ private fun ProfileScreenNoStatsPreview() {
 private fun ProfileScreenLargeFontPreview() {
     MaterialTheme {
         ProfileScreen(
-            state = ProfileUiState(playerId = previewPlayer.id, player = previewPlayer, history = previewHistory()),
+            state = ProfileUiState(
+                playerId = previewPlayer.id,
+                player = previewPlayer,
+                history = previewHistory(),
+                historyExpanded = true,
+            ),
             onEvent = {},
         )
     }

@@ -10,6 +10,7 @@ import io.github.nahaichukplaton.blstats.core.model.ClanMemberSort
 import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakeListPreferencesRepository
 import io.github.nahaichukplaton.blstats.feature.clans.FakeClanRepository
+import io.github.nahaichukplaton.blstats.feature.clans.RetryHoldMillis
 import io.github.nahaichukplaton.blstats.feature.clans.SampleClans
 import io.github.nahaichukplaton.blstats.feature.clans.navigation.ClanDestination
 import kotlinx.coroutines.CompletableDeferred
@@ -24,8 +25,10 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
@@ -101,6 +104,21 @@ class ClanViewModelTest {
         advanceUntilIdle()
 
         assertEquals(ClanHeader.Loaded(SampleClans.ukrDetails), viewModel.uiState.value.header)
+    }
+
+    @Test
+    fun `retry shows the loading long enough to notice`() = runTest {
+        val viewModel = viewModel(tag = "NOPE")
+        // Первая загрузка ничего не ждёт.
+        runCurrent()
+        assertEquals(ClanHeader.Failed(DataError.NotFound), viewModel.uiState.value.header)
+
+        viewModel.onEvent(ClanEvent.Retry)
+        advanceTimeBy(RetryHoldMillis)
+        assertEquals(ClanHeader.Loading, viewModel.uiState.value.header)
+
+        runCurrent()
+        assertEquals(ClanHeader.Failed(DataError.NotFound), viewModel.uiState.value.header)
     }
 
     @Test

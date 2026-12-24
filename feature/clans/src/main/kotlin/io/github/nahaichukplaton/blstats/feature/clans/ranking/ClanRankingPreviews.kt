@@ -16,7 +16,9 @@ import kotlinx.coroutines.flow.flowOf
 @Composable
 private fun PreviewRanking(
     query: ClanRankingQuery,
-    myClans: List<ClanSummary> = listOf(SampleClansPreview.summary),
+    tab: ClanRankingTab = ClanRankingTab.All,
+    myClans: List<ClanSummary>? = listOf(SampleClansPreview.summary),
+    needsProfile: Boolean = false,
     clans: List<ClanSummary> = SampleClansPreview.ranking,
     refresh: LoadState = LoadState.NotLoading(endOfPaginationReached = true),
 ) {
@@ -24,7 +26,13 @@ private fun PreviewRanking(
     BlStatsTheme {
         BlStatsBackground {
             ClanRankingScreen(
-                state = ClanRankingUiState(sort = query.sort, query = query.search, myClans = myClans),
+                state = ClanRankingUiState(
+                    sort = query.sort,
+                    query = query.search,
+                    tab = tab,
+                    myClans = myClans,
+                    needsProfile = needsProfile,
+                ),
                 shown = query,
                 clans = flowOf(PagingData.from(clans, LoadStates(refresh, idle, idle))).collectAsLazyPagingItems(),
                 onEvent = {},
@@ -50,6 +58,25 @@ private fun ClanRankingNoMatchesPreview() =
 @Composable
 private fun ClanRankingLoadingPreview() =
     PreviewRanking(ClanRankingQuery(ClanSort.Captured), clans = emptyList(), refresh = LoadState.Loading)
+
+@Preview(widthDp = 360, heightDp = 640)
+@Composable
+private fun MyClansPreview() = PreviewRanking(ClanRankingQuery(ClanSort.Captured), tab = ClanRankingTab.Mine)
+
+@Preview(widthDp = 360, heightDp = 640)
+@Composable
+private fun MyClansLoadingPreview() =
+    PreviewRanking(ClanRankingQuery(ClanSort.Pp), tab = ClanRankingTab.Mine, myClans = null)
+
+@Preview(widthDp = 360, heightDp = 640)
+@Composable
+private fun MyClansEmptyPreview() =
+    PreviewRanking(ClanRankingQuery(ClanSort.Captured), tab = ClanRankingTab.Mine, myClans = emptyList())
+
+@Preview(widthDp = 360, heightDp = 640)
+@Composable
+private fun MyClansNoProfilePreview() =
+    PreviewRanking(ClanRankingQuery(ClanSort.Captured), tab = ClanRankingTab.Mine, myClans = null, needsProfile = true)
 
 @Preview(widthDp = 360, heightDp = 640, fontScale = 2f)
 @Composable

@@ -13,11 +13,13 @@ class FakeListPreferencesRepository(
     initialOnlyCommon: Boolean? = null,
     initialLeaderboardCountry: Boolean? = null,
     initialClanHistoryExpanded: Boolean? = null,
+    initialProfileHistoryExpanded: Boolean? = null,
 ) : ListPreferencesRepository {
     private val sortNames = MutableStateFlow(initialSortNames)
     private val onlyCommon = MutableStateFlow(initialOnlyCommon)
     private val leaderboardCountryFlow = MutableStateFlow(initialLeaderboardCountry)
     private val clanHistoryExpandedFlow = MutableStateFlow(initialClanHistoryExpanded)
+    private val profileHistoryExpandedFlow = MutableStateFlow(initialProfileHistoryExpanded)
 
     override fun sortName(scope: SortScope): Flow<String?> = sortNames.map { it[scope] }
 
@@ -41,5 +43,11 @@ class FakeListPreferencesRepository(
 
     override suspend fun setClanHistoryExpanded(value: Boolean) {
         clanHistoryExpandedFlow.value = value
+    }
+
+    override val profileHistoryExpanded: Flow<Boolean?> = profileHistoryExpandedFlow
+
+    override suspend fun setProfileHistoryExpanded(value: Boolean) {
+        profileHistoryExpandedFlow.value = value
     }
 }

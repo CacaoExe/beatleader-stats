@@ -115,6 +115,22 @@ class DataStoreListPreferencesRepositoryTest {
     }
 
     @Test
+    fun `profile history survives a restart and is separate from the clan one`() = runTest {
+        assertNull(repository.profileHistoryExpanded.first())
+
+        repository.setProfileHistoryExpanded(true)
+        assertEquals(true, repository.profileHistoryExpanded.first())
+        val restarted = DataStoreListPreferencesRepository(dataStore, RecordingDataLog())
+        assertEquals(true, restarted.profileHistoryExpanded.first())
+        assertNull(repository.clanHistoryExpanded.first())
+
+        repository.setClanHistoryExpanded(true)
+        repository.setProfileHistoryExpanded(false)
+        assertEquals(false, repository.profileHistoryExpanded.first())
+        assertEquals(true, repository.clanHistoryExpanded.first())
+    }
+
+    @Test
     fun `corrupted storage reads as nothing saved`() = runTest {
         val storage = FailingPreferences(CorruptionException("corrupted"))
         val broken = DataStoreListPreferencesRepository(storage, RecordingDataLog())
@@ -123,6 +139,7 @@ class DataStoreListPreferencesRepositoryTest {
         assertNull(broken.compareOnlyCommon.first())
         assertNull(broken.leaderboardCountry.first())
         assertNull(broken.clanHistoryExpanded.first())
+        assertNull(broken.profileHistoryExpanded.first())
     }
 
     @Test
@@ -144,9 +161,10 @@ class DataStoreListPreferencesRepositoryTest {
         failing.setCompareOnlyCommon(true)
         failing.setLeaderboardCountry(true)
         failing.setClanHistoryExpanded(true)
+        failing.setProfileHistoryExpanded(true)
         failing.setClanSort(ClanSort.Pp)
 
-        assertEquals(5, log.warnings.size)
+        assertEquals(6, log.warnings.size)
     }
 }
 

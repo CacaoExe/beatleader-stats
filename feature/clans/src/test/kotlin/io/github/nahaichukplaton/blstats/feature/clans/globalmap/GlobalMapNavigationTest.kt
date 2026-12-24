@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -12,6 +13,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakeListPreferencesRepository
+import io.github.nahaichukplaton.blstats.core.testing.repository.FakeMyProfileRepository
 import io.github.nahaichukplaton.blstats.feature.clans.FakeClanRepository
 import io.github.nahaichukplaton.blstats.feature.clans.SampleClans
 import io.github.nahaichukplaton.blstats.feature.clans.navigation.ClanRankingDestination
@@ -40,7 +42,12 @@ class GlobalMapNavigationTest {
     private lateinit var navController: NavHostController
 
     private fun start() {
-        val ranking = ClanRankingViewModel(repository, FakeListPreferencesRepository())
+        val ranking = ClanRankingViewModel(
+            SavedStateHandle(),
+            repository,
+            FakeMyProfileRepository(),
+            FakeListPreferencesRepository(),
+        )
         val map = GlobalMapViewModel(repository, Dispatchers.Unconfined)
         composeRule.setContent {
             navController = rememberNavController()
@@ -50,6 +57,7 @@ class GlobalMapNavigationTest {
                         ClanRankingRoute(
                             onOpenClan = {},
                             onOpenGlobalMap = { navController.navigateToGlobalMap() },
+                            onFindPlayer = {},
                             viewModel = ranking,
                         )
                     }

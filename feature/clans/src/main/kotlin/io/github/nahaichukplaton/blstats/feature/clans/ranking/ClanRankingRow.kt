@@ -58,7 +58,7 @@ internal fun rememberNumberWidth(): Dp {
  *
  * @param number место в списке; `null` — номера нет.
  * @param numberWidth ширина столбца номера, см. [rememberNumberWidth]; без номера он остаётся пустым, чтобы значки
- * всех строк экрана стояли на одной вертикали. `null` — столбца нет: номеров нет ни у одной строки.
+ * всех строк списка стояли на одной вертикали. `null` — столбца нет: номеров нет ни у одной строки.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -89,7 +89,7 @@ internal fun ClanRankingRow(clan: ClanSummary, sort: ClanSort, number: Int?, num
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                RowValue(text = sortValue(clan, sort), highlighted = sort != ClanSort.Players)
+                sortValue(clan, sort)?.let { RowValue(text = it, highlighted = sort != ClanSort.Players) }
                 RowValue(text = playersText(clan.playersCount), highlighted = sort == ClanSort.Players)
             }
         }
@@ -124,16 +124,25 @@ private fun RowValue(text: String, highlighted: Boolean) {
     )
 }
 
-/** Значение сортировки. Число игроков в строке есть всегда, поэтому при [ClanSort.Players] рядом стоит PP. */
+/** Ноль — среднего ранга у клана нет: места считаются с первого. */
+internal val ClanSummary.hasAverageRank: Boolean get() = averageRank > 0
+
+/**
+ * Значение сортировки; `null`, если его у клана нет. Число игроков в строке есть всегда, поэтому при
+ * [ClanSort.Players] рядом стоит PP.
+ */
 @Composable
-private fun sortValue(clan: ClanSummary, sort: ClanSort): String {
+private fun sortValue(clan: ClanSummary, sort: ClanSort): String? {
     val locale = currentLocale()
     return when (sort) {
         ClanSort.Captured -> mapsText(clan.capturedMapsCount)
         ClanSort.Pp, ClanSort.Players -> stringResource(DsR.string.ds_pp_value, formatDecimal(clan.pp, locale))
         ClanSort.Accuracy -> formatAccuracy(clan.averageAccuracy, locale)
-        ClanSort.AverageRank ->
+        ClanSort.AverageRank -> if (clan.hasAverageRank) {
             stringResource(R.string.clans_average_rank, formatCount(clan.averageRank.roundToInt(), locale))
+        } else {
+            null
+        }
     }
 }
 
@@ -143,9 +152,13 @@ private fun spokenRow(clan: ClanSummary, sort: ClanSort, number: Int?): String {
     val locale = currentLocale()
     val value = when (sort) {
         ClanSort.Captured -> stringResource(R.string.clans_spoken_captured, formatCount(clan.capturedMapsCount, locale))
-        ClanSort.Accuracy -> stringResource(R.string.clans_spoken_accuracy, sortValue(clan, sort))
-        ClanSort.AverageRank ->
+        ClanSort.Accuracy ->
+            stringResource(R.string.clans_spoken_accuracy, formatAccuracy(clan.averageAccuracy, locale))
+        ClanSort.AverageRank -> if (clan.hasAverageRank) {
             stringResource(R.string.clans_spoken_average_rank, formatCount(clan.averageRank.roundToInt(), locale))
+        } else {
+            null
+        }
         ClanSort.Pp, ClanSort.Players -> sortValue(clan, sort)
     }
     return listOfNotNull(

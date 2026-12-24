@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.nahaichukplaton.blstats.core.data.repository.ListPreferencesRepository
 import io.github.nahaichukplaton.blstats.core.data.repository.MyProfileRepository
 import io.github.nahaichukplaton.blstats.core.data.repository.PlayerAwardsRepository
 import io.github.nahaichukplaton.blstats.core.data.repository.PlayerRepository
@@ -11,6 +12,7 @@ import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.core.model.DataResult
 import io.github.nahaichukplaton.blstats.feature.profile.navigation.ProfileDestination
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -20,6 +22,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
@@ -31,6 +34,7 @@ class ProfileViewModel @Inject constructor(
     private val playerRepository: PlayerRepository,
     private val myProfileRepository: MyProfileRepository,
     private val awardsRepository: PlayerAwardsRepository,
+    private val listPreferences: ListPreferencesRepository,
 ) : ViewModel() {
     private val playerId: String = checkNotNull(savedStateHandle[ProfileDestination.ARG_PLAYER_ID]) {
         "ProfileDestination.playerId is missing"
@@ -40,6 +44,12 @@ class ProfileViewModel @Inject constructor(
 
     private val refreshState = MutableStateFlow(RefreshState(isRefreshing = true, error = null))
     private val chartMode = MutableStateFlow(ChartMode.Rank)
+
+    /** Не поток настройки: иначе профиль ждал бы её чтения. Пока она не прочитана, карточка свёрнута. */
+    private val historyExpanded = MutableStateFlow(false)
+
+    /** Карточку истории уже нажимали в этом профиле: сохранённое значение её больше не меняет. */
+    private var isHistoryChosen = false
     private var refreshJob: Job? = null
     private var awardsJob: Job? = null
 
@@ -47,9 +57,9 @@ class ProfileViewModel @Inject constructor(
         playerRepository.observePlayer(playerId),
         playerRepository.observeRankHistory(playerId),
         refreshState,
-        combine(chartMode, awardsRepository.observeAwards(playerId), ::Pair),
+        combine(chartMode, historyExpanded, awardsRepository.observeAwards(playerId), ::Triple),
         myProfileRepository.myPlayerId.map { it == playerId },
-    ) { player, history, refresh, (mode, awards), isMyProfile ->
+    ) { player, history, refresh, (mode, expanded, awards), isMyProfile ->
         ProfileUiState(
             playerId = playerId,
             player = player,
@@ -57,6 +67,7 @@ class ProfileViewModel @Inject constructor(
             isRefreshing = refresh.isRefreshing,
             error = refresh.error,
             chartMode = mode,
+            historyExpanded = expanded,
             isMyProfile = isMyProfile,
             awards = awards,
         )
@@ -68,14 +79,30 @@ class ProfileViewModel @Inject constructor(
 
     init {
         refresh()
+        viewModelScope.launch {
+            // Не только первое значение: профиль под другим профилем подхватывает выбор, сделанный там.
+            listPreferences.profileHistoryExpanded.collect { saved ->
+                if (!isHistoryChosen) historyExpanded.value = saved ?: false
+            }
+        }
     }
 
     fun onEvent(event: ProfileEvent) {
         when (event) {
             ProfileEvent.Refresh -> refresh()
             is ProfileEvent.ChartModeSelected -> chartMode.value = event.mode
+            is ProfileEvent.HistoryExpandedChanged -> changeHistoryExpanded(event.expanded)
             ProfileEvent.ToggleMyProfile -> toggleMyProfile()
             is ProfileEvent.OpenClan -> Unit
+        }
+    }
+
+    private fun changeHistoryExpanded(expanded: Boolean) {
+        isHistoryChosen = true
+        historyExpanded.value = expanded
+        viewModelScope.launch {
+            // Запись доводим до конца, даже если экран закрыли сразу. Сбой записи глотает сам репозиторий.
+            withContext(NonCancellable) { listPreferences.setProfileHistoryExpanded(expanded) }
         }
     }
 

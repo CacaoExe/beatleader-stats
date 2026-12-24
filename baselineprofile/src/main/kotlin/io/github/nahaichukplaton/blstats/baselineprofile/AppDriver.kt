@@ -62,6 +62,13 @@ internal class AppDriver(private val scope: MacrobenchmarkScope) {
         pickPlayer(PLAYER_A)
 
         checkNotNull(waitFor(By.text(string("profile_metric_rank")), NETWORK_TIMEOUT_MS)) { "Profile did not load" }
+        // Без раскрытой истории график не рисуется, и код Vico не попал бы в профиль. Приложение помнит выбор между
+        // прогонами, поэтому нажимаем, только если переключателя Rank/PP нет: иначе карточка свернулась бы.
+        val history = By.text(string("profile_chart_title"))
+        val rankSwitch = By.text(string("profile_chart_rank"))
+        scrollUntil(history)
+        awaitScrollSettled()
+        if (!device.hasObject(rankSwitch)) click(history, expect = rankSwitch)
         scrollUntil(By.text(sortChipText("scores_sort_pp")), NETWORK_TIMEOUT_MS)
         // Чип мог появиться у нижнего края: первая карточка скора ещё вне экрана и не в дереве доступности.
         scrollUntil(By.textEndsWith("pp"), NETWORK_TIMEOUT_MS)

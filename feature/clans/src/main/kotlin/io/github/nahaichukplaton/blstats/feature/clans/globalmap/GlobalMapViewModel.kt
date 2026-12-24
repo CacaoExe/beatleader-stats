@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.nahaichukplaton.blstats.core.data.repository.ClanRepository
 import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.core.model.DataResult
+import io.github.nahaichukplaton.blstats.feature.clans.holdRetry
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,17 +54,17 @@ class GlobalMapViewModel @Inject constructor(
 
     fun onEvent(event: GlobalMapEvent) {
         when (event) {
-            GlobalMapEvent.Retry -> load()
+            GlobalMapEvent.Retry -> load(isRetry = true)
             is GlobalMapEvent.OpenMap -> Unit
             is GlobalMapEvent.OpenClan -> Unit
         }
     }
 
-    private fun load() {
+    private fun load(isRetry: Boolean = false) {
         loading?.cancel()
         _uiState.value = GlobalMapUiState.Loading
         loading = viewModelScope.launch {
-            _uiState.value = when (val result = clans.getGlobalMap()) {
+            _uiState.value = when (val result = holdRetry(isRetry) { clans.getGlobalMap() }) {
                 is DataResult.Success -> {
                     val layout = withContext(layoutDispatcher) { layOutGlobalMap(result.data) }
                     if (layout.territories.isEmpty()) GlobalMapUiState.Empty else GlobalMapUiState.Loaded(layout)

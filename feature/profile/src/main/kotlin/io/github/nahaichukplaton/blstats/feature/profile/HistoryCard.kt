@@ -2,9 +2,6 @@ package io.github.nahaichukplaton.blstats.feature.profile
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -17,15 +14,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
@@ -45,7 +39,6 @@ import com.patrykandpatrick.vico.compose.common.Fill
 import com.patrykandpatrick.vico.compose.common.ProvideVicoTheme
 import com.patrykandpatrick.vico.compose.m3.common.rememberM3VicoTheme
 import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsCard
-import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsSegmentedSwitch
 import io.github.nahaichukplaton.blstats.core.designsystem.format.formatCount
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.tabularNumbers
 import io.github.nahaichukplaton.blstats.core.model.RankHistoryPoint
@@ -62,73 +55,73 @@ import kotlin.math.roundToInt
 /** Минимум точек, с которого график имеет смысл. */
 private const val MIN_CHART_POINTS = 2
 
+/** Отступ внутри карточки истории, он же между заголовком и графиком. */
+internal val HistoryCardPadding = 12.dp
+
 /** Подпись даты на оси X; `DateTimeFormatter` неизменяем и потокобезопасен, один на все графики. */
 private val ChartDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM").withZone(ZoneOffset.UTC)
 
+/**
+ * История ранга и PP. Свёрнутая карточка — одна строка [HistoryHeader], раскрытая — ещё переключатель в этой строке
+ * и под ней график или текст, что точек пока мало.
+ */
 @Composable
 internal fun HistoryCard(
     history: List<RankHistoryPoint>,
     mode: ChartMode,
+    expanded: Boolean,
     locale: Locale,
-    onModeSelected: (ChartMode) -> Unit,
+    onEvent: (ProfileEvent) -> Unit,
     modifier: Modifier = Modifier,
     drawProbe: RevealDrawProbe? = null,
 ) {
-    // Прогресс и признак видимости живут здесь, а не в графике: так сыгранный режим переживает уход графика из
-    // композиции (в режиме слишком мало точек).
-    var chartVisible by remember { mutableStateOf(false) }
-    val reveal = rememberHistoryReveal(mode, chartVisible)
     BlStatsCard(modifier = modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.profile_chart_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.semantics { heading() },
-                )
-                ChartModeSwitch(mode = mode, onModeSelected = onModeSelected)
-            }
-            val points = remember(history, mode) { history.chartPoints(mode) }
-            if (points.size >= MIN_CHART_POINTS) {
-                HistoryChart(
-                    points = points,
-                    mode = mode,
-                    locale = locale,
-                    reveal = reveal,
-                    onVisibleChange = { chartVisible = it },
-                    drawProbe = drawProbe,
-                )
-            } else {
-                Text(
-                    text = stringResource(R.string.profile_chart_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        HistoryHeader(expanded = expanded, mode = mode, onEvent = onEvent)
+        // Без анимации размера, как карточка истории клана.
+        if (expanded) {
+            HistoryDetails(
+                history = history,
+                mode = mode,
+                locale = locale,
+                drawProbe = drawProbe,
+            )
         }
     }
 }
 
 @Composable
-private fun ChartModeSwitch(mode: ChartMode, onModeSelected: (ChartMode) -> Unit, modifier: Modifier = Modifier) {
-    BlStatsSegmentedSwitch(
-        options = ChartMode.entries,
-        selected = mode,
-        label = {
-            stringResource(
-                when (it) {
-                    ChartMode.Rank -> R.string.profile_chart_rank
-                    ChartMode.Pp -> R.string.profile_chart_pp
-                },
-            )
-        },
-        onSelect = onModeSelected,
-        modifier = modifier,
-    )
+private fun HistoryDetails(
+    history: List<RankHistoryPoint>,
+    mode: ChartMode,
+    locale: Locale,
+    drawProbe: RevealDrawProbe?,
+) {
+    // Прогресс и признак видимости живут здесь: выше графика, чтобы сыгранный режим пережил его уход из композиции
+    // (в режиме слишком мало точек), но внутри раскрытой части, чтобы линия прорисовывалась при каждом раскрытии.
+    var chartVisible by remember { mutableStateOf(false) }
+    val reveal = rememberHistoryReveal(mode, chartVisible)
+    val points = remember(history, mode) { history.chartPoints(mode) }
+    val contentModifier = Modifier
+        .padding(horizontal = HistoryCardPadding)
+        .padding(bottom = HistoryCardPadding)
+    if (points.size >= MIN_CHART_POINTS) {
+        HistoryChart(
+            points = points,
+            mode = mode,
+            locale = locale,
+            reveal = reveal,
+            onVisibleChange = { chartVisible = it },
+            drawProbe = drawProbe,
+            modifier = contentModifier,
+        )
+    } else {
+        Text(
+            text = stringResource(R.string.profile_chart_empty),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = contentModifier,
+        )
+    }
 }
 
 /**

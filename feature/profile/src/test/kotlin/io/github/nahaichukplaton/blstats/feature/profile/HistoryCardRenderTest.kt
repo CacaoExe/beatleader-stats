@@ -7,6 +7,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
@@ -34,10 +38,13 @@ import java.util.Locale
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class HistoryCardRenderTest {
+    @get:Rule(order = 0)
+    val drainMainLooper = DrainMainLooper()
+
     // Именно v2: в v1 эффекты идут на UnconfinedTestDispatcher и выполняются сразу. Vico регистрирует получателя
     // в scope.launch, а сразу следом сам же отписывает его; на устройстве launch уходит в очередь и отписка
     // стоит раньше регистрации, в v1 они гоняются, и под нагрузкой график остаётся без модели.
-    @get:Rule
+    @get:Rule(order = 1)
     val composeRule = createComposeRule()
 
     private val history = (0L..4L).map {
@@ -59,8 +66,9 @@ class HistoryCardRenderTest {
                 HistoryCard(
                     history = history,
                     mode = ChartMode.Rank,
+                    expanded = true,
                     locale = Locale.US,
-                    onModeSelected = {},
+                    onEvent = {},
                     drawProbe = probe,
                 )
             }
@@ -97,8 +105,9 @@ class HistoryCardRenderTest {
                         HistoryCard(
                             history = history,
                             mode = ChartMode.Rank,
+                            expanded = true,
                             locale = Locale.US,
-                            onModeSelected = {},
+                            onEvent = {},
                             drawProbe = probe,
                         )
                     }
@@ -126,6 +135,46 @@ class HistoryCardRenderTest {
         }
         composeRule.mainClock.advanceTimeBy(HISTORY_REVEAL_MILLIS.toLong())
         advanceUntil("the line must finish") { probe.draws.lastOrNull()?.clip == null }
+    }
+
+    @Test
+    fun `line is drawn on every time the card is expanded`() {
+        val probe = RevealDrawProbe()
+        var expanded by mutableStateOf(false)
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            BlStatsTheme {
+                HistoryCard(
+                    history = history,
+                    mode = ChartMode.Rank,
+                    expanded = expanded,
+                    locale = Locale.US,
+                    onEvent = {},
+                    drawProbe = probe,
+                )
+            }
+        }
+        fun setExpanded(value: Boolean) {
+            composeRule.runOnUiThread {
+                expanded = value
+                Snapshot.sendApplyNotifications()
+            }
+            repeat(2) { composeRule.mainClock.advanceTimeByFrame() }
+        }
+
+        repeat(2) { round ->
+            probe.draws.clear()
+            setExpanded(true)
+            advanceUntil("the line must draw, round $round") { probe.draws.isNotEmpty() }
+            assertTrue("the line must start hidden, round $round", probe.draws.first().clip != null)
+            advanceUntil("the reveal must start, round $round") {
+                probe.draws.lastOrNull()?.clip?.let { it.right > it.left } == true
+            }
+            composeRule.mainClock.advanceTimeBy(HISTORY_REVEAL_MILLIS.toLong())
+            advanceUntil("the line must finish, round $round") { probe.draws.last().clip == null }
+            setExpanded(false)
+            composeRule.onNodeWithTag(HISTORY_CHART_TAG).assertDoesNotExist()
+        }
     }
 
     /** Robolectric сам не рисует кадры: снимок узла заставляет отрисовать график с текущим прогрессом. */
