@@ -7,7 +7,8 @@ import androidx.core.net.toUri
 
 /** Открывает ссылку вне приложения. `false`, если открыть её на устройстве нечем. */
 internal fun Context.openExternalLink(url: String): Boolean = try {
-    startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+    // BROWSABLE оставляет только экраны, которые сами согласны открываться по ссылкам из интернета.
+    startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addCategory(Intent.CATEGORY_BROWSABLE))
     true
 } catch (_: ActivityNotFoundException) {
     false

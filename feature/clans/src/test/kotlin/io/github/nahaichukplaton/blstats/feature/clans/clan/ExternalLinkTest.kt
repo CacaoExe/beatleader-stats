@@ -32,6 +32,7 @@ class ExternalLinkTest {
         val intent = context.started.single()
         assertEquals(Intent.ACTION_VIEW, intent.action)
         assertEquals("https://discord.gg/abc", intent.dataString)
+        assertEquals(setOf(Intent.CATEGORY_BROWSABLE), intent.categories)
     }
 
     @Test
