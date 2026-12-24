@@ -22,6 +22,7 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
@@ -408,6 +409,22 @@ class ClanScreenTest {
 
         composeRule.onNodeWithText("Maps").assertIsDisplayed()
         composeRule.onNodeWithText("Map 1", substring = true).assertExists()
+    }
+
+    @Test
+    fun `returning to the page keeps the place in the list`() {
+        val restoration = StateRestorationTester(composeRule)
+        restoration.setContent {
+            BlStatsTheme {
+                val members = remember { loadedPage(manyMembers) }.collectAsLazyPagingItems()
+                ClanScreen(state = loaded, members = members, maps = null, onEvent = {})
+            }
+        }
+        composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Player 50", substring = true))
+
+        restoration.emulateSavedInstanceStateRestore()
+
+        composeRule.onNodeWithText("Player 50", substring = true).assertIsDisplayed()
     }
 
     private fun headerWith(description: String) =

@@ -8,12 +8,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -96,12 +99,8 @@ fun ClanScreen(
     val listState = rememberLazyListState()
     val historyPoints = remember(state.history) { state.history?.chartPoints() }
     val showsHistory = historyPoints == null || historyPoints.size >= MinHistoryPoints
-    // Шапка, история, переключатель и обе вкладки живут в одном списке: при смене вкладки в глубине списка
-    // переключатель уезжает за верх экрана, поэтому возвращаем список к нему.
     val tabsIndex = if (showsHistory) 2 else 1
-    LaunchedEffect(state.tab) {
-        if (listState.firstVisibleItemIndex > tabsIndex) listState.scrollToItem(tabsIndex)
-    }
+    ScrollToTabsOnChange(listState = listState, tab = state.tab, tabsIndex = tabsIndex)
     val header = state.header
     if (header is ClanHeader.Failed) {
         ErrorState(
@@ -159,6 +158,21 @@ fun ClanScreen(
                 ClanTab.Maps -> if (maps != null) mapRows(maps, state.mapSort, onEvent)
             }
         }
+    }
+}
+
+/**
+ * Шапка, история, переключатель и обе вкладки живут в одном списке: при смене вкладки в глубине списка переключатель
+ * уезжает за верх экрана, поэтому список возвращается к нему. При возврате на экран и повороте вкладка та же, и место
+ * в списке остаётся.
+ */
+@Composable
+private fun ScrollToTabsOnChange(listState: LazyListState, tab: ClanTab, tabsIndex: Int) {
+    var shownTab by remember { mutableStateOf(tab) }
+    LaunchedEffect(tab) {
+        val isChanged = shownTab != tab
+        shownTab = tab
+        if (isChanged && listState.firstVisibleItemIndex > tabsIndex) listState.scrollToItem(tabsIndex)
     }
 }
 
