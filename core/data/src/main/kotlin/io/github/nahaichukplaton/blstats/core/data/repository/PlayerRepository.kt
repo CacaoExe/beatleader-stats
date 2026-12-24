@@ -1,5 +1,6 @@
 package io.github.nahaichukplaton.blstats.core.data.repository
 
+import io.github.nahaichukplaton.blstats.core.data.model.PlayerRankingPage
 import io.github.nahaichukplaton.blstats.core.model.DataResult
 import io.github.nahaichukplaton.blstats.core.model.FollowedPlayer
 import io.github.nahaichukplaton.blstats.core.model.Player
@@ -22,10 +23,10 @@ interface PlayerRepository {
     suspend fun followers(playerId: String): DataResult<List<FollowedPlayer>>
 
     /**
-     * Верх рейтинга по PP (первые 50 игроков). [country] — код страны (`FR`): рейтинг только этой страны,
-     * `null` — мировой. Не кэшируется.
+     * Страница рейтинга по PP, по [PlayerRankingPage.PAGE_SIZE] игроков; [page] с 1. [country] — код страны (`FR`):
+     * рейтинг только этой страны, `null` — мировой. Страница за концом рейтинга — успех без игроков. Не кэшируется.
      */
-    suspend fun topPlayers(country: String?): DataResult<List<Player>>
+    suspend fun topPlayers(country: String?, page: Int = 1): DataResult<PlayerRankingPage>
 
     /** Профиль из кэша; `null`, пока игрок ни разу не загружен. */
     fun observePlayer(id: String): Flow<Player?>

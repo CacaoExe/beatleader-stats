@@ -100,6 +100,21 @@ private fun SearchScreenCountryPreview() {
             topPlayers = TopPlayers.Loaded(PreviewPlayers.all),
             myCountry = "UA",
             rankingScope = RankingScope.Country,
+            page = 2,
+            pageCount = 172,
+        ),
+    )
+}
+
+@Preview(name = "Leaderboard, page failed")
+@Composable
+private fun SearchScreenPageFailedPreview() {
+    SearchScreenPreview(
+        SearchUiState(
+            following = FollowingSuggestions.Hidden,
+            topPlayers = TopPlayers.Failed(DataError.Network),
+            page = 2,
+            pageCount = 6_687,
         ),
     )
 }

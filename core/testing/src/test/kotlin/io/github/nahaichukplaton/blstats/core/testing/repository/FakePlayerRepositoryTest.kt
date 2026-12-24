@@ -1,6 +1,7 @@
 package io.github.nahaichukplaton.blstats.core.testing.repository
 
 import app.cash.turbine.test
+import io.github.nahaichukplaton.blstats.core.data.model.PlayerRankingPage
 import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.core.model.DataResult
 import io.github.nahaichukplaton.blstats.core.model.FollowedPlayer
@@ -92,9 +93,18 @@ class FakePlayerRepositoryTest {
         repository.setRemotePlayer(SampleData.bob.copy(rank = 1))
 
         assertEquals(
-            DataResult.Success(listOf(SampleData.bob.copy(rank = 1), alice)),
+            DataResult.Success(PlayerRankingPage(listOf(SampleData.bob.copy(rank = 1), alice), total = 2)),
             repository.topPlayers(null),
         )
+    }
+
+    @Test
+    fun `top players come in pages with the size of the whole ranking`() = runTest {
+        val ranked = List(60) { alice.copy(id = "$it", rank = it + 1) }
+        val large = FakePlayerRepository(remotePlayers = ranked)
+
+        assertEquals(DataResult.Success(PlayerRankingPage(ranked.drop(50), total = 60)), large.topPlayers(null, 2))
+        assertEquals(DataResult.Success(PlayerRankingPage(emptyList(), total = 60)), large.topPlayers(null, 3))
     }
 
     @Test

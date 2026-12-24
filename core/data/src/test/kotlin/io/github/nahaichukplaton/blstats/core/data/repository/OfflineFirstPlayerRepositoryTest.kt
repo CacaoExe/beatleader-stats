@@ -1,6 +1,7 @@
 package io.github.nahaichukplaton.blstats.core.data.repository
 
 import app.cash.turbine.test
+import io.github.nahaichukplaton.blstats.core.data.model.PlayerRankingPage
 import io.github.nahaichukplaton.blstats.core.database.BlStatsDatabase
 import io.github.nahaichukplaton.blstats.core.model.Clan
 import io.github.nahaichukplaton.blstats.core.model.DataError
@@ -84,13 +85,16 @@ class OfflineFirstPlayerRepositoryTest {
     // region Профиль
 
     @Test
-    fun `top players pass the country to the network and default to the world ranking`() = runTest {
-        network.topPlayers = DataResult.Success(listOf(player))
+    fun `top players pass the country and the page to the network and return the size of the ranking`() = runTest {
+        network.topPlayers = DataResult.Success(Page(listOf(player), page = 3, itemsPerPage = 50, total = 8_555))
 
-        assertEquals(DataResult.Success(listOf(player)), repository.topPlayers("FR"))
+        assertEquals(DataResult.Success(PlayerRankingPage(listOf(player), 8_555)), repository.topPlayers("FR", 3))
         repository.topPlayers(null)
 
-        assertEquals(listOf<String?>("FR", null), network.topPlayersCountries)
+        assertEquals(
+            listOf(TopPlayersRequest(3, 50, "FR"), TopPlayersRequest(1, 50, null)),
+            network.topPlayersRequests,
+        )
     }
 
     @Test

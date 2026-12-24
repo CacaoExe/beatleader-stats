@@ -143,6 +143,9 @@ internal data class ScoresRequest(
 /** Запрос скора на карте, который дошёл до сети. */
 internal data class ScoreOnMapRequest(val playerId: String, val map: MapInfo, val difficulty: MapDifficulty)
 
+/** Запрос страницы рейтинга, который дошёл до сети. */
+internal data class TopPlayersRequest(val page: Int, val count: Int, val country: String?)
+
 /**
  * Сетевой источник с заранее заданными ответами.
  *
@@ -174,7 +177,7 @@ internal class FakeBeatLeaderDataSource : BeatLeaderDataSource {
 
     val following = mutableMapOf<String, DataResult<List<FollowedPlayer>>>()
     val followers = mutableMapOf<String, DataResult<List<FollowedPlayer>>>()
-    var topPlayers: DataResult<List<Player>> = DataResult.Success(emptyList())
+    var topPlayers: DataResult<Page<Player>> = DataResult.Success(Page(emptyList(), 1, 50, 0))
 
     val playerRequests = mutableListOf<String>()
     val searchQueries = mutableListOf<String>()
@@ -218,10 +221,10 @@ internal class FakeBeatLeaderDataSource : BeatLeaderDataSource {
         return followers[playerId] ?: DataResult.Success(emptyList())
     }
 
-    val topPlayersCountries = mutableListOf<String?>()
+    val topPlayersRequests = mutableListOf<TopPlayersRequest>()
 
-    override suspend fun getTopPlayers(count: Int, country: String?): DataResult<List<Player>> {
-        topPlayersCountries += country
+    override suspend fun getTopPlayers(page: Int, count: Int, country: String?): DataResult<Page<Player>> {
+        topPlayersRequests += TopPlayersRequest(page, count, country)
         return topPlayers
     }
 

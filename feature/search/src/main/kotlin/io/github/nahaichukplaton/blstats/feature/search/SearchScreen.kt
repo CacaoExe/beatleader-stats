@@ -1,6 +1,7 @@
 package io.github.nahaichukplaton.blstats.feature.search
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,12 +10,16 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -22,30 +27,32 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsSearchField
 import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsSectionHeader
-import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsSegmentedSwitch
 import io.github.nahaichukplaton.blstats.core.designsystem.component.EmptyState
 import io.github.nahaichukplaton.blstats.core.designsystem.component.ErrorState
 import io.github.nahaichukplaton.blstats.core.designsystem.component.ScoreCardSkeleton
 import io.github.nahaichukplaton.blstats.core.designsystem.component.Shimmer
 import io.github.nahaichukplaton.blstats.core.designsystem.component.SkeletonList
 import io.github.nahaichukplaton.blstats.core.designsystem.component.rememberShimmer
-import io.github.nahaichukplaton.blstats.core.designsystem.format.countryFlagEmoji
 import io.github.nahaichukplaton.blstats.core.designsystem.format.currentLocale
 import io.github.nahaichukplaton.blstats.core.model.Player
 import java.util.Locale
-import io.github.nahaichukplaton.blstats.core.designsystem.R as DsR
 
 private const val SkeletonCount = 5
+
+/** Ниже этой высоты (альбомная ориентация, клавиатура) переключателю рейтинга нет места над списком. */
+private val MinHeightForFixedSwitch = 240.dp
 
 // Ключи в списке подсказок. Строки игроков — с префиксом раздела, поэтому ключи не пересекаются.
 private const val FollowingHeaderKey = "following-header"
 private const val FollowingHintKey = "following-hint"
 private const val FollowingErrorKey = "following-error"
 private const val FollowingKeyPrefix = "following:"
+private const val SwitchKey = "ranking-switch"
 private const val TopHeaderKey = "top-header"
 private const val TopErrorKey = "top-error"
 
 // Типы элементов ленивых списков: Compose переиспользует при прокрутке только элементы одного типа.
+private const val SwitchType = "switch"
 private const val HeaderType = "header"
 private const val HintType = "hint"
 private const val ErrorType = "error"
@@ -97,17 +104,6 @@ fun SearchScreen(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         )
-        val myCountry = state.myCountry
-        if (myCountry != null && state.results == SearchResults.Idle) {
-            RankingSwitch(
-                country = myCountry,
-                selected = state.rankingScope,
-                onSelect = { onEvent(SearchEvent.RankingScopeSelected(it)) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-            )
-        }
         when (val results = state.results) {
             SearchResults.Idle -> IdleContent(state = state, onEvent = onEvent, onPlayerClick = onPlayerClick)
             SearchResults.Loading -> LoadingList()
@@ -125,8 +121,11 @@ fun SearchScreen(
 }
 
 /**
- * Запрос пустой: вместо результатов — подписки закреплённого профиля, под ними верх глобального рейтинга.
- * Если не загрузилось ни то ни другое, ошибка одна на весь экран, а не по одной на раздел.
+ * Запрос пустой: переключатель рейтинга, подсказки (см. [Suggestions]) и под ними полоса страниц рейтинга.
+ *
+ * Полоса видна всегда, поэтому на низком экране (альбомная ориентация) переключатель лидерборда стоит в списке и
+ * прокручивается с ним: иначе списку почти не остаётся места. Решает только высота, а не то, известно ли число
+ * страниц: вставленный позже переключатель оказался бы выше видимой части списка.
  */
 @Composable
 private fun IdleContent(
@@ -134,27 +133,90 @@ private fun IdleContent(
     onEvent: (SearchEvent) -> Unit,
     onPlayerClick: (playerId: String) -> Unit,
 ) {
+    // Диалог живёт здесь, а не в полосе: так он переживает смену страницы и поворот.
+    var choosingPage by rememberSaveable { mutableStateOf(false) }
+    val pageCount = state.pageCount
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val scrollSwitch = state.leaderboard && maxHeight < MinHeightForFixedSwitch
+        Column {
+            if (!scrollSwitch) {
+                RankingSwitch(
+                    state = state,
+                    onEvent = onEvent,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                )
+            }
+            Suggestions(
+                state = state,
+                scrollSwitch = scrollSwitch,
+                onEvent = onEvent,
+                onPlayerClick = onPlayerClick,
+                modifier = Modifier.weight(1f),
+            )
+            if (state.showsPager && pageCount != null) {
+                RankingPager(
+                    page = state.page,
+                    pageCount = pageCount,
+                    onPageSelected = { onEvent(SearchEvent.PageSelected(it)) },
+                    onLabelClick = { choosingPage = true },
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
+        }
+    }
+    if (choosingPage && state.showsPager && pageCount != null) {
+        GoToPageDialog(
+            pageCount = pageCount,
+            onConfirm = { page ->
+                choosingPage = false
+                onEvent(SearchEvent.PageSelected(page))
+            },
+            onDismiss = { choosingPage = false },
+        )
+    }
+}
+
+/**
+ * Подписки закреплённого профиля, под ними рейтинг.
+ * Если не загрузилось ни то ни другое, ошибка одна на весь экран, а не по одной на раздел.
+ */
+@Composable
+private fun Suggestions(
+    state: SearchUiState,
+    scrollSwitch: Boolean,
+    onEvent: (SearchEvent) -> Unit,
+    onPlayerClick: (playerId: String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val following = state.following
     val topPlayers = state.topPlayers
     val onRetry = { onEvent(SearchEvent.RetrySuggestions) }
-    val topTitle = rankingTitle(state)
-    val countryRanking = state.countryRanking
+    val ranking = RankingSection(title = rankingTitle(state), countryRanking = state.countryRanking)
+    // У каждой страницы рейтинга своя прокрутка: новая страница начинается сверху, а возврат из профиля и поворот
+    // место не сбрасывают.
+    val listState = rememberSaveable(state.page, state.countryRanking, saver = LazyListState.Saver) { LazyListState() }
     val followingUnavailable = following is FollowingSuggestions.Failed || following == FollowingSuggestions.Hidden
-    if (followingUnavailable && topPlayers is TopPlayers.Failed) {
+    // С полосой страниц и на низком экране места меньше, поэтому ошибка стоит в списке, где её можно прокрутить.
+    val errorInList = state.showsPager || scrollSwitch
+    if (followingUnavailable && topPlayers is TopPlayers.Failed && !errorInList) {
         ErrorState(error = topPlayers.error, onRetry = onRetry)
         return
     }
     // Бесконечная анимация шиммера нужна, только пока грузится топ, а не на готовом экране.
     val shimmer = if (topPlayers is TopPlayers.Loading) rememberShimmer() else null
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxWidth(),
+        state = listState,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (scrollSwitch) {
+            item(key = SwitchKey, contentType = SwitchType) { RankingSwitch(state = state, onEvent = onEvent) }
+        }
         followingSection(following = following, onRetry = onRetry, onPlayerClick = onPlayerClick)
         topPlayersSection(
             topPlayers = topPlayers,
-            ranking = RankingSection(title = topTitle, countryRanking = countryRanking),
+            ranking = ranking,
             shimmer = shimmer,
             onRetry = onRetry,
             onPlayerClick = onPlayerClick,
@@ -290,27 +352,4 @@ private fun rankingTitle(state: SearchUiState): String? {
         !state.countryRanking || name == null -> stringResource(R.string.search_top_title)
         else -> stringResource(R.string.search_top_title_country, name)
     }
-}
-
-/** «Global» и страна закреплённого профиля с флагом, как «All maps / Common only» в сравнении. */
-@Composable
-private fun RankingSwitch(
-    country: String,
-    selected: RankingScope,
-    onSelect: (RankingScope) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    BlStatsSegmentedSwitch(
-        options = RankingScope.entries,
-        selected = selected,
-        label = {
-            when (it) {
-                RankingScope.Global -> stringResource(DsR.string.ds_scope_global)
-                RankingScope.Country ->
-                    stringResource(R.string.search_scope_country, countryFlagEmoji(country), country)
-            }
-        },
-        onSelect = onSelect,
-        modifier = modifier,
-    )
 }

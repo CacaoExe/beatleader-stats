@@ -1,5 +1,6 @@
 package io.github.nahaichukplaton.blstats.core.data.repository
 
+import io.github.nahaichukplaton.blstats.core.data.model.PlayerRankingPage
 import io.github.nahaichukplaton.blstats.core.database.dao.PlayerDao
 import io.github.nahaichukplaton.blstats.core.database.dao.RankHistoryDao
 import io.github.nahaichukplaton.blstats.core.database.mapper.toClanEntities
@@ -44,8 +45,9 @@ internal class OfflineFirstPlayerRepository @Inject constructor(
     override suspend fun followers(playerId: String): DataResult<List<FollowedPlayer>> =
         network.getFollowers(playerId)
 
-    override suspend fun topPlayers(country: String?): DataResult<List<Player>> =
-        network.getTopPlayers(country = country)
+    override suspend fun topPlayers(country: String?, page: Int): DataResult<PlayerRankingPage> =
+        network.getTopPlayers(page = page, count = PlayerRankingPage.PAGE_SIZE, country = country)
+            .map { PlayerRankingPage(players = it.items, total = it.total) }
 
     override fun observePlayer(id: String): Flow<Player?> = playerDao.observePlayer(id).map { it?.toModel() }
 

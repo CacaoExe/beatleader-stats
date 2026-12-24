@@ -2,7 +2,6 @@ package io.github.nahaichukplaton.blstats.feature.search
 
 import androidx.lifecycle.SavedStateHandle
 import io.github.nahaichukplaton.blstats.core.data.repository.ListPreferencesRepository
-import io.github.nahaichukplaton.blstats.core.data.repository.PlayerRepository
 import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.core.model.DataResult
 import io.github.nahaichukplaton.blstats.core.model.FollowedPlayer
@@ -11,11 +10,9 @@ import io.github.nahaichukplaton.blstats.core.testing.data.SampleData
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakeListPreferencesRepository
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakeMyProfileRepository
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakePlayerRepository
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -745,53 +742,7 @@ class SearchViewModelTest {
     }
 
     private suspend fun FakePlayerRepository.remoteTop(country: String?): List<Player> =
-        (topPlayers(country) as DataResult.Success).data
+        (topPlayers(country) as DataResult.Success).data.players
 
     // endregion
-}
-
-/** Запоминает запросы и умеет задерживать ответ, остальное делегирует [delegate]. */
-private class RecordingPlayerRepository(
-    private val delegate: PlayerRepository,
-) : PlayerRepository by delegate {
-    val queries = mutableListOf<String>()
-    val followingRequests = mutableListOf<String>()
-    var topPlayersRequests = 0
-    val topPlayersCountries = mutableListOf<String?>()
-    var refreshGate: CompletableDeferred<Unit>? = null
-    var searchDelayMillis: (query: String) -> Long = { 0 }
-
-    /** Сколько виртуальных миллисекунд ответ рейтинга для страны висит до выдачи. */
-    var topPlayersDelayMillis: (country: String?) -> Long = { 0 }
-
-    /** Страны, запрос рейтинга которых отменили, не дождавшись ответа. */
-    val cancelledTopPlayers = mutableListOf<String?>()
-
-    override suspend fun refreshPlayer(id: String, force: Boolean): DataResult<Unit> {
-        refreshGate?.await()
-        return delegate.refreshPlayer(id, force)
-    }
-
-    override suspend fun search(query: String): DataResult<List<Player>> {
-        queries += query
-        delay(searchDelayMillis(query))
-        return delegate.search(query)
-    }
-
-    override suspend fun following(playerId: String): DataResult<List<FollowedPlayer>> {
-        followingRequests += playerId
-        return delegate.following(playerId)
-    }
-
-    override suspend fun topPlayers(country: String?): DataResult<List<Player>> {
-        topPlayersRequests++
-        topPlayersCountries += country
-        try {
-            delay(topPlayersDelayMillis(country))
-        } catch (e: CancellationException) {
-            cancelledTopPlayers += country
-            throw e
-        }
-        return delegate.topPlayers(country)
-    }
 }

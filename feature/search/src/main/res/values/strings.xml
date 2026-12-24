@@ -7,9 +7,11 @@
 
     <!-- Ранг и PP: #1,234 · 12,345.67pp -->
     <string name="search_player_summary" translatable="false">#%1$s · %2$spp</string>
+    <!-- То же, когда в одну строку не помещается -->
+    <string name="search_player_summary_two_lines" translatable="false">#%1$s\n%2$spp</string>
     <!-- Мировое место рядом с местом в стране: Global #1,234 -->
     <string name="search_player_global_rank" translatable="false">Global #%1$s</string>
-    <!-- Места в стране нет в данных: #— · 12,345.67pp -->
+    <!-- Места нет в данных: #— · 12,345.67pp, Global #— -->
     <string name="search_rank_unknown" translatable="false">—</string>
 
     <string name="search_following_title">Players you follow</string>
@@ -20,6 +22,20 @@
     <!-- Флаг и код страны: 🇫🇷 FR -->
     <string name="search_scope_country" translatable="false">%1$s %2$s</string>
     <string name="search_following_mutual">Mutual follow</string>
+
+    <string name="search_page_previous">Previous</string>
+    <string name="search_page_previous_description">Previous page</string>
+    <string name="search_page_next">Next</string>
+    <string name="search_page_next_description">Next page</string>
+    <!-- Page 2 of 6,687 -->
+    <string name="search_page_label">Page %1$s of %2$s</string>
+    <string name="search_page_go_to">Go to page</string>
+    <string name="search_page_field">Page number</string>
+    <!-- %1$s — номер последней страницы: From 1 to 6,687 -->
+    <string name="search_page_range">From 1 to %1$s</string>
+    <string name="search_page_error">Enter a page number from 1 to %1$s</string>
+    <string name="search_page_confirm">Go</string>
+    <string name="search_page_cancel">Cancel</string>
 
     <string name="follows_tab_following">Following</string>
     <string name="follows_tab_followers">Followers</string>

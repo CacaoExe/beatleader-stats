@@ -1,6 +1,7 @@
 package io.github.nahaichukplaton.blstats.feature.search
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -15,6 +16,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -29,6 +35,7 @@ import io.github.nahaichukplaton.blstats.core.designsystem.format.parseHexColor
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.tabularNumbers
 import io.github.nahaichukplaton.blstats.core.model.Player
+import java.util.Locale
 
 /**
  * Как блок-аватар в `ScoreCardSkeleton`: строка не прыгает, когда заглушка сменяется данными.
@@ -73,8 +80,8 @@ internal fun PlayerRow(
 }
 
 /**
- * Ранг и PP. Каждая часть — отдельный `Text(softWrap = false)`: не помещается — переносится часть целиком, а не
- * режется посреди числа. В рейтинге страны без места в стране ([Player.countryRank] равен 0) вместо него тире.
+ * Ранг и PP, в рейтинге страны ещё мировое место. Не помещается — переносится целая часть, а не режется число.
+ * Вместо неизвестного места тире: см. [rankText].
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -86,24 +93,43 @@ private fun PlayerSummary(player: Player, countryRank: Boolean) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        val lead = if (countryRank) player.countryRank else player.rank
-        val leadText = if (lead > 0) formatCount(lead, locale) else stringResource(R.string.search_rank_unknown)
-        Text(
-            text = stringResource(R.string.search_player_summary, leadText, formatDecimal(player.pp, locale)),
-            style = style,
-            color = color,
-            softWrap = false,
-        )
+        val lead = rankText(if (countryRank) player.countryRank else player.rank, locale)
+        RankAndPp(rank = lead, pp = formatDecimal(player.pp, locale), style = style, color = color)
         if (countryRank) {
             Text(
-                text = stringResource(R.string.search_player_global_rank, formatCount(player.rank, locale)),
+                text = stringResource(R.string.search_player_global_rank, rankText(player.rank, locale)),
                 style = style,
                 color = color,
-                softWrap = false,
             )
         }
     }
 }
+
+/**
+ * «#12,345 · 1,234.56pp» в одну строку, а если она не помещается (крупный шрифт, узкий экран) — место и PP на разных
+ * строках без точки между ними. TalkBack в обоих случаях читает одно и то же.
+ */
+@Composable
+private fun RankAndPp(rank: String, pp: String, style: TextStyle, color: Color) {
+    val oneLine = stringResource(R.string.search_player_summary, rank, pp)
+    val twoLines = stringResource(R.string.search_player_summary_two_lines, rank, pp)
+    val measurer = rememberTextMeasurer(cacheSize = 1)
+    BoxWithConstraints {
+        val needed = measurer.measure(oneLine, style, softWrap = false).size.width
+        Text(
+            text = if (needed <= constraints.maxWidth) oneLine else twoLines,
+            modifier = Modifier.semantics { text = AnnotatedString(oneLine) },
+            style = style,
+            color = color,
+            softWrap = false,
+        )
+    }
+}
+
+/** Место в рейтинге. У игроков без PP (конец рейтинга) сервер отдаёт 0: вместо него тире. */
+@Composable
+private fun rankText(rank: Int, locale: Locale): String =
+    if (rank > 0) formatCount(rank, locale) else stringResource(R.string.search_rank_unknown)
 
 /** Флаг, ник и клановые теги; [compact] делает теги меньше для тесных строк. */
 @Composable
