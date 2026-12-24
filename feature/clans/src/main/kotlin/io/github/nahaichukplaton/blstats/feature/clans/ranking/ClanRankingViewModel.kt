@@ -12,6 +12,7 @@ import io.github.nahaichukplaton.blstats.core.data.repository.clanSort
 import io.github.nahaichukplaton.blstats.core.data.repository.setClanSort
 import io.github.nahaichukplaton.blstats.core.model.ClanSort
 import io.github.nahaichukplaton.blstats.core.model.ClanSummary
+import io.github.nahaichukplaton.blstats.feature.clans.holdRetry
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -27,7 +28,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -126,8 +127,11 @@ class ClanRankingViewModel @Inject constructor(
         // Отдельно от рейтинга: этот поток молчит, пока не ответит сеть.
         viewModelScope.launch {
             myClansRetries
-                .flatMapLatest {
-                    clanRepository.observeMyClans().map<_, List<ClanSummary>?> { it }.onStart { emit(null) }
+                .flatMapLatest { retries ->
+                    val pause = flow { emit(holdRetry(isRetry = retries > 0) {}) }
+                    clanRepository.observeMyClans()
+                        .combine<_, _, List<ClanSummary>?>(pause) { clans, _ -> clans }
+                        .onStart { emit(null) }
                 }
                 .collect { clans -> _uiState.update { it.copy(myClans = clans) } }
         }

@@ -35,7 +35,9 @@ import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsSort
 import io.github.nahaichukplaton.blstats.core.model.ClanSort
 import io.github.nahaichukplaton.blstats.core.model.ClanSummary
 import io.github.nahaichukplaton.blstats.feature.clans.R
+import io.github.nahaichukplaton.blstats.feature.clans.RetryHold
 import io.github.nahaichukplaton.blstats.feature.clans.indexedPagedRows
+import io.github.nahaichukplaton.blstats.feature.clans.rememberRetryHold
 
 /**
  * Рейтинг кланов.
@@ -52,11 +54,11 @@ fun ClanRankingRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val ranking by viewModel.ranking.collectAsStateWithLifecycle()
+    // Собирается только список открытой вкладки: пока на экране «My clans», рейтинг в сеть не ходит.
+    val clans = if (state.tab == ClanRankingTab.All) ranking?.clans else null
     ClanRankingScreen(
         state = state,
         shown = ranking?.query,
-    // Собирается только список открытой вкладки: пока на экране «My clans», рейтинг в сеть не ходит.
-    val clans = if (state.tab == ClanRankingTab.All) ranking?.clans else null
         clans = clans?.collectAsLazyPagingItems(),
         onEvent = { event ->
             when (event) {
@@ -90,9 +92,10 @@ fun ClanRankingScreen(
     val showsMine = state.tab == ClanRankingTab.Mine
     val myClans = remember(state.myClans, state.sort) { state.sort?.let { state.myClans?.sortedLikeRanking(it) } }
     val numberWidth = rememberNumberWidth()
+    val focusManager = LocalFocusManager.current
+    val retryHold = rememberRetryHold(clans)
     val onRetry = {
         clans?.retry()
-    val focusManager = LocalFocusManager.current
         onEvent(ClanRankingEvent.Retry)
     }
     // Список заканчивается над клавиатурой, иначе нижние строки не докрутить, пока она открыта.
@@ -109,7 +112,10 @@ fun ClanRankingScreen(
                 onEvent(ClanRankingEvent.SearchSubmitted)
                 // Если поиск по этому тексту не удался, «Search» его повторяет. Список другого текста не трогаем.
                 val sameText = !showsMine && shown?.search == state.query.trim()
-                if (sameText && clans?.loadState?.refresh is LoadState.Error) onRetry()
+                if (sameText && clans?.loadState?.refresh is LoadState.Error) {
+                    retryHold.start()
+                    onRetry()
+                }
             },
             modifier = Modifier
                 .fillMaxWidth()
@@ -141,7 +147,7 @@ fun ClanRankingScreen(
             if (showsMine) {
                 if (state.sort != null) myClans(myClans, state.sort, numberWidth, onEvent)
             } else if (shown != null && clans != null) {
-                ranking(shown, clans, numberWidth, onRetry, onEvent)
+                ranking(shown, clans, numberWidth, retryHold, onRetry, onEvent)
             }
         }
     }
@@ -208,10 +214,12 @@ private fun ClanSort.labelRes(): Int = when (this) {
 private val ClanSort.leavesOutSmallClans: Boolean
     get() = this == ClanSort.Accuracy || this == ClanSort.AverageRank
 
+@Suppress("LongParameterList") // Как у [indexedPagedRows]: каждый параметр задаёт свою часть списка.
 private fun LazyListScope.ranking(
     query: ClanRankingQuery,
     clans: LazyPagingItems<ClanSummary>,
     numberWidth: Dp,
+    retryHold: RetryHold,
     onRetry: () -> Unit,
     onEvent: (ClanRankingEvent) -> Unit,
 ) {
@@ -222,6 +230,7 @@ private fun LazyListScope.ranking(
         items = clans,
         prefix = "clans",
         key = { it.id },
+        retryHold = retryHold,
         emptyTitle = {
             stringResource(if (searching) R.string.clans_search_empty_title else R.string.clans_empty_title)
         },

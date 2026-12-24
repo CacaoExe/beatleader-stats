@@ -11,6 +11,7 @@ import io.github.nahaichukplaton.blstats.core.model.ClanSort
 import io.github.nahaichukplaton.blstats.core.model.ClanSummary
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakeListPreferencesRepository
 import io.github.nahaichukplaton.blstats.feature.clans.FakeClanRepository
+import io.github.nahaichukplaton.blstats.feature.clans.RetryHoldMillis
 import io.github.nahaichukplaton.blstats.feature.clans.SampleClans
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -236,7 +237,7 @@ class ClanRankingViewModelTest {
             assertEquals(SampleClans.summaries, viewModel.ranking.value?.clans?.asSnapshot())
 
             viewModel.onEvent(ClanRankingEvent.Retry)
-            runCurrent()
+            advanceTimeBy(RetryHoldMillis + 1)
             assertEquals(listOf(SampleClans.ukr), viewModel.uiState.value.myClans)
 
             viewModel.onEvent(ClanRankingEvent.Retry)
@@ -272,7 +273,7 @@ class ClanRankingViewModelTest {
             assertNull(viewModel.uiState.value.myClans)
 
             answers[1].complete(listOf(SampleClans.catt))
-            runCurrent()
+            advanceTimeBy(RetryHoldMillis + 1)
             assertEquals(listOf(SampleClans.catt), viewModel.uiState.value.myClans)
             assertEquals(2, requests)
         }
@@ -342,5 +343,22 @@ class ClanRankingViewModelTest {
 
         assertEquals("", viewModel.uiState.value.query)
         assertEquals(listOf(ClanSort.Captured to ""), repository.rankingQueries)
+    }
+
+    @Test
+    fun `retry of my clans shows the loading long enough to notice`() = rankingTest { viewModel ->
+        // Первая загрузка ничего не ждёт.
+        assertEquals(emptyList<ClanSummary>(), viewModel.uiState.value.myClans)
+
+        viewModel.onEvent(ClanRankingEvent.Retry)
+        advanceTimeBy(RetryHoldMillis)
+        assertNull(viewModel.uiState.value.myClans)
+
+        runCurrent()
+        assertEquals(emptyList<ClanSummary>(), viewModel.uiState.value.myClans)
+        // Дальше список меняется сразу.
+        repository.myClans.value = listOf(SampleClans.catt)
+        runCurrent()
+        assertEquals(listOf(SampleClans.catt), viewModel.uiState.value.myClans)
     }
 }
