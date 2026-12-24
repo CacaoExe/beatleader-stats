@@ -72,31 +72,41 @@ private fun clanMapPp(pp: Double, sort: ClanMapSort): ClanMapPp = when (sort) {
     ClanMapSort.EasiestToCapture -> ClanMapPp.Deficit(pp.absoluteValue)
 }
 
-/** От старых точек к новым, без нулевых: ими сервер отвечает, когда истории нет. */
+/** От старых точек к новым, без нулевых (ими сервер отвечает, когда истории нет) и без точек, где нет времени. */
 internal fun List<ClanHistoryPointDto>.toClanHistory(): List<ClanHistoryPoint> = filterNot { it.isEmpty }
+    .mapNotNull { it.toModelOrNull() }
     .sortedBy { it.timestamp }
-    .map {
-        ClanHistoryPoint(
-            timestamp = Instant.ofEpochSecond(it.timestamp),
-            pp = it.pp,
-            capturedMapsCount = it.captureLeaderboardsCount,
-            rankedPoolPercentCaptured = it.globalMapCaptured,
-        )
-    }
+
+private fun ClanHistoryPointDto.toModelOrNull(): ClanHistoryPoint? = timestamp?.let {
+    ClanHistoryPoint(
+        timestamp = Instant.ofEpochSecond(it),
+        pp = pp,
+        capturedMapsCount = captureLeaderboardsCount,
+        rankedPoolPercentCaptured = globalMapCaptured,
+    )
+}
 
 private val ClanHistoryPointDto.isEmpty: Boolean
     get() = clanId == 0 ||
         (pp == 0.0 && playersCount == 0 && captureLeaderboardsCount == 0 && globalMapCaptured == 0.0)
 
+/** Точки и кланы без ID пропускаются: один плохой элемент не должен прятать всю карту. */
 internal fun GlobalMapDto.toModel(): GlobalMap = GlobalMap(
-    points = points.map { point ->
-        GlobalMapPoint(
-            leaderboardId = point.leaderboardId,
-            coverUrl = point.coverImage?.takeIf(String::isNotEmpty),
-            stars = point.stars,
-            isTie = point.tie,
-            clans = point.clans.map { GlobalMapClanPp(clanId = it.id, pp = it.pp) },
-        )
-    },
-    clans = clans.map { GlobalMapClan(id = it.id, tag = it.tag, color = it.color, x = it.x, y = it.y) },
+    points = points.mapNotNull { it.toModelOrNull() },
+    clans = clans.mapNotNull { it.toModelOrNull() },
 )
+
+private fun GlobalMapPointDto.toModelOrNull(): GlobalMapPoint? = leaderboardId?.let { id ->
+    GlobalMapPoint(
+        leaderboardId = id,
+        coverUrl = coverImage?.takeIf(String::isNotEmpty),
+        stars = stars,
+        isTie = tie,
+        clans = clans.mapNotNull { clan -> clan.id?.let { GlobalMapClanPp(clanId = it, pp = clan.pp) } },
+    )
+}
+
+private fun GlobalMapClanDto.toModelOrNull(): GlobalMapClan? {
+    if (id == null || tag == null) return null
+    return GlobalMapClan(id = id, tag = tag, color = color, x = x, y = y)
+}

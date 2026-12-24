@@ -25,9 +25,11 @@ Swagger UI: `https://api.beatleader.com/swagger`. Сами спецификац�
 | Лидерборд | `GET /leaderboard/{id}` | `page` (с 1), `count` (по умолчанию 10), `sortBy` (по умолчанию `rank`), `order`, `countries` | `id`, `song{…, difficulties[]}`, `difficulty{…}`, `scores[]` (с вложенным `player`), `plays` | `beatleader/leaderboard_page_fr.json` (с `countries=fr`) |
 | Рейтинг страны | `GET /players` | Как у глобального рейтинга плюс `countries` (код страны в нижнем регистре, `fr`) | Те же, что у глобального рейтинга; в `data` только игроки этой страны | `beatleader/players_fr.json` |
 | Достижения игрока | `GET /player/{id}/achievements` | — | Массив без обёртки: `id`, `playerId`, `achievementDescriptionId`, `achievementDescription{name, description, link, levels[]}`, `levelId`, `level{id, name, description, image, smallImage, color, level}`, `timeset`, `count`, `additionalLevels` | `beatleader/player_achievements.json`, `player_achievements_empty.json` |
-| Рейтинг кланов | `GET /clans` | `page` (с 1), `count` | `metadata`, `data[]`: `id`, `tag`, `name`, `color`, `icon`, `rank`, `pp`, `playersCount`, `averageAccuracy` (доля 0–1), `averageRank`, `captureLeaderboardsCount`, `rankedPoolPercentCaptured` (доля 0–1), `description`, `bio` | `beatleader/clans.json` |
-| Клан и его участники | `GET /clan/{tag}` | `page`, `count` | `container` — клан (поля как в рейтинге), `data[]` — участники (как игроки из `/players`), `metadata` (`total` — число участников) | `beatleader/clan_catt.json` |
-| Карты клана | `GET /clan/{tag}/maps` | `page`, `count` | `container`, `metadata`, `data[]`: `id`, `leaderboardId`, `leaderboard{song, difficulty, …}`, `rank`, `pp`, `averageAccuracy`, `totalScore`; в `song` `bpm` и `duration` равны 0 | `beatleader/clan_catt_maps.json` |
+| Рейтинг кланов | `GET /clans` | `page` (с 1), `count`, `sortBy` (`captures`, `pp`, `acc`, `rank`, `count`), `order`, `search` | `metadata`, `data[]`: `id`, `tag`, `name`, `color`, `icon`, `rank`, `pp`, `playersCount`, `averageAccuracy` (доля 0–1), `averageRank`, `captureLeaderboardsCount`, `rankedPoolPercentCaptured` (доля 0–1), `description`, `bio` | `beatleader/clans.json` |
+| Клан и его участники | `GET /clan/{tag}` | `page`, `count`, `sortBy` (`pp`, `acc`), `order` | `container` — клан (поля как в рейтинге), `data[]` — участники (как игроки из `/players`), `metadata` (`total` — число участников) | `beatleader/clan_catt.json` |
+| Карты клана | `GET /clan/{tag}/maps` | `page`, `count`, `sortBy` (`rank`, `tohold`, `toconquer`), `order` | `container`, `metadata`, `data[]`: `id`, `leaderboardId`, `leaderboard{song, difficulty, …}`, `rank`, `pp`, `averageAccuracy`, `totalScore`; в `song` `bpm` и `duration` равны 0 | `beatleader/clan_catt_maps.json` |
+| История клана | `GET /clan/{id}/history` | `count` — число точек | Массив без обёртки, от новых к старым: `timestamp`, `clanId`, `pp`, `rank`, `averageRank`, `averageAccuracy`, `playersCount`, `captureLeaderboardsCount`, `globalMapCaptured` (доля 0–1) | `beatleader/clan_catt_history.json`, `clan_19_history.json`, `clan_history_unknown_clan.json` |
+| Карта захватов | `GET /clans/globalmap` | — | 302 на JSON: `points[]{leaderboardId, coverImage, stars, tie, clans[]{id, pp}}`, `clans[]{id, tag, color, x, y}` | `beatleader/clans_globalmap.json` |
 | Скорстаты | `GET https://cdn.scorestats.beatleader.xyz/{scoreId}.json` | — | `hitTracker`, `accuracyTracker` (`accLeft`, `accRight`, `gridAcc[12]`, `fcAcc`), `winTracker`, `scoreGraphTracker.graph[]` | `beatleader/scorestats.json` |
 
 ### Сравнение двух игроков
@@ -115,6 +117,14 @@ ID и ники двух игроков, на которых снимали от�
 - `/player/{id}/achievements`: `level` — **объект** уровня (`level.level` — номер, `level.image` — картинка, может быть gif), а не число. Число уровней у достижения — `achievementDescription.levels[]`. Игрок без достижений (и неизвестный игрок) — 200 и `[]`.
 - `/clan/{tag}`: клан в `container`, участники в `data`. Неизвестный тег — 404. У клана внутри `/clan/{tag}/maps[].clan` счётчики (`playersCount`, `captureLeaderboardsCount`) нулевые: берём их из `container`.
 - Фикстуры сокращены вручную: у участников клана и игроков лидерборда убраны `socials` и `profileSettings`, у карт — `modifierValues` и `modifiersRating`, у значков — вложенный `player`.
+
+### Кланы (проверено 2026-12-24)
+
+- `/clans`: `sortBy=rank` — средний ранг игроков (`averageRank`), а не место клана; лучшие первыми при `order=desc`. При `acc` и `rank` сервер отсекает маленькие кланы (694 и 693 из 2549). `search` ищет по тегу и названию и сочетается с сортировкой.
+- `/clan/{tag}`: параметр `sort` игнорируется, работает `sortBy`. `acc` — это `averageRankedAccuracy` игрока, самого значения в ответе нет.
+- `/clan/{tag}/maps` отдаёт все карты со скорами клана; захваченная — `rank == 1`. `sortBy=rank&order=asc`: захваченные первыми. `sortBy=tohold` без `order`: только захваченные, `pp` — запас над вторым местом. `sortBy=toconquer` без `order`: только незахваченные, `pp` — отставание, отрицательное.
+- `/clan/{id}/history`: `id` только числовой. На тег или неизвестный id приходит 200 и одна точка с `clanId: 0` и нулями, её отбрасываем. Дни бывают пропущены.
+- `/clans/globalmap`: 302 на `*.r2.cloudflarestorage.com`, подписанная ссылка живёт 300 с и каждый раз новая, поэтому запрос идёт с `Cache-Control: no-store`. Файл 0,94 МБ (около 160 КБ в gzip), 3987 точек, 35 кланов. У 13 кланов `x` и `y` равны 0, в том числе у CATT и NFL. `tie: true` не встретилось ни разу.
 
 
 ## BeatSaver — `https://api.beatsaver.com`

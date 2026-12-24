@@ -1,5 +1,6 @@
 package io.github.nahaichukplaton.blstats.core.data.repository
 
+import android.database.SQLException
 import androidx.paging.testing.asSnapshot
 import app.cash.turbine.test
 import io.github.nahaichukplaton.blstats.core.database.BlStatsDatabase
@@ -14,12 +15,18 @@ import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.core.model.DataResult
 import io.github.nahaichukplaton.blstats.core.model.GlobalMap
 import io.github.nahaichukplaton.blstats.core.model.GlobalMapClan
+import io.github.nahaichukplaton.blstats.core.model.Player
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -33,6 +40,7 @@ import java.io.IOException
 import java.time.Instant
 import kotlin.time.Duration.Companion.minutes
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class ClanRepositoryTest {
     private lateinit var database: BlStatsDatabase
@@ -57,19 +65,35 @@ class ClanRepositoryTest {
     private fun TestScope.repository(
         profile: MyProfileRepository = myProfile,
         dispatcher: CoroutineDispatcher = StandardTestDispatcher(testScheduler),
+        players: PlayerRepository = offlineFirstPlayers(),
     ): ClanRepository = NetworkClanRepository(
         network = network,
-        players = OfflineFirstPlayerRepository(
-            playersNetwork,
-            database.playerDao(),
-            database.rankHistoryDao(),
-            CacheStampStore(database.cacheDao(), clock),
-            log,
-        ),
+        players = players,
         myProfile = profile,
         log = log,
         ioDispatcher = dispatcher,
     )
+
+    private fun offlineFirstPlayers() = OfflineFirstPlayerRepository(
+        playersNetwork,
+        database.playerDao(),
+        database.rankHistoryDao(),
+        CacheStampStore(database.cacheDao(), clock),
+        log,
+    )
+
+    /** Профили из [profiles] без Room: её запросы идут в своих потоках, а здесь важен порядок событий. */
+    private fun playersInMemory(vararg profiles: Pair<String, Flow<Player?>>): PlayerRepository {
+        val byId = mapOf(*profiles)
+        return object : PlayerRepository by offlineFirstPlayers() {
+            override fun observePlayer(id: String): Flow<Player?> = byId.getValue(id)
+
+            override suspend fun refreshPlayer(id: String, force: Boolean): DataResult<Unit> = DataResult.Success(Unit)
+        }
+    }
+
+    private fun member(id: String, vararg clanIds: Int, rank: Int = 1) =
+        testPlayer(id, rank = rank).copy(clans = clanIds.map { Clan(it, "C$it", null) })
 
     private fun playerInClans(id: String, vararg clanIds: Int) {
         val clans = clanIds.map { Clan(it, "C$it", null) }
@@ -228,11 +252,98 @@ class ClanRepositoryTest {
         repository().observeMyClans().test {
             assertEquals(listOf(1), awaitItem().ids())
             myProfile.setMyPlayerId("p2")
+            assertEquals(emptyList<Int>(), awaitItem().ids())
             assertEquals(listOf(2), awaitItem().ids())
             myProfile.setMyPlayerId(null)
             assertEquals(emptyList<Int>(), awaitItem().ids())
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun `clans of the old profile disappear before the new ones are loaded`() = runTest {
+        clansOnServer(1, 2)
+        network.clanGates["C2"] = CompletableDeferred()
+        myProfile.setMyPlayerId("p1")
+        val players = playersInMemory("p1" to flowOf(member("p1", 1)), "p2" to flowOf(member("p2", 2)))
+
+        repository(players = players).observeMyClans().test {
+            assertEquals(listOf(1), awaitItem().ids())
+
+            myProfile.setMyPlayerId("p2")
+            runCurrent()
+            assertEquals(emptyList<Int>(), awaitItem().ids())
+            expectNoEvents()
+
+            network.clanGates.getValue("C2").complete(Unit)
+            assertEquals(listOf(2), awaitItem().ids())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `nothing is emitted before the first load`() = runTest {
+        clansOnServer(1)
+        network.clanGates["C1"] = CompletableDeferred()
+        myProfile.setMyPlayerId("p1")
+
+        repository(players = playersInMemory("p1" to flowOf(member("p1", 1)))).observeMyClans().test {
+            runCurrent()
+            expectNoEvents()
+
+            network.clanGates.getValue("C1").complete(Unit)
+            assertEquals(listOf(1), awaitItem().ids())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `a changed profile cancels the clans that are still loading`() = runTest {
+        clansOnServer(1, 2)
+        network.clanGates["C1"] = CompletableDeferred()
+        myProfile.setMyPlayerId("p1")
+        val players = playersInMemory("p1" to flowOf(member("p1", 1)), "p2" to flowOf(member("p2", 2)))
+
+        repository(players = players).observeMyClans().test {
+            runCurrent()
+            assertEquals(listOf("clan:C1"), network.requests.map { it.key })
+
+            myProfile.setMyPlayerId("p2")
+            runCurrent()
+
+            assertEquals(listOf("C1"), network.cancelledClans)
+            assertEquals(listOf(2), expectMostRecentItem().ids())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `a stored profile with the same clans does not load them again`() = runTest {
+        clansOnServer(1, 2)
+        myProfile.setMyPlayerId("p1")
+        val profile = MutableStateFlow<Player?>(member("p1", 1, rank = 10))
+
+        repository(players = playersInMemory("p1" to profile)).observeMyClans().test {
+            assertEquals(listOf(1), awaitItem().ids())
+
+            profile.value = member("p1", 1, rank = 9)
+            runCurrent()
+            expectNoEvents()
+            assertEquals(listOf("clan:C1"), network.requests.map { it.key })
+
+            profile.value = member("p1", 1, 2, rank = 9)
+            assertEquals(listOf(1, 2), awaitItem().ids())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `a database failure gives no clans and is logged`() = runTest {
+        myProfile.setMyPlayerId("p1")
+        val players = playersInMemory("p1" to flow { throw SQLException("disk I/O error") })
+
+        assertEquals(emptyList<ClanSummary>(), repository(players = players).observeMyClans().first())
+        assertTrue(log.warnings.single().second is SQLException)
     }
 
     @Test
