@@ -336,6 +336,14 @@ class ScoreDetailsScreenTest {
     }
 
     @Test
+    fun `summary has a dash for an unknown rank`() {
+        show(ranked.copy(rank = 0))
+
+        assertIn(ScoreSummaryTag, "#—")
+        assertNotIn(ScoreSummaryTag, "#0")
+    }
+
+    @Test
     fun `mistakes show the value and the label of each segment`() {
         show(ranked.copy(missedNotes = 3, pauses = 2))
 

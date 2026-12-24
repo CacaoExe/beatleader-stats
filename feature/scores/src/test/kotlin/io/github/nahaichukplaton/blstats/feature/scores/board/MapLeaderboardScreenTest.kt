@@ -172,6 +172,22 @@ class MapLeaderboardScreenTest {
     }
 
     @Test
+    fun `unknown ranks are dashes and the rows keep their order`() {
+        show(
+            state = loadedState.copy(yourPlace = myScore.copy(rank = 0)),
+            data = PagingData.from(listOf(entry(1, bob), entry(0, alice))),
+        )
+
+        inside(MyEntryTag, "#—").assertCountEquals(1)
+        inside(YourPlaceTag, "#—").assertCountEquals(1)
+        composeRule.onAllNodes(hasText("#0"), useUnmergedTree = true).assertCountEquals(0)
+        val first = composeRule.onNodeWithText("#1", useUnmergedTree = true).fetchSemanticsNode().positionInRoot.y
+        val second = composeRule.onNode(hasText("#—") and hasAnyAncestor(hasTestTag(MyEntryTag)), true)
+            .fetchSemanticsNode().positionInRoot.y
+        assertTrue("#1 at $first, unknown at $second", first < second)
+    }
+
+    @Test
     fun `row shows rank, name, accuracy, pp and fc or misses`() {
         show()
 

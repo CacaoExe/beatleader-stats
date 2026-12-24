@@ -68,6 +68,7 @@ import io.github.nahaichukplaton.blstats.core.model.MapLeaderboard
 import io.github.nahaichukplaton.blstats.core.model.Player
 import io.github.nahaichukplaton.blstats.core.model.Score
 import io.github.nahaichukplaton.blstats.feature.scores.R
+import io.github.nahaichukplaton.blstats.feature.scores.format.rankNumber
 import io.github.nahaichukplaton.blstats.feature.scores.list.AppendError
 import io.github.nahaichukplaton.blstats.feature.scores.list.AppendLoading
 import io.github.nahaichukplaton.blstats.feature.scores.list.SkeletonCount
@@ -316,7 +317,7 @@ private fun EntryRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = stringResource(R.string.score_rank_value, formatCount(entry.rank, locale)),
+                text = stringResource(R.string.score_rank_value, rankNumber(entry.rank, locale)),
                 modifier = Modifier.defaultMinSize(minWidth = 44.dp),
                 style = MaterialTheme.typography.titleSmall.tabularNumbers(),
                 softWrap = false,
@@ -418,7 +419,7 @@ private fun YourPlaceRow(score: Score, onClick: () -> Unit) {
                 softWrap = false,
             )
             Text(
-                text = stringResource(R.string.score_rank_value, formatCount(score.rank, locale)),
+                text = stringResource(R.string.score_rank_value, rankNumber(score.rank, locale)),
                 style = numbers,
                 softWrap = false,
             )

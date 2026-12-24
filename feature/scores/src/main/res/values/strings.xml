@@ -28,6 +28,8 @@
 
     <string name="score_map_credits" translatable="false">%1$s · %2$s</string>
     <string name="score_rank_value" translatable="false">#%1$s</string>
+    <!-- Вместо числа, когда место на карте неизвестно. -->
+    <string name="score_rank_unknown" translatable="false">—</string>
     <string name="score_pp" translatable="false">PP</string>
 
     <string name="score_accuracy">Accuracy</string>
