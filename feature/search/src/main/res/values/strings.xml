@@ -9,7 +9,7 @@
     <string name="search_player_summary" translatable="false">#%1$s · %2$spp</string>
     <!-- Мировое место рядом с местом в стране: Global #1,234 -->
     <string name="search_player_global_rank" translatable="false">Global #%1$s</string>
-    <!-- Места в стране нет в данных: #— · 12,345.67pp -->
+    <!-- Места нет в данных: #— · 12,345.67pp, Global #— -->
     <string name="search_rank_unknown" translatable="false">—</string>
 
     <string name="search_following_title">Players you follow</string>

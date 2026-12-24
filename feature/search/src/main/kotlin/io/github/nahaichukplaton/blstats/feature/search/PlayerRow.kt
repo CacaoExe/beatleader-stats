@@ -29,6 +29,7 @@ import io.github.nahaichukplaton.blstats.core.designsystem.format.parseHexColor
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.tabularNumbers
 import io.github.nahaichukplaton.blstats.core.model.Player
+import java.util.Locale
 
 /**
  * Как блок-аватар в `ScoreCardSkeleton`: строка не прыгает, когда заглушка сменяется данными.
@@ -74,7 +75,7 @@ internal fun PlayerRow(
 
 /**
  * Ранг и PP. Каждая часть — отдельный `Text(softWrap = false)`: не помещается — переносится часть целиком, а не
- * режется посреди числа. В рейтинге страны без места в стране ([Player.countryRank] равен 0) вместо него тире.
+ * режется посреди числа. Вместо неизвестного места тире: см. [rankText].
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -86,17 +87,16 @@ private fun PlayerSummary(player: Player, countryRank: Boolean) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        val lead = if (countryRank) player.countryRank else player.rank
-        val leadText = if (lead > 0) formatCount(lead, locale) else stringResource(R.string.search_rank_unknown)
+        val lead = rankText(if (countryRank) player.countryRank else player.rank, locale)
         Text(
-            text = stringResource(R.string.search_player_summary, leadText, formatDecimal(player.pp, locale)),
+            text = stringResource(R.string.search_player_summary, lead, formatDecimal(player.pp, locale)),
             style = style,
             color = color,
             softWrap = false,
         )
         if (countryRank) {
             Text(
-                text = stringResource(R.string.search_player_global_rank, formatCount(player.rank, locale)),
+                text = stringResource(R.string.search_player_global_rank, rankText(player.rank, locale)),
                 style = style,
                 color = color,
                 softWrap = false,
@@ -104,6 +104,11 @@ private fun PlayerSummary(player: Player, countryRank: Boolean) {
         }
     }
 }
+
+/** Место в рейтинге. У игроков без PP (конец рейтинга) сервер отдаёт 0: вместо него тире. */
+@Composable
+private fun rankText(rank: Int, locale: Locale): String =
+    if (rank > 0) formatCount(rank, locale) else stringResource(R.string.search_rank_unknown)
 
 /** Флаг, ник и клановые теги; [compact] делает теги меньше для тесных строк. */
 @Composable

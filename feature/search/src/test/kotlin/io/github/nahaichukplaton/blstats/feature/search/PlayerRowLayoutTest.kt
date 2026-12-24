@@ -90,4 +90,12 @@ class PlayerRowLayoutTest {
         assertWhole("#— · 20,000.00pp")
         assertWhole("Global #12,345")
     }
+
+    @Test
+    fun `unknown global rank shows a dash and keeps the country rank`() {
+        show(player.copy(rank = 0))
+
+        assertWhole("#54,321 · 20,000.00pp")
+        assertWhole("Global #—")
+    }
 }
