@@ -44,7 +44,7 @@
 | Активность подписок | `FollowedActivityDestination` | `:feature:search` `followedactivity/` | `FollowedActivityRepository`, `MyProfileRepository` |
 | Профиль игрока | `ProfileDestination` | `:feature:profile`; список скоров — из `:feature:scores` `list/`, соединяет `:app` | `PlayerRepository`, `PlayerAwardsRepository`, `MyProfileRepository`; скоры — `ScoreRepository`, `ListPreferencesRepository` |
 | Детали скора | `ScoreDetailsDestination` | `:feature:scores` `details/` | `ScoreRepository`, `PlayerRepository` (ник для «Поделиться») |
-| Лидерборд карты | `MapLeaderboardDestination` | `:feature:scores` `board/` | `MapLeaderboardRepository`; «Your place» и страна — `ScoreRepository`, `PlayerRepository`, `MyProfileRepository` |
+| Лидерборд карты (строка открывает скор, аватар — профиль) | `MapLeaderboardDestination` | `:feature:scores` `board/` | `MapLeaderboardRepository`; «Your place» и страна — `ScoreRepository`, `PlayerRepository`, `MyProfileRepository` |
 | Хайлайт и реплей | `HighlightDestination` | `:feature:highlights`, реплей в WebView | `PreviewRepository`, `replay.beatleader.com` |
 | Сравнение | `CompareDestination` | `:feature:compare`, граф в `:app` `navigation/CompareNavigation.kt` | `ComparePlayersUseCase` поверх `PlayerRepository` и `ScoreRepository`; `PinnedComparisonRepository`, `MyProfileRepository`, `ListPreferencesRepository` |
 | Выбор игрока для сравнения | `ComparePickDestination` | `SearchRoute` из `:feature:search`, граф в `CompareNavigation.kt` | как у поиска |

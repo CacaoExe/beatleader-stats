@@ -1,12 +1,22 @@
 package io.github.nahaichukplaton.blstats.feature.scores.board
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -14,7 +24,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
 import androidx.paging.PagingData
@@ -31,6 +44,7 @@ import io.github.nahaichukplaton.blstats.core.model.Player
 import io.github.nahaichukplaton.blstats.core.testing.data.SampleData
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -175,14 +189,82 @@ class MapLeaderboardScreenTest {
         composeRule.onNodeWithText("97.12%").assertExists()
     }
 
+    private val bobText = "\uD83C\uDDEB\uD83C\uDDF7 Bob"
+
+    private fun avatarOf(name: String) = composeRule.onNode(hasContentDescription("Open profile of $name"))
+
     @Test
-    fun `tapping a row opens the player`() {
+    fun `tapping a row opens the score`() {
         val events = mutableListOf<MapLeaderboardEvent>()
         show(onEvent = events::add)
 
-        composeRule.onNodeWithText("\uD83C\uDDEB\uD83C\uDDF7 Bob").performClick()
+        composeRule.onNodeWithText(bobText).performClick()
+
+        assertEquals(listOf<MapLeaderboardEvent>(MapLeaderboardEvent.OpenScore(1)), events)
+    }
+
+    @Test
+    fun `tapping an avatar opens the player only`() {
+        val events = mutableListOf<MapLeaderboardEvent>()
+        show(onEvent = events::add)
+
+        avatarOf("Bob").performClick()
 
         assertEquals(listOf<MapLeaderboardEvent>(MapLeaderboardEvent.OpenPlayer(bob.id)), events)
+    }
+
+    @Test
+    fun `avatar target is 48dp up to its corners and the row takes the rest`() {
+        val events = mutableListOf<MapLeaderboardEvent>()
+        show(onEvent = events::add)
+
+        val target = avatarOf("Bob").assertWidthIsEqualTo(48.dp).assertHeightIsEqualTo(48.dp)
+        target.performTouchInput { click(topLeft + Offset(1f, 1f)) }
+        target.performTouchInput { click(bottomRight - Offset(1f, 1f)) }
+        target.performTouchInput { click(centerLeft - Offset(2f, 0f)) }
+        target.performTouchInput { click(centerRight + Offset(2f, 0f)) }
+
+        val player = MapLeaderboardEvent.OpenPlayer(bob.id)
+        val score = MapLeaderboardEvent.OpenScore(1)
+        assertEquals(listOf(player, player, score, score), events)
+    }
+
+    @Test
+    fun `row and avatar are announced as separate actions`() {
+        val events = mutableListOf<MapLeaderboardEvent>()
+        show(onEvent = events::add)
+
+        val row = composeRule.onNodeWithText(bobText)
+        val config = row.fetchSemanticsNode().config
+        assertEquals("Open score", config[SemanticsActions.OnClick].label)
+        assertFalse("the row must not repeat the avatar", config.contains(SemanticsProperties.ContentDescription))
+        row.performSemanticsAction(SemanticsActions.OnClick)
+        avatarOf("Bob")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .performSemanticsAction(SemanticsActions.OnClick)
+
+        assertEquals(listOf(MapLeaderboardEvent.OpenScore(1), MapLeaderboardEvent.OpenPlayer(bob.id)), events)
+    }
+
+    @Test
+    fun `my row says it is mine together with its action`() {
+        show()
+
+        val mine = composeRule.onNode(hasStateDescription("You")).fetchSemanticsNode().config
+        assertEquals("Open score", mine[SemanticsActions.OnClick].label)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `bigger avatar target does not change the row`() {
+        show()
+
+        val row = composeRule.onNode(hasText("#1") and hasClickAction()).assertHeightIsEqualTo(56.dp)
+        val left = row.fetchSemanticsNode().positionInRoot.x
+        val name = composeRule.onNodeWithText(bobText, useUnmergedTree = true).fetchSemanticsNode().positionInRoot.x
+        // 12 dp поля, 44 dp номер, 8 dp зазор, 40 dp аватар, 8 dp зазор.
+        val expected = with(composeRule.density) { 112.dp.toPx() }
+        assertEquals(expected, name - left, 1f)
     }
 
     @Test
