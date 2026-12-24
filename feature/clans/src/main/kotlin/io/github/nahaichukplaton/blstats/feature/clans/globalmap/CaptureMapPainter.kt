@@ -20,7 +20,6 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.nahaichukplaton.blstats.core.designsystem.format.parseHexColor
 
 /** Яркость, с которой точка видна и на самом светлом месте фона любой темы (оранжевый низ Dusk): контраст 3 к 1. */
@@ -58,7 +57,20 @@ internal fun visibleOnDark(color: Color): Color {
     return result
 }
 
-/** @property tags тег в размерах [TagShrinks]; пусто, если у участка нет клана. */
+/**
+ * Размеры тега в dp от крупного к мелкому для участка радиусом [radius].
+ *
+ * Последний от шрифта не зависит: карта от него не растёт, и с одними крупными размерами маленькие кланы остались бы
+ * без тегов.
+ */
+internal fun tagFontSizes(radius: Float, fontScale: Float): List<Float> {
+    val full = MinTagSize + radius * TagSizePerRadius
+    val scale = fontScale.coerceAtMost(MaxTagFontScale)
+    val scaled = TagShrinks.map { (full * it).coerceAtLeast(MinTagSize) * scale }.distinct()
+    return if (scaled.last() > MinTagSize) scaled + MinTagSize else scaled
+}
+
+/** @property tags тег в размерах [tagFontSizes]; пусто, если у участка нет клана. */
 internal class TerritoryLook(val territory: MapTerritory, val color: Int, val tags: List<TextLayoutResult>)
 
 /** Тексты тегов измеряются здесь один раз, во всех размерах; отрисовка только выбирает готовый. */
@@ -70,20 +82,18 @@ internal fun rememberCaptureMapPainter(layout: GlobalMapLayout): CaptureMapPaint
     val noColor = MaterialTheme.colorScheme.primary
     val noOwner = MaterialTheme.colorScheme.onSurfaceVariant
     val density = LocalDensity.current
-    val fontShrink = density.fontScale.coerceAtMost(MaxTagFontScale) / density.fontScale
     return remember(layout, measurer, base, tagColor, noColor, noOwner, density) {
         val looks = layout.territories.map { territory ->
             val clan = territory.clan
             val color = if (clan == null) noOwner else parseHexColor(clan.color) ?: noColor
-            val fullSize = MinTagSize + territory.radius * TagSizePerRadius
             TerritoryLook(
                 territory = territory,
                 color = visibleOnDark(color).toArgb(),
                 tags = if (clan == null) {
                     emptyList()
                 } else {
-                    TagShrinks.map { (fullSize * it).coerceAtLeast(MinTagSize) }.distinct().map { value ->
-                        val size = (value * fontShrink).sp
+                    tagFontSizes(territory.radius, density.fontScale).map { value ->
+                        val size = with(density) { value.dp.toSp() }
                         val style = base.copy(
                             color = tagColor,
                             fontSize = size,
