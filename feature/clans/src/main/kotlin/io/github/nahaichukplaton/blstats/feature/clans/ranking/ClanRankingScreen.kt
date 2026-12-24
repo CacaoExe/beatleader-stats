@@ -98,8 +98,9 @@ fun ClanRankingScreen(
             placeholder = stringResource(R.string.clans_search_hint),
             onSearch = {
                 onEvent(ClanRankingEvent.SearchSubmitted)
-                // Если поиск по этому тексту не удался, «Search» его повторяет.
-                if (clans?.loadState?.refresh is LoadState.Error) onRetry()
+                // Если поиск по этому тексту не удался, «Search» его повторяет. Список другого текста не трогаем.
+                val sameText = shown?.search == state.query.trim()
+                if (sameText && clans?.loadState?.refresh is LoadState.Error) onRetry()
             },
             modifier = Modifier
                 .fillMaxWidth()

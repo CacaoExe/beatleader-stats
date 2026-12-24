@@ -314,6 +314,20 @@ class ClanRankingScreenTest {
     }
 
     @Test
+    fun `search key does not repeat a failed search for another text`() {
+        val failed = LoadState.Error(DataErrorException(DataError.Network))
+        show(search = "cat", data = page(emptyList(), refresh = failed))
+        // Набрали «dog», а список ещё от «cat»: задержка не прошла.
+        state = state.copy(query = "dog")
+        composeRule.waitForIdle()
+
+        composeRule.onNode(hasSetTextAction()).performClick()
+        composeRule.onNode(hasSetTextAction()).performImeAction()
+
+        assertEquals(listOf<ClanRankingEvent>(ClanRankingEvent.SearchSubmitted), events)
+    }
+
+    @Test
     fun `clear button empties the search`() {
         show(search = "cat")
 
