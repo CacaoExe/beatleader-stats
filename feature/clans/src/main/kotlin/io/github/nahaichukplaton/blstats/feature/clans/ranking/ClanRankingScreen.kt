@@ -29,7 +29,6 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsSearchField
 import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsSectionHeader
 import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsSortMenu
-import io.github.nahaichukplaton.blstats.core.designsystem.component.ScoreCardSkeleton
 import io.github.nahaichukplaton.blstats.core.model.ClanSort
 import io.github.nahaichukplaton.blstats.core.model.ClanSummary
 import io.github.nahaichukplaton.blstats.feature.clans.R
@@ -207,7 +206,7 @@ private fun LazyListScope.ranking(
                 else -> stringResource(R.string.clans_search_empty_description, query.search)
             }
         },
-        skeleton = { shimmer -> ScoreCardSkeleton(shimmer = shimmer) },
+        skeleton = { shimmer -> ClanRowSkeleton(numberWidth = numberColumn, shimmer = shimmer) },
         onRetry = onRetry,
         row = { index, clan ->
             ClanRankingRow(

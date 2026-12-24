@@ -58,6 +58,9 @@ private val Idle = LoadState.NotLoading(endOfPaginationReached = true)
 
 private const val PageSize = 20
 
+/** Сколько заглушек показывает `indexedPagedRows`. */
+private const val SkeletonRows = 6
+
 /** Настоящая постраничная загрузка [clans]; при [failFirst] первая попытка падает. */
 private class ClanPages(private val clans: List<ClanSummary>, private var failFirst: Boolean = false) :
     PagingSource<Int, ClanSummary>() {
@@ -487,6 +490,28 @@ class ClanRankingScreenTest {
         composeRule.waitForIdle()
         val withoutNumbers = tagLeft("UKR")
         assertTrue("$withoutNumbers, with numbers $withNumbers", withoutNumbers < withNumbers - 40f)
+    }
+
+    @Test
+    fun `loading rows are as high as clan rows`() = assertSkeletonHeight(fontScale = 1f)
+
+    @Test
+    fun `loading rows are as high as clan rows at a larger font`() = assertSkeletonHeight(fontScale = 1.3f)
+
+    /** Высота строки и заглушки совпадает: после загрузки список не сдвигается. */
+    private fun assertSkeletonHeight(fontScale: Float) {
+        show(fontScale = fontScale)
+        val row = composeRule.onNodeWithText("CATT").getUnclippedBoundsInRoot()
+
+        ranking = rankingOf(data = page(emptyList(), refresh = LoadState.Loading))
+        // Блик заглушек бесконечный: ждать покоя нельзя.
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodes(hasContentDescription("Loading")).fetchSemanticsNodes().isNotEmpty()
+        }
+        val block = composeRule.onNodeWithContentDescription("Loading").getUnclippedBoundsInRoot()
+        val skeleton = (block.bottom - block.top - 8.dp * (SkeletonRows - 1)) / SkeletonRows
+
+        assertEquals((row.bottom - row.top).value, skeleton.value, 0.1f)
     }
 
     @Test

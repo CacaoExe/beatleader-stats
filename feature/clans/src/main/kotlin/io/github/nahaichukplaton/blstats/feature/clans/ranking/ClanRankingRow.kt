@@ -1,14 +1,8 @@
 package io.github.nahaichukplaton.blstats.feature.clans.ranking
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,9 +35,6 @@ import io.github.nahaichukplaton.blstats.feature.clans.playersText
 import kotlin.math.roundToInt
 import io.github.nahaichukplaton.blstats.core.designsystem.R as DsR
 
-/** С этого масштаба шрифта номер стоит над названием: в своём столбце он не оставил бы места значениям. */
-private const val StackedNumberFontScale = 1.5f
-
 /** Самый широкий номер: кланов чуть больше двух с половиной тысяч, а цифры в столбце одной ширины. */
 private const val WidestNumber = 9999
 
@@ -73,46 +64,43 @@ internal fun rememberNumberWidth(): Dp {
 @Composable
 internal fun ClanRankingRow(clan: ClanSummary, sort: ClanSort, number: Int?, numberWidth: Dp?, onClick: () -> Unit) {
     val spoken = spokenRow(clan = clan, sort = sort, number = number)
-    val stackNumber = LocalDensity.current.fontScale >= StackedNumberFontScale
+    val stackNumber = isNumberStacked()
     BlStatsCard(modifier = Modifier.semantics { contentDescription = spoken }, onClick = onClick, glow = true) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ClanRowLayout(
+            numberWidth = numberWidth,
+            number = { if (number != null) RowNumber(number) },
+            icon = { ClanIcon(iconUrl = clan.iconUrl, size = ClanRowIconSize) },
         ) {
-            if (numberWidth != null && !stackNumber) {
-                Box(modifier = Modifier.widthIn(min = numberWidth)) { if (number != null) RowNumber(number) }
-            }
-            ClanIcon(iconUrl = clan.iconUrl, size = 48.dp)
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                    itemVerticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (number != null && stackNumber) RowNumber(number)
-                    ClanTag(tag = clan.tag, color = parseHexColor(clan.color))
-                    Text(
-                        text = clan.name,
-                        style = MaterialTheme.typography.titleSmall,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    RowValue(text = sortValue(clan, sort), highlighted = sort != ClanSort.Players)
-                    RowValue(text = playersText(clan.playersCount), highlighted = sort == ClanSort.Players)
-                }
+                if (number != null && stackNumber) RowNumber(number)
+                ClanTag(tag = clan.tag, color = parseHexColor(clan.color))
+                Text(
+                    text = clan.name,
+                    style = clanNameStyle(),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                RowValue(text = sortValue(clan, sort), highlighted = sort != ClanSort.Players)
+                RowValue(text = playersText(clan.playersCount), highlighted = sort == ClanSort.Players)
             }
         }
     }
 }
+
+@Composable
+internal fun clanNameStyle(): TextStyle = MaterialTheme.typography.titleSmall
+
+@Composable
+internal fun clanValueStyle(): TextStyle = MaterialTheme.typography.labelMedium.tabularNumbers()
 
 @Composable
 private fun numberText(number: Int): String = stringResource(R.string.clan_rank, formatCount(number, currentLocale()))
@@ -130,7 +118,7 @@ private fun RowNumber(number: Int) {
 private fun RowValue(text: String, highlighted: Boolean) {
     Text(
         text = text,
-        style = MaterialTheme.typography.labelMedium.tabularNumbers(),
+        style = clanValueStyle(),
         color = if (highlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
         softWrap = false,
     )
