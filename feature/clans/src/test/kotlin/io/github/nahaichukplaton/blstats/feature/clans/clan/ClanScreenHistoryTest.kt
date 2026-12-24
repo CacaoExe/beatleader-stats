@@ -5,12 +5,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
@@ -41,6 +43,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 private const val SCROLL_MILLIS = 1_000L
+private const val FLAG = "\uD83C\uDDFA\uD83C\uDDE6"
+private const val LIST_PADDING = 16f
 
 /** История на экране клана. Правило v2, потому что в этих тестах живёт график Vico. */
 @RunWith(RobolectricTestRunner::class)
@@ -57,6 +61,9 @@ class ClanScreenHistoryTest {
         ClanUiState(tag = "UKR", header = ClanHeader.Loaded(SampleClans.ukrDetails), history = null),
     )
 
+    /** `false` — поверх экрана открыт другой, например профиль игрока. */
+    private var isOpen by mutableStateOf(true)
+
     private fun show(onEvent: (ClanEvent) -> Unit = {}) {
         val idle = LoadState.NotLoading(endOfPaginationReached = true)
         val players = (1..60).map { SampleData.alice.copy(id = "p$it", name = "Player $it") }
@@ -65,7 +72,13 @@ class ClanScreenHistoryTest {
                 val members = remember {
                     MutableStateFlow(PagingData.from(players, sourceLoadStates = LoadStates(idle, idle, idle)))
                 }.collectAsLazyPagingItems()
-                ClanScreen(state = state, members = members, maps = null, onEvent = onEvent)
+                // Навигация хранит состояние закрытого экрана так же.
+                val stateHolder = rememberSaveableStateHolder()
+                if (isOpen) {
+                    stateHolder.SaveableStateProvider("clan") {
+                        ClanScreen(state = state, members = members, maps = null, onEvent = onEvent)
+                    }
+                }
             }
         }
     }
@@ -90,6 +103,65 @@ class ClanScreenHistoryTest {
             Snapshot.sendApplyNotifications()
         }
         composeRule.mainClock.advanceTimeBy(SCROLL_MILLIS)
+    }
+
+    /** История приходит пустой, пока экран закрыт. */
+    private fun finishWithoutHistoryWhileAway() {
+        switchTo(open = false)
+        finishWithoutHistory()
+        switchTo(open = true)
+    }
+
+    private fun switchTo(open: Boolean) {
+        composeRule.runOnUiThread {
+            isOpen = open
+            Snapshot.sendApplyNotifications()
+        }
+        composeRule.mainClock.advanceTimeBy(SCROLL_MILLIS)
+    }
+
+    private fun topOf(text: String) = composeRule.onNodeWithText(text).fetchSemanticsNode().positionInRoot.y
+
+    @Test
+    fun `the list keeps its place when the history turns out empty behind another screen`() {
+        showLoadingScrolledBy(1_000f)
+        val before = topOf("$FLAG Player 11")
+
+        finishWithoutHistoryWhileAway()
+
+        assertEquals(before, topOf("$FLAG Player 11"), 1f)
+    }
+
+    @Test
+    fun `returning to a page without history shifts the list only once`() {
+        showLoadingScrolledBy(1_000f)
+        finishWithoutHistoryWhileAway()
+        val before = topOf("$FLAG Player 11")
+
+        switchTo(open = false)
+        switchTo(open = true)
+
+        assertEquals(before, topOf("$FLAG Player 11"), 1f)
+    }
+
+    @Test
+    fun `returning to a page whose history was on top shows the tabs`() {
+        showLoadingScrolledBy(100f)
+
+        finishWithoutHistoryWhileAway()
+
+        assertEquals(LIST_PADDING, topOf("Members"), 1f)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h200dp")
+    fun `tabs are shown when the placeholder that filled a low screen goes away`() {
+        showLoadingScrolledBy(100f)
+        composeRule.onAllNodes(hasText("Members")).assertCountEquals(0)
+
+        finishWithoutHistory()
+
+        assertEquals(LIST_PADDING, topOf("Members"), 1f)
     }
 
     private fun assertRowsStay(scrolledBy: Float) {
