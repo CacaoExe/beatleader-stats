@@ -10,11 +10,13 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
@@ -24,6 +26,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
@@ -236,6 +239,10 @@ class ClanScreenHistoryTest {
         assertEquals(listOf<ClanEvent>(ClanEvent.HistoryModeSelected(ClanHistoryMode.Pp)), events)
     }
 
+    /** По самому слову: посередине строки у раскрытой карточки стоит переключатель. */
+    private fun tapTitle() =
+        composeRule.onNodeWithText("History").performTouchInput { click(centerLeft + Offset(30f, 0f)) }
+
     @Test
     fun `history is one row until it is expanded`() {
         state = ClanUiState(tag = "UKR", header = state.header, history = SampleClans.history)
@@ -245,11 +252,11 @@ class ClanScreenHistoryTest {
         composeRule.onNodeWithTag(ClanHistoryChartTag).assertDoesNotExist()
         val collapsedTabs = tabsTop()
 
-        composeRule.onNodeWithText("History").performClick()
+        tapTitle()
         composeRule.onNodeWithTag(ClanHistoryChartTag).assertIsDisplayed()
         assertTrue("the chart must push the tabs down", tabsTop() - collapsedTabs > 200f)
 
-        composeRule.onNodeWithText("History").performClick()
+        tapTitle()
         composeRule.onNodeWithTag(ClanHistoryChartTag).assertDoesNotExist()
         assertEquals(collapsedTabs, tabsTop(), 0f)
     }
@@ -263,11 +270,11 @@ class ClanScreenHistoryTest {
         composeRule.waitForIdle()
         val before = topOf("History")
 
-        composeRule.onNodeWithText("History").performClick()
+        tapTitle()
         composeRule.onNodeWithTag(ClanHistoryChartTag).assertExists()
         assertEquals("expanded", before, topOf("History"), 0f)
 
-        composeRule.onNodeWithText("History").performClick()
+        tapTitle()
         composeRule.onNodeWithTag(ClanHistoryChartTag).assertDoesNotExist()
         assertEquals("collapsed", before, topOf("History"), 0f)
     }
@@ -348,7 +355,7 @@ class ClanScreenHistoryTest {
 
     private data class CardCase(val expanded: Boolean, val mode: ClanHistoryMode, val width: Int, val fontScale: Float)
 
-    /** Одна высота нужна при любой ширине и шрифте: на крупном переключатель переносится под подпись оси. */
+    /** Одна высота нужна при любой ширине и шрифте: на крупном переключатель переносится под заголовок. */
     @Test
     @Config(qualifiers = "w420dp-h2000dp")
     fun `placeholder is as high as the card in both states and modes`() {

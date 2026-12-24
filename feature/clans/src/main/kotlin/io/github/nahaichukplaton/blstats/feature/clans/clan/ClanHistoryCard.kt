@@ -3,16 +3,14 @@ package io.github.nahaichukplaton.blstats.feature.clans.clan
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,10 +19,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -34,6 +31,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
 import com.patrykandpatrick.vico.compose.cartesian.Zoom
@@ -71,7 +69,10 @@ internal const val ClanHistoryChartTag = "clan-history-chart"
 internal const val ClanHistoryAxisTag = "clan-history-axis"
 
 private val ChartHeight = 200.dp
+private val CardPadding = 16.dp
 private val TitleRowMinHeight = 48.dp
+private val TitleRowPadding = 12.dp
+private val ArrowSize = 24.dp
 private const val HalfTurn = 180f
 
 /**
@@ -106,10 +107,9 @@ internal fun ClanHistoryPlaceholder(expanded: Boolean, modifier: Modifier = Modi
 }
 
 /**
- * Карточка, общая для готовой и заглушки. Свёрнутая — одна строка [HistoryTitleRow], раскрытая — ещё подпись оси Y,
- * переключатель и [chart]; он получает эту подпись для своего описания.
+ * Карточка, общая для готовой и заглушки. Свёрнутая — одна строка [HistoryHeader], раскрытая — ещё переключатель в
+ * этой строке, под ней подпись оси Y и [chart]; он получает эту подпись для своего описания.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HistoryCardFrame(
     mode: ClanHistoryMode,
@@ -119,55 +119,22 @@ private fun HistoryCardFrame(
     chart: @Composable (axisTitle: String) -> Unit,
 ) {
     BlStatsCard(modifier = modifier.fillMaxWidth()) {
-        HistoryTitleRow(expanded = expanded, onClick = { onEvent(ClanEvent.HistoryExpandedChanged(!expanded)) })
+        HistoryHeader(expanded = expanded, mode = mode, onEvent = onEvent)
         // Без анимации размера, как описание клана.
         if (!expanded) return@BlStatsCard
         Column(
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            modifier = Modifier.padding(start = CardPadding, end = CardPadding, bottom = CardPadding),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             val axisTitle = stringResource(mode.axisTitle)
-            // На крупном шрифте переключатель уходит под подпись оси целиком.
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                AxisTitle(mode)
-                BlStatsSegmentedSwitch(
-                    options = ClanHistoryMode.entries,
-                    selected = mode,
-                    label = {
-                        stringResource(
-                            when (it) {
-                                ClanHistoryMode.Captured -> R.string.clan_history_captured
-                                ClanHistoryMode.Pp -> R.string.clan_history_pp
-                            },
-                        )
-                    },
-                    onSelect = { onEvent(ClanEvent.HistoryModeSelected(it)) },
-                )
-            }
-            chart(axisTitle)
-        }
-    }
-}
-
-/**
- * Подпись оси Y. Место занимают обе подписи, видна одна: иначе в одном режиме переключатель переносился бы, а в другом
- * нет, и высота карточки менялась бы. TalkBack подпись пропускает: те же слова начинают описание графика.
- */
-@Composable
-private fun AxisTitle(mode: ClanHistoryMode) {
-    Box(modifier = Modifier.clearAndSetSemantics { testTag = ClanHistoryAxisTag }) {
-        ClanHistoryMode.entries.forEach { option ->
+            // TalkBack подпись оси Y пропускает: те же слова начинают описание графика.
             Text(
-                text = stringResource(option.axisTitle),
+                text = axisTitle,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.alpha(if (option == mode) 1f else 0f),
+                modifier = Modifier.clearAndSetSemantics { testTag = ClanHistoryAxisTag },
             )
+            chart(axisTitle)
         }
     }
 }
@@ -178,6 +145,81 @@ private val ClanHistoryMode.axisTitle: Int
         ClanHistoryMode.Pp -> R.string.clan_history_axis_pp
     }
 
+/**
+ * Строка заголовка и, если карточка [expanded], переключатель в ней же, слева от стрелки. Когда места в строке мало
+ * (узкий экран, крупный шрифт), переключатель встаёт под неё. Раскладка та же, что у карточки истории в профиле.
+ *
+ * Переключатель лежит поверх строки, а не внутри: иначе его семантика слилась бы с кнопкой заголовка.
+ */
+@Composable
+private fun HistoryHeader(expanded: Boolean, mode: ClanHistoryMode, onEvent: (ClanEvent) -> Unit) {
+    val inset = BlStatsTheme.shapes.cardContentInset
+    Layout(
+        content = {
+            HistoryTitleRow(expanded = expanded, onClick = { onEvent(ClanEvent.HistoryExpandedChanged(!expanded)) })
+            if (expanded) {
+                HistoryModeSwitch(mode = mode, onModeSelected = { onEvent(ClanEvent.HistoryModeSelected(it)) })
+            }
+        },
+    ) { measurables, constraints ->
+        // Забираем боковой отступ, который `BlStatsCard` положил вокруг содержимого, чтобы нажимались и края строки.
+        val side = inset.roundToPx()
+        val rowWidth = constraints.maxWidth + side * 2
+        val padding = CardPadding.roundToPx()
+        val gap = TitleRowPadding.roundToPx()
+        val title = measurables.first()
+        val switch = measurables.getOrNull(1)?.measure(Constraints())
+        val switchWidth = switch?.width ?: 0
+        val switchHeight = switch?.height ?: 0
+        val fits = title.maxIntrinsicWidth(Constraints.Infinity) + switchWidth + gap * 2 <= rowWidth
+        val row = title.measure(
+            Constraints(
+                minWidth = rowWidth,
+                maxWidth = rowWidth,
+                minHeight = if (switch != null && fits) switchHeight + gap * 2 else 0,
+            ),
+        )
+        // На экране 320 dp при шрифте 2 «Captured» у капсулы не помещается и в свою строку: слово разорвалось бы.
+        // Уменьшаем переключатель целиком.
+        val ownRowWidth = constraints.maxWidth - padding * 2
+        val scale = if (switchWidth > ownRowWidth) ownRowWidth.toFloat() / switchWidth else 1f
+        val ownRowHeight = (switchHeight * scale).roundToInt()
+        val height = if (switch == null || fits) row.height else row.height + ownRowHeight + gap
+        layout(constraints.maxWidth, height) {
+            row.placeRelative(-side, 0)
+            val end = constraints.maxWidth - padding
+            if (fits) {
+                val x = end - switchWidth - ArrowSize.roundToPx() - gap
+                switch?.placeRelative(x, (row.height - switchHeight) / 2)
+            } else {
+                // Слой уменьшает к середине, поэтому совмещаем середины.
+                val x = end - ((switchWidth * scale).roundToInt() + switchWidth) / 2
+                switch?.placeRelativeWithLayer(x, row.height + (ownRowHeight - switchHeight) / 2) {
+                    scaleX = scale
+                    scaleY = scale
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistoryModeSwitch(mode: ClanHistoryMode, onModeSelected: (ClanHistoryMode) -> Unit) {
+    BlStatsSegmentedSwitch(
+        options = ClanHistoryMode.entries,
+        selected = mode,
+        label = {
+            stringResource(
+                when (it) {
+                    ClanHistoryMode.Captured -> R.string.clan_history_captured
+                    ClanHistoryMode.Pp -> R.string.clan_history_pp
+                },
+            )
+        },
+        onSelect = onModeSelected,
+    )
+}
+
 /** Заголовок во всю ширину карточки: нажатие раскрывает и сворачивает её. Рябь обрезает форма карточки. */
 @Composable
 private fun HistoryTitleRow(expanded: Boolean, onClick: () -> Unit) {
@@ -185,13 +227,6 @@ private fun HistoryTitleRow(expanded: Boolean, onClick: () -> Unit) {
     val state = stringResource(if (expanded) R.string.clan_history_expanded else R.string.clan_history_collapsed)
     Row(
         modifier = Modifier
-            .layout { measurable, constraints ->
-                // Забираем боковой отступ, который `BlStatsCard` положил вокруг содержимого, чтобы нажимались и края.
-                val extra = (inset * 2).roundToPx()
-                val width = constraints.maxWidth + extra
-                val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-                layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
-            }
             .clickable(
                 onClickLabel = stringResource(if (expanded) R.string.clan_history_hide else R.string.clan_history_show),
                 role = Role.Button,
@@ -202,7 +237,7 @@ private fun HistoryTitleRow(expanded: Boolean, onClick: () -> Unit) {
                 stateDescription = state
             }
             .heightIn(min = TitleRowMinHeight)
-            .padding(horizontal = inset + 16.dp, vertical = 12.dp),
+            .padding(horizontal = inset + CardPadding, vertical = TitleRowPadding),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -211,7 +246,7 @@ private fun HistoryTitleRow(expanded: Boolean, onClick: () -> Unit) {
             painter = painterResource(DsR.drawable.ds_ic_arrow_drop_down),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.rotate(if (expanded) HalfTurn else 0f),
+            modifier = Modifier.size(ArrowSize).rotate(if (expanded) HalfTurn else 0f),
         )
     }
 }
