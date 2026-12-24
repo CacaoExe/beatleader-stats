@@ -213,8 +213,43 @@ class ClanScreenTest {
             ),
         )
 
-        mapRow("Falling Stars").assert(hasText("+1.60pp ahead"))
-        mapRow("Moonlight Run").assert(hasText("-0.40pp behind"))
+        mapRow("Falling Stars").assert(hasText("+1.60pp")).assert(hasText("ahead"))
+        mapRow("Moonlight Run").assert(hasText("-0.40pp")).assert(hasText("behind"))
+        // TalkBack читает фразу целиком, а не число и слово по отдельности.
+        mapRow("Falling Stars").assert(hasContentDescription("1.60pp ahead"))
+        mapRow("Moonlight Run").assert(hasContentDescription("0.40pp behind"))
+    }
+
+    @Test
+    fun `a difference that rounds to zero is a tie`() {
+        show(
+            state = mapsTab.copy(mapSort = ClanMapSort.EasiestToLose),
+            maps = listOf(
+                SampleClans.maps[0].copy(pp = ClanMapPp.Lead(0.0)),
+                SampleClans.maps[1].copy(pp = ClanMapPp.Deficit(0.004)),
+            ),
+        )
+
+        listOf("Falling Stars", "Moonlight Run").forEach { name ->
+            mapRow(name).assert(hasText("Tied")).assert(!hasText("0.00pp", substring = true))
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h800dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `lead and deficit stay whole on a narrow screen at font scale 2`() {
+        show(
+            state = mapsTab.copy(mapSort = ClanMapSort.EasiestToCapture, header = headerWith(description = "")),
+            fontScale = 2f,
+            maps = listOf(SampleClans.maps[1].copy(pp = ClanMapPp.Deficit(123.45))),
+        )
+        composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(1)
+
+        val row = hasAnyAncestor(hasClickAction())
+        listOf("-123.45pp", "behind").forEach { text ->
+            assertWholeOnOneLine(text, composeRule.onNode(hasText(text) and row, useUnmergedTree = true))
+        }
     }
 
     @Test
@@ -228,7 +263,7 @@ class ClanScreenTest {
         composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(1)
 
         val row = hasAnyAncestor(hasClickAction())
-        listOf("Captured", "+1,234.56pp ahead", "93.21%").forEach { text ->
+        listOf("Captured", "+1,234.56pp", "ahead", "93.21%").forEach { text ->
             assertWholeOnOneLine(text, composeRule.onNode(hasText(text) and row, useUnmergedTree = true))
         }
     }

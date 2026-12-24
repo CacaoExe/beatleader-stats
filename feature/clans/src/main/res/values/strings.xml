@@ -60,8 +60,14 @@
     <string name="clan_map_sort_easiest_to_capture">Easiest to capture</string>
     <string name="clan_map_captured">Captured</string>
     <string name="clan_map_rank_on_map">Clan rank #%1$s</string>
-    <string name="clan_map_lead">+%1$spp ahead</string>
-    <string name="clan_map_deficit">-%1$spp behind</string>
+    <!-- Запас и отставание: число и слово стоят отдельно, TalkBack читает строки spoken. -->
+    <string name="clan_map_lead_value">+%1$spp</string>
+    <string name="clan_map_ahead">ahead</string>
+    <string name="clan_map_lead_spoken">%1$spp ahead</string>
+    <string name="clan_map_deficit_value">-%1$spp</string>
+    <string name="clan_map_behind">behind</string>
+    <string name="clan_map_deficit_spoken">%1$spp behind</string>
+    <string name="clan_map_tied">Tied</string>
     <string name="clan_history_title">History</string>
     <string name="clan_history_captured">Captured</string>
     <string name="clan_history_pp">PP</string>
