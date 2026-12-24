@@ -3,17 +3,24 @@ package io.github.nahaichukplaton.blstats.feature.clans.clan
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.paging.testing.asSnapshot
+import io.github.nahaichukplaton.blstats.core.data.repository.ListPreferencesRepository
 import io.github.nahaichukplaton.blstats.core.model.ClanHistoryPoint
 import io.github.nahaichukplaton.blstats.core.model.ClanMapSort
 import io.github.nahaichukplaton.blstats.core.model.ClanMemberSort
 import io.github.nahaichukplaton.blstats.core.model.DataError
+import io.github.nahaichukplaton.blstats.core.testing.repository.FakeListPreferencesRepository
 import io.github.nahaichukplaton.blstats.feature.clans.FakeClanRepository
 import io.github.nahaichukplaton.blstats.feature.clans.SampleClans
 import io.github.nahaichukplaton.blstats.feature.clans.navigation.ClanDestination
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -23,8 +30,10 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -41,6 +50,7 @@ class ClanViewModelTest {
         dispatcher: CoroutineDispatcher = StandardTestDispatcher(testScheduler),
         handle: SavedStateHandle = SavedStateHandle(mapOf(ClanDestination.ARG_TAG to tag)),
         history: List<ClanHistoryPoint> = SampleClans.history,
+        preferences: ListPreferencesRepository = FakeListPreferencesRepository(),
     ): ClanViewModel {
         Dispatchers.setMain(dispatcher)
         repository = FakeClanRepository(
@@ -49,7 +59,7 @@ class ClanViewModelTest {
             maps = SampleClans.maps,
             history = history,
         )
-        return ClanViewModel(handle, repository)
+        return ClanViewModel(handle, repository, preferences)
     }
 
     @Test
@@ -220,5 +230,105 @@ class ClanViewModelTest {
         viewModel(handle = handle).onEvent(ClanEvent.TabSelected(ClanTab.Maps))
 
         assertEquals(ClanTab.Maps, viewModel(handle = handle).uiState.value.tab)
+    }
+
+    @Test
+    fun `history is collapsed until it is expanded and the choice is shared by all the clans`() = runTest {
+        val preferences = FakeListPreferencesRepository()
+        val viewModel = viewModel(preferences = preferences)
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.historyExpanded)
+
+        viewModel.onEvent(ClanEvent.HistoryExpandedChanged(true))
+        assertTrue(viewModel.uiState.value.historyExpanded, "the card must react before the write ends")
+        advanceUntilIdle()
+
+        assertEquals(true, preferences.clanHistoryExpanded.first())
+        val other = viewModel(tag = "CATT", preferences = preferences)
+        advanceUntilIdle()
+        assertTrue(other.uiState.value.historyExpanded)
+    }
+
+    @Test
+    fun `history can be collapsed again and stays so`() = runTest {
+        val preferences = FakeListPreferencesRepository(initialClanHistoryExpanded = true)
+        val viewModel = viewModel(preferences = preferences)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.historyExpanded)
+
+        viewModel.onEvent(ClanEvent.HistoryExpandedChanged(false))
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.historyExpanded)
+        assertEquals(false, preferences.clanHistoryExpanded.first())
+    }
+
+    @Test
+    fun `an open page follows the choice made on another one`() = runTest {
+        val preferences = FakeListPreferencesRepository()
+        val below = viewModel(preferences = preferences)
+        val above = viewModel(preferences = preferences)
+        advanceUntilIdle()
+
+        above.onEvent(ClanEvent.HistoryExpandedChanged(true))
+        advanceUntilIdle()
+
+        assertTrue(below.uiState.value.historyExpanded)
+    }
+
+    @Test
+    fun `a late read does not override the choice even if the write failed`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val stored = FakeListPreferencesRepository(initialClanHistoryExpanded = false)
+        // Как при полном диске: репозиторий пишет сбой в лог и ничего не сохраняет.
+        val preferences = object : ListPreferencesRepository by stored {
+            override val clanHistoryExpanded: Flow<Boolean?> = flow {
+                gate.await()
+                emitAll(stored.clanHistoryExpanded)
+            }
+
+            override suspend fun setClanHistoryExpanded(value: Boolean) = Unit
+        }
+        val viewModel = viewModel(preferences = preferences)
+        advanceUntilIdle()
+        viewModel.onEvent(ClanEvent.HistoryExpandedChanged(true))
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.historyExpanded)
+        assertEquals(ClanHeader.Loaded(SampleClans.ukrDetails), viewModel.uiState.value.header)
+    }
+
+    @Test
+    fun `the choice is saved even if the page is closed right away`() = runTest {
+        val write = CompletableDeferred<Unit>()
+        val stored = FakeListPreferencesRepository()
+        val slow = object : ListPreferencesRepository by stored {
+            override suspend fun setClanHistoryExpanded(value: Boolean) {
+                write.await()
+                stored.setClanHistoryExpanded(value)
+            }
+        }
+        val viewModel = viewModel(preferences = slow)
+        viewModel.onEvent(ClanEvent.HistoryExpandedChanged(true))
+        advanceUntilIdle()
+
+        viewModel.viewModelScope.cancel()
+        write.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(true, stored.clanHistoryExpanded.first())
+    }
+
+    @Test
+    fun `reloading the page keeps the history expanded`() = runTest {
+        val viewModel = viewModel()
+        viewModel.onEvent(ClanEvent.HistoryExpandedChanged(true))
+
+        viewModel.onEvent(ClanEvent.Retry)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.historyExpanded)
     }
 }

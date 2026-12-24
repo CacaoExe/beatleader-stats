@@ -3,6 +3,7 @@ package io.github.nahaichukplaton.blstats.core.data.repository
 import io.github.nahaichukplaton.blstats.core.model.ClanSort
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 /** Список, для которого запоминается сортировка. */
@@ -40,6 +41,14 @@ interface ListPreferencesRepository {
     val leaderboardCountry: Flow<Boolean?>
 
     suspend fun setLeaderboardCountry(value: Boolean)
+
+    /**
+     * Карточка истории на странице клана, одно значение на все кланы: `true` — раскрыта, `false` — свёрнута,
+     * `null` — не сохранено. Реализация без этой настройки ничего не хранит.
+     */
+    val clanHistoryExpanded: Flow<Boolean?> get() = flowOf(null)
+
+    suspend fun setClanHistoryExpanded(value: Boolean) = Unit
 }
 
 /** Сохранённая сортировка рейтинга кланов. Ничего не сохранено или имя неизвестно — [ClanSort.Captured]. */

@@ -46,6 +46,14 @@ internal class DataStoreListPreferencesRepository @Inject constructor(
         dataStore.editOrLog(log, "store the leaderboard scope") { it[LeaderboardCountryKey] = value }
     }
 
+    override val clanHistoryExpanded: Flow<Boolean?> = preferences
+        .map { it[ClanHistoryExpandedKey] }
+        .distinctUntilChanged()
+
+    override suspend fun setClanHistoryExpanded(value: Boolean) {
+        dataStore.editOrLog(log, "store the clan history state") { it[ClanHistoryExpandedKey] = value }
+    }
+
     private fun sortKey(scope: SortScope) = when (scope) {
         SortScope.Scores -> ScoresSortKey
         SortScope.CompareMaps -> CompareMapsSortKey
@@ -58,5 +66,6 @@ internal class DataStoreListPreferencesRepository @Inject constructor(
         val ClanRankingSortKey = stringPreferencesKey("sort_clan_ranking")
         val CompareOnlyCommonKey = booleanPreferencesKey("compare_only_common")
         val LeaderboardCountryKey = booleanPreferencesKey("leaderboard_country")
+        val ClanHistoryExpandedKey = booleanPreferencesKey("clan_history_expanded")
     }
 }

@@ -69,6 +69,11 @@
     <string name="clan_map_deficit_spoken">%1$spp behind</string>
     <string name="clan_map_tied">Tied</string>
     <string name="clan_history_title">History</string>
+    <!-- TalkBack: состояние карточки и что сделает двойное нажатие. -->
+    <string name="clan_history_expanded">Expanded</string>
+    <string name="clan_history_collapsed">Collapsed</string>
+    <string name="clan_history_show">Show the chart</string>
+    <string name="clan_history_hide">Hide the chart</string>
     <string name="clan_history_captured">Captured</string>
     <string name="clan_history_pp">PP</string>
     <string name="clan_history_axis_captured">Captured maps</string>

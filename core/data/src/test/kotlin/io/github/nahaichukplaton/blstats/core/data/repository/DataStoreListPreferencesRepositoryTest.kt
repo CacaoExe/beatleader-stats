@@ -101,6 +101,20 @@ class DataStoreListPreferencesRepositoryTest {
     }
 
     @Test
+    fun `clan history goes from null to expanded to collapsed and survives a restart`() = runTest {
+        assertNull(repository.clanHistoryExpanded.first())
+
+        repository.setClanHistoryExpanded(true)
+        assertEquals(true, repository.clanHistoryExpanded.first())
+        val restarted = DataStoreListPreferencesRepository(dataStore, RecordingDataLog())
+        assertEquals(true, restarted.clanHistoryExpanded.first())
+        assertNull(repository.leaderboardCountry.first())
+
+        repository.setClanHistoryExpanded(false)
+        assertEquals(false, repository.clanHistoryExpanded.first())
+    }
+
+    @Test
     fun `corrupted storage reads as nothing saved`() = runTest {
         val storage = FailingPreferences(CorruptionException("corrupted"))
         val broken = DataStoreListPreferencesRepository(storage, RecordingDataLog())
@@ -108,6 +122,7 @@ class DataStoreListPreferencesRepositoryTest {
         assertNull(broken.sortName(SortScope.Scores).first())
         assertNull(broken.compareOnlyCommon.first())
         assertNull(broken.leaderboardCountry.first())
+        assertNull(broken.clanHistoryExpanded.first())
     }
 
     @Test
@@ -128,9 +143,10 @@ class DataStoreListPreferencesRepositoryTest {
         failing.setSortName(SortScope.Scores, "Pp")
         failing.setCompareOnlyCommon(true)
         failing.setLeaderboardCountry(true)
+        failing.setClanHistoryExpanded(true)
         failing.setClanSort(ClanSort.Pp)
 
-        assertEquals(4, log.warnings.size)
+        assertEquals(5, log.warnings.size)
     }
 }
 
