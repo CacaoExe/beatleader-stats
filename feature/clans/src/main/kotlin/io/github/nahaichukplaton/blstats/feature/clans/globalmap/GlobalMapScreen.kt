@@ -26,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -55,6 +56,12 @@ import io.github.nahaichukplaton.blstats.core.model.GlobalMapClanPp
 import io.github.nahaichukplaton.blstats.core.model.GlobalMapPoint
 import io.github.nahaichukplaton.blstats.feature.clans.R
 import io.github.nahaichukplaton.blstats.feature.clans.mapsText
+
+/**
+ * Высота под картой при обычном шрифте, в которую на узком экране помещаются все подсказки и кнопка; с размером шрифта
+ * растёт.
+ */
+private val AllHintsMinHeight = 160.dp
 
 /** Тег холста карты для тестов. */
 internal const val CaptureMapTag = "capture-map"
@@ -139,9 +146,10 @@ private fun LoadedMap(layout: GlobalMapLayout, onEvent: (GlobalMapEvent) -> Unit
                 .semantics { contentDescription = description },
         )
     }
-    val controls = @Composable { controlsModifier: Modifier ->
+    val controls = @Composable { controlsModifier: Modifier, showsDotsHint: Boolean ->
         MapControls(
             layout = layout,
+            showsDotsHint = showsDotsHint,
             listState = listState,
             showClans = showClans,
             onToggleClans = {
@@ -157,13 +165,15 @@ private fun LoadedMap(layout: GlobalMapLayout, onEvent: (GlobalMapEvent) -> Unit
         if (maxWidth > maxHeight) {
             Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                 map(Modifier.fillMaxHeight().weight(1f))
-                controls(Modifier.weight(1f))
+                controls(Modifier.weight(1f), true)
             }
         } else {
             val halfHeight = maxHeight / 2
             Column(modifier = Modifier.fillMaxSize()) {
                 map(Modifier.fillMaxWidth().weight(1f))
-                controls(Modifier.fillMaxWidth().heightIn(max = halfHeight))
+                // Не помещается всё — уступает первая подсказка: без кнопки, ушедшей за край, хуже.
+                val fitsAllHints = halfHeight >= AllHintsMinHeight * LocalDensity.current.fontScale
+                controls(Modifier.fillMaxWidth().heightIn(max = halfHeight), !layout.hasTies || fitsAllHints)
             }
         }
     }
@@ -176,6 +186,7 @@ private fun LoadedMap(layout: GlobalMapLayout, onEvent: (GlobalMapEvent) -> Unit
 @Composable
 private fun MapControls(
     layout: GlobalMapLayout,
+    showsDotsHint: Boolean,
     listState: LazyListState,
     showClans: Boolean,
     onToggleClans: () -> Unit,
@@ -188,7 +199,12 @@ private fun MapControls(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item(key = "hint", contentType = "hint") { Hint(text = stringResource(R.string.global_map_hint)) }
+        item(key = "hint", contentType = "hint") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (showsDotsHint) Hint(text = stringResource(R.string.global_map_dots))
+                Hint(text = stringResource(R.string.global_map_hint))
+            }
+        }
         if (layout.hasTies) {
             item(key = "ties", contentType = "hint") { Hint(text = stringResource(R.string.global_map_ties)) }
         }
