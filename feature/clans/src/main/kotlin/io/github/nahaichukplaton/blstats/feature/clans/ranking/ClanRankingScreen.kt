@@ -151,6 +151,10 @@ private fun ClanSort.labelRes(): Int = when (this) {
     ClanSort.AverageRank -> R.string.clans_sort_average_rank
 }
 
+/** В этих сортировках сервер отдаёт не все кланы, и поиск может не найти существующий. */
+private val ClanSort.leavesOutSmallClans: Boolean
+    get() = this == ClanSort.Accuracy || this == ClanSort.AverageRank
+
 private fun LazyListScope.myClans(clans: List<ClanSummary>, sort: ClanSort, onEvent: (ClanRankingEvent) -> Unit) {
     item(key = "my-header", contentType = HeaderType) {
         BlStatsSectionHeader(text = stringResource(R.string.clans_my_title))
@@ -184,10 +188,11 @@ private fun LazyListScope.ranking(
             stringResource(if (searching) R.string.clans_search_empty_title else R.string.clans_empty_title)
         },
         emptyDescription = {
-            if (searching) {
-                stringResource(R.string.clans_search_empty_description, query.search)
-            } else {
-                stringResource(R.string.clans_empty_description)
+            when {
+                !searching -> stringResource(R.string.clans_empty_description)
+                query.sort.leavesOutSmallClans ->
+                    stringResource(R.string.clans_search_empty_description_partial, query.search)
+                else -> stringResource(R.string.clans_search_empty_description, query.search)
             }
         },
         skeleton = { shimmer -> ScoreCardSkeleton(shimmer = shimmer) },

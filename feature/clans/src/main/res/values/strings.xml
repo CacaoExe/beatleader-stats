@@ -7,6 +7,8 @@
     <string name="clans_search_hint">Clan tag or name</string>
     <string name="clans_search_empty_title">No clans found</string>
     <string name="clans_search_empty_description">Nothing matches “%1$s”. Check the spelling or try another name.</string>
+    <!-- Сортировки по точности и среднему рангу: сервер не отдаёт в них маленькие кланы. -->
+    <string name="clans_search_empty_description_partial">Nothing matches “%1$s”. This sort leaves out small clans, try another one.</string>
     <string name="clans_my_title">My clans</string>
     <string name="clans_all_title">All clans</string>
     <string name="clans_sort_captured">Captured maps</string>

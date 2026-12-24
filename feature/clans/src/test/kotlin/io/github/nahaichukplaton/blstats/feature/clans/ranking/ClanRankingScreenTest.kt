@@ -332,6 +332,23 @@ class ClanRankingScreenTest {
     }
 
     @Test
+    fun `search hints at another sort only where small clans are left out`() {
+        show(search = "zzz", data = page(emptyList()))
+        ClanSort.entries.forEach { sort ->
+            ranking = rankingOf(sort, search = "zzz", data = page(emptyList()))
+            composeRule.waitForIdle()
+
+            val partial = sort == ClanSort.Accuracy || sort == ClanSort.AverageRank
+            composeRule.onNodeWithText("No clans found").assertIsDisplayed()
+            composeRule.onNodeWithText("Nothing matches “zzz”", substring = true).assertIsDisplayed()
+            composeRule.onAllNodesWithText("This sort leaves out small clans", substring = true)
+                .assertCountEquals(if (partial) 1 else 0)
+            composeRule.onAllNodesWithText("Check the spelling", substring = true)
+                .assertCountEquals(if (partial) 0 else 1)
+        }
+    }
+
+    @Test
     fun `empty ranking shows the empty state`() {
         show(data = page(emptyList()))
 
