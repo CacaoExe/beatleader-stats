@@ -22,6 +22,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import kotlin.time.Duration.Companion.seconds
 
 /** Карта захватов: API отвечает редиректом на файл в хранилище с подписанной ссылкой. */
 class GlobalMapDataSourceTest {
@@ -31,6 +32,7 @@ class GlobalMapDataSourceTest {
     private val api = MockWebServer()
     private val storage = MockWebServer()
     private lateinit var cache: Cache
+    private lateinit var network: TestNetwork
     private lateinit var dataSource: ClanDataSource
 
     @BeforeEach
@@ -38,7 +40,8 @@ class GlobalMapDataSourceTest {
         api.start()
         storage.start()
         cache = NetworkFactory.httpCache(cacheDir)
-        dataSource = TestNetwork(api, cache).clans
+        network = TestNetwork(api, cache)
+        dataSource = network.clans
     }
 
     @AfterEach
@@ -129,6 +132,35 @@ class GlobalMapDataSourceTest {
         assertEquals("/" + signedPath("first"), storage.takeRequest().target)
         assertEquals("/" + signedPath("second"), storage.takeRequest().target)
         assertEquals(0, cache.writeSuccessCount())
+    }
+
+    @Test
+    fun `broken points and clans are skipped`() = runTest {
+        api.enqueueJson(
+            """{"points": [{"leaderboardId": null, "stars": 1.0},
+                           {"leaderboardId": "a", "clans": [{"id": null, "pp": 2.0}, {"id": 1, "pp": 1.0}]}],
+                "clans": [{"id": null, "tag": "X"}, {"id": 2, "tag": null}, {"id": 3}, {"id": 1, "tag": "T"}]}""",
+        )
+
+        val map = dataSource.getGlobalMap().assertSuccess()
+
+        assertEquals("a", map.points.single().leaderboardId)
+        assertEquals(listOf(GlobalMapClanPp(1, 1.0)), map.points.single().clans)
+        assertEquals(listOf("T"), map.clans.map { it.tag })
+    }
+
+    @Test
+    fun `a rate limited storage is retried with a fresh link`() = runTest {
+        enqueueRedirect("first")
+        storage.enqueueEmpty(429, "Retry-After" to "2")
+        enqueueRedirect("second")
+        enqueueFile()
+
+        assertEquals(3, dataSource.getGlobalMap().assertSuccess().points.size)
+
+        assertEquals(listOf(2.seconds), network.sleeps)
+        assertEquals("/" + signedPath("first"), storage.takeRequest().target)
+        assertEquals("/" + signedPath("second"), storage.takeRequest().target)
     }
 
     @Test
