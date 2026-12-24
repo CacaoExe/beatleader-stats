@@ -82,10 +82,10 @@ sealed interface MapLeaderboardEvent {
     /** Повторить загрузку шапки после ошибки. */
     data object Retry : MapLeaderboardEvent
 
-    /** Нажата строка игрока; обрабатывается навигацией. */
+    /** Нажат аватар игрока; обрабатывается навигацией. */
     data class OpenPlayer(val playerId: String) : MapLeaderboardEvent
 
-    /** Нажата строка «Your place»; обрабатывается навигацией. */
+    /** Нажата строка результата или «Your place»; обрабатывается навигацией. */
     data class OpenScore(val scoreId: Long) : MapLeaderboardEvent
 }
 

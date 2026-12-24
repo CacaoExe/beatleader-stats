@@ -21,6 +21,7 @@ import io.github.nahaichukplaton.blstats.core.model.ScoreStats
 import io.github.nahaichukplaton.blstats.feature.scores.board.LeaderboardHeader
 import io.github.nahaichukplaton.blstats.feature.scores.board.MapLeaderboardScreen
 import io.github.nahaichukplaton.blstats.feature.scores.board.MapLeaderboardUiState
+import io.github.nahaichukplaton.blstats.feature.scores.details.PlayerState
 import io.github.nahaichukplaton.blstats.feature.scores.details.ScoreDetailsScreen
 import io.github.nahaichukplaton.blstats.feature.scores.details.ScoreDetailsUiState
 import io.github.nahaichukplaton.blstats.feature.scores.details.ScoreState
@@ -131,6 +132,7 @@ private fun ScoreDetailsPreview() {
                 state = ScoreDetailsUiState(
                     score = ScoreState.Loaded(PreviewScores.ranked),
                     stats = StatsState.Loaded(PreviewScores.stats),
+                    player = PlayerState.Loaded(previewPlayer),
                 ),
                 onEvent = {},
             )
@@ -147,6 +149,7 @@ private fun ScoreDetailsNoFcAccuracyPreview() {
                 state = ScoreDetailsUiState(
                     score = ScoreState.Loaded(PreviewScores.unranked),
                     stats = StatsState.Loaded(PreviewScores.stats.copy(fcAccuracy = 0.0)),
+                    player = PlayerState.Loaded(previewPlayer),
                 ),
                 onEvent = {},
             )
@@ -163,6 +166,7 @@ private fun ScoreDetailsStatsLargeFontPreview() {
                 state = ScoreDetailsUiState(
                     score = ScoreState.Loaded(PreviewScores.ranked),
                     stats = StatsState.Loaded(PreviewScores.stats),
+                    player = PlayerState.Loaded(previewPlayer),
                 ),
                 onEvent = {},
             )
@@ -179,6 +183,7 @@ private fun ScoreDetailsUnrankedPreview() {
                 state = ScoreDetailsUiState(
                     score = ScoreState.Loaded(PreviewScores.unranked),
                     stats = StatsState.Unavailable,
+                    player = PlayerState.Loaded(previewPlayer),
                 ),
                 onEvent = {},
             )
@@ -195,6 +200,7 @@ private fun ScoreDetailsLargeFontPreview() {
                 state = ScoreDetailsUiState(
                     score = ScoreState.Loaded(PreviewScores.ranked),
                     stats = StatsState.Unavailable,
+                    player = PlayerState.Loaded(previewPlayer),
                 ),
                 onEvent = {},
             )
@@ -211,6 +217,7 @@ private fun ScoreDetailsUnrankedLargeFontPreview() {
                 state = ScoreDetailsUiState(
                     score = ScoreState.Loaded(PreviewScores.unranked),
                     stats = StatsState.Unavailable,
+                    player = PlayerState.Loaded(previewPlayer),
                 ),
                 onEvent = {},
             )
