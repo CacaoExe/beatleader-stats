@@ -1,6 +1,7 @@
 package io.github.nahaichukplaton.blstats.feature.search
 
 import androidx.lifecycle.SavedStateHandle
+import io.github.nahaichukplaton.blstats.core.data.model.PlayerRankingPage
 import io.github.nahaichukplaton.blstats.core.data.repository.ListPreferencesRepository
 import io.github.nahaichukplaton.blstats.core.data.repository.PlayerRepository
 import io.github.nahaichukplaton.blstats.core.model.DataError
@@ -745,7 +746,7 @@ class SearchViewModelTest {
     }
 
     private suspend fun FakePlayerRepository.remoteTop(country: String?): List<Player> =
-        (topPlayers(country) as DataResult.Success).data
+        (topPlayers(country) as DataResult.Success).data.players
 
     // endregion
 }
@@ -783,7 +784,7 @@ private class RecordingPlayerRepository(
         return delegate.following(playerId)
     }
 
-    override suspend fun topPlayers(country: String?): DataResult<List<Player>> {
+    override suspend fun topPlayers(country: String?, page: Int): DataResult<PlayerRankingPage> {
         topPlayersRequests++
         topPlayersCountries += country
         try {
@@ -792,6 +793,6 @@ private class RecordingPlayerRepository(
             cancelledTopPlayers += country
             throw e
         }
-        return delegate.topPlayers(country)
+        return delegate.topPlayers(country, page)
     }
 }

@@ -78,18 +78,28 @@ class BeatLeaderDataSourceTest {
     fun `top players are requested by pp without a search query`() = runTest {
         server.enqueueFixture("beatleader/players_top.json")
 
-        val players = dataSource.getTopPlayers(count = 3).assertSuccess()
+        val ranking = dataSource.getTopPlayers(count = 3).assertSuccess()
 
         assertEquals("/players?sortBy=pp&order=desc&page=1&count=3", requestTarget())
-        assertEquals(listOf(1, 2, 3), players.map { it.rank })
-        assertEquals("oermergeesh", players[0].name)
+        assertEquals(listOf(1, 2, 3), ranking.items.map { it.rank })
+        assertEquals("oermergeesh", ranking.items[0].name)
+    }
+
+    @Test
+    fun `any page of the ranking can be requested and the size of the ranking is returned`() = runTest {
+        server.enqueueFixture("beatleader/players_top.json")
+
+        val ranking = dataSource.getTopPlayers(page = 7, count = 50).assertSuccess()
+
+        assertEquals("/players?sortBy=pp&order=desc&page=7&count=50", requestTarget())
+        assertEquals(329_688, ranking.total)
     }
 
     @Test
     fun `top players can be limited to one country`() = runTest {
         server.enqueueFixture("beatleader/players_fr.json")
 
-        val players = dataSource.getTopPlayers(count = 3, country = "FR").assertSuccess()
+        val players = dataSource.getTopPlayers(count = 3, country = "FR").assertSuccess().items
 
         assertEquals("/players?sortBy=pp&order=desc&page=1&count=3&countries=fr", requestTarget())
         assertEquals(listOf("FR", "FR", "FR"), players.map { it.country })

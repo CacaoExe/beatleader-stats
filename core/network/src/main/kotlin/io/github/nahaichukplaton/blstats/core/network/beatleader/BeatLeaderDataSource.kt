@@ -48,13 +48,15 @@ interface BeatLeaderDataSource {
     suspend fun getFollowers(playerId: String): DataResult<List<FollowedPlayer>>
 
     /**
-     * Верх рейтинга по PP: первые [count] игроков, [count] приводится к диапазону 1–100.
+     * Страница рейтинга по PP. [page] с 1, [count] приводится к диапазону 1–100.
      * [country] — код страны (`FR`), тогда это рейтинг только этой страны; `null` — мировой.
+     * За концом рейтинга страница пустая, а `total` остаётся верным.
      */
     suspend fun getTopPlayers(
+        page: Int = 1,
         count: Int = DEFAULT_TOP_PLAYERS_COUNT,
         country: String? = null,
-    ): DataResult<List<Player>>
+    ): DataResult<Page<Player>>
 
     /**
      * Страница скоров игрока. [page] с 1, [count] приводится к диапазону 1–100.
@@ -121,15 +123,15 @@ internal class RetrofitBeatLeaderDataSource(private val api: BeatLeaderApi) : Be
     override suspend fun getFollowers(playerId: String): DataResult<List<FollowedPlayer>> =
         api.readAllFollowed(playerId, TYPE_FOLLOWERS)
 
-    override suspend fun getTopPlayers(count: Int, country: String?): DataResult<List<Player>> = apiCall {
+    override suspend fun getTopPlayers(page: Int, count: Int, country: String?): DataResult<Page<Player>> = apiCall {
         api.getPlayers(
             sortBy = SORT_BY_PP,
             order = ORDER_DESC,
-            page = 1,
+            page = page,
             count = count.coercePageSize(),
             countries = country.toCountryFilter(),
         )
-    }.map { dto -> dto.data.map { it.toModel() } }
+    }.map { dto -> dto.metadata.toPage(dto.data.map { it.toModel() }) }
 
     override suspend fun getPlayerScores(
         playerId: String,

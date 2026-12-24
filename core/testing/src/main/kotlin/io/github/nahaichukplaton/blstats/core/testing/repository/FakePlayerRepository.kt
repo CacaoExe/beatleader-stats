@@ -1,5 +1,6 @@
 package io.github.nahaichukplaton.blstats.core.testing.repository
 
+import io.github.nahaichukplaton.blstats.core.data.model.PlayerRankingPage
 import io.github.nahaichukplaton.blstats.core.data.repository.PlayerRepository
 import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.core.model.DataResult
@@ -66,11 +67,14 @@ class FakePlayerRepository(
         return DataResult.Success(remoteFollowers[playerId].orEmpty())
     }
 
-    /** Игроки «на сервере» по возрастанию ранга; с [country] — только этой страны. */
-    override suspend fun topPlayers(country: String?): DataResult<List<Player>> {
+    /** Игроки «на сервере» по возрастанию ранга, страницами; с [country] — только этой страны. */
+    override suspend fun topPlayers(country: String?, page: Int): DataResult<PlayerRankingPage> {
         error?.let { return DataResult.Failure(it) }
         val players = remote.values.filter { country == null || it.country.equals(country, ignoreCase = true) }
-        return DataResult.Success(players.sortedBy { it.rank })
+        val onPage = players.sortedBy { it.rank }
+            .drop((page - 1) * PlayerRankingPage.PAGE_SIZE)
+            .take(PlayerRankingPage.PAGE_SIZE)
+        return DataResult.Success(PlayerRankingPage(players = onPage, total = players.size))
     }
 
     override fun observePlayer(id: String): Flow<Player?> = cachedPlayers.map { it[id] }.distinctUntilChanged()

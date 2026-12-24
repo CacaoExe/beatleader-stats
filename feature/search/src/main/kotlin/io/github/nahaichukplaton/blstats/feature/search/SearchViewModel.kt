@@ -135,7 +135,7 @@ class SearchViewModel @Inject constructor(
         setTopPlayers(TopPlayers.Loading)
         topPlayersJob = viewModelScope.launch {
             val topPlayers = when (val result = playerRepository.topPlayers(country)) {
-                is DataResult.Success -> TopPlayers.Loaded(result.data)
+                is DataResult.Success -> TopPlayers.Loaded(result.data.players)
                 is DataResult.Failure -> TopPlayers.Failed(result.error)
             }
             setTopPlayers(topPlayers)
