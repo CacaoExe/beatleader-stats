@@ -94,7 +94,10 @@ fun ScoreDetailsScreen(
             val description = stringResource(R.string.score_loading)
             CircularProgressIndicator(modifier = Modifier.semantics { contentDescription = description })
         }
-        is ScoreState.Failed -> Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        is ScoreState.Failed -> Box(
+            modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            contentAlignment = Alignment.Center,
+        ) {
             ErrorState(error = score.error, onRetry = { onEvent(ScoreDetailsEvent.Retry) })
         }
         is ScoreState.Loaded -> ScoreDetailsContent(

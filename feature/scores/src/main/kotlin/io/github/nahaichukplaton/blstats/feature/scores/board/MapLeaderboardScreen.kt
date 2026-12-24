@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -125,7 +127,7 @@ fun MapLeaderboardScreen(
     if (header is LeaderboardHeader.Failed) {
         ErrorState(
             error = header.error,
-            modifier = modifier.fillMaxSize(),
+            modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()),
             onRetry = { onEvent(MapLeaderboardEvent.Retry) },
         )
         return

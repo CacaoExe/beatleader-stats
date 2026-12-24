@@ -23,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
@@ -388,6 +389,27 @@ class GlobalMapScreenTest {
         composeRule.onNodeWithText("Retry").performClick()
 
         assertEquals(listOf<GlobalMapEvent>(GlobalMapEvent.Retry), events)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `retry of a failed load is reachable in landscape at font scale 2`() {
+        screen = Landscape
+        show(GlobalMapUiState.Failed(DataError.Network), fontScale = LargeFont)
+
+        composeRule.onNodeWithText("Retry").performScrollTo()
+        val retry = composeRule.onNodeWithText("Retry").getUnclippedBoundsInRoot()
+        assertTrue("Retry ends at ${retry.bottom}", retry.bottom <= Landscape.height)
+        composeRule.onNodeWithText("Retry").performClick()
+
+        assertEquals(listOf<GlobalMapEvent>(GlobalMapEvent.Retry), events)
+    }
+
+    @Test
+    fun `failed load stays at the top in portrait`() {
+        show(GlobalMapUiState.Failed(DataError.Network))
+
+        assertTrue(composeRule.onNodeWithText("Retry").getUnclippedBoundsInRoot().bottom < Portrait.height / 2)
     }
 
     @Test
