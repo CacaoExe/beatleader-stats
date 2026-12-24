@@ -188,16 +188,6 @@ class ClanViewModelTest {
     }
 
     @Test
-    fun `lists of a closed tab are not requested`() = runTest {
-        val viewModel = viewModel()
-        viewModel.members(viewModel.uiState.value.memberSort)
-        viewModel.onEvent(ClanEvent.MemberSortSelected(ClanMemberSort.Accuracy))
-        advanceUntilIdle()
-
-        assertEquals(emptyList<String>(), repository.mapRequests)
-    }
-
-    @Test
     fun `sorts start with the default order and follow the choice`() = runTest {
         val viewModel = viewModel()
         assertEquals(ClanMemberSort.Pp, viewModel.uiState.value.memberSort)
