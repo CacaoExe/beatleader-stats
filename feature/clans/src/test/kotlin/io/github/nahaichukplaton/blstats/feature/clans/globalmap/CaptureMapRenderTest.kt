@@ -3,6 +3,9 @@ package io.github.nahaichukplaton.blstats.feature.clans.globalmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
@@ -13,8 +16,11 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
+import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsBackground
 import io.github.nahaichukplaton.blstats.core.designsystem.format.parseHexColor
+import io.github.nahaichukplaton.blstats.core.designsystem.theme.AllPalettes
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
+import io.github.nahaichukplaton.blstats.core.designsystem.theme.SaberPalette
 import io.github.nahaichukplaton.blstats.core.model.GlobalMap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -89,5 +95,27 @@ class CaptureMapRenderTest {
         assertEquals(parseHexColor("#47ffaf"), pixels.colorAt(layout, "tie"))
         assertEquals(Color.White, pixels.colorAt(layout, "tie", offset = 0.8f))
         assertEquals(Color.Black, pixels.colorAt(layout, "tie", offset = 1.2f))
+    }
+
+    @Test
+    fun `dots are visible on the background of every theme`() {
+        var palette by mutableStateOf(SaberPalette)
+        composeRule.setContent {
+            BlStatsTheme(palette = palette) { BlStatsBackground(Modifier.testTag(Tag)) {} }
+        }
+        val dark = listOf("#000000", "#0400ff", "#7400d4", "#165d31", "#585555", "#e40000", "#da1b1b", "#2180de")
+        AllPalettes.forEach {
+            palette = it
+            composeRule.waitForIdle()
+            val pixels = composeRule.onNodeWithTag(Tag).captureToImage().toPixelMap()
+            val brightest = (0 until pixels.height step 4).maxOf { y ->
+                (0 until pixels.width step 4).maxOf { x -> pixels[x, y].luminance() }
+            }
+            dark.forEach { hex ->
+                val dot = visibleOnDark(checkNotNull(parseHexColor(hex)))
+                val contrast = (dot.luminance() + 0.05f) / (brightest + 0.05f)
+                assertTrue("$hex on ${it.background}: $contrast", contrast >= 3f)
+            }
+        }
     }
 }

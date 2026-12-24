@@ -20,8 +20,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.sp
 import io.github.nahaichukplaton.blstats.core.designsystem.format.parseHexColor
 
-/** Яркость, начиная с которой точка видна на чёрном: контраст около 4 к 1. */
-private const val MinLuminance = 0.15f
+/** Яркость, с которой точка видна и на самом светлом месте фона любой темы (оранжевый низ Dusk): контраст 3 к 1. */
+private const val MinLuminance = 0.26f
 private const val LightenStep = 0.05f
 
 /** Кегль тега: у самого маленького клана [MinTagSize], дальше растёт вместе с радиусом участка. */
