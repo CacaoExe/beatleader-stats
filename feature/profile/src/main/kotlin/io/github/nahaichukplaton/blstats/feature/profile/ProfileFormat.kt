@@ -15,9 +15,13 @@ data class Change(val text: String, val trend: Trend)
 /** Форматирование чисел профиля. Вынесено из Composable, чтобы покрыть тестами. */
 internal object ProfileFormat {
     private const val MINUS = "−"
+    private const val UNKNOWN_RANK = "#—"
     private const val PP_SCALE = 100.0
 
     fun rank(value: Int, locale: Locale): String = "#" + formatCount(value, locale)
+
+    /** Место игрока. У игроков без PP сервер отдаёт 0: вместо него тире. Для оси графика — [rank]. */
+    fun playerRank(value: Int, locale: Locale): String = if (value > 0) rank(value, locale) else UNKNOWN_RANK
 
     /** Изменение ранга за неделю: «плюс» — поднялся. `null`, если ранга неделю назад нет. */
     fun rankChange(current: Int, lastWeek: Int, locale: Locale): Change? {

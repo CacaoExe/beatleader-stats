@@ -12,6 +12,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -114,6 +116,7 @@ fun SearchScreen(
             )
             is SearchResults.Failed -> ErrorState(
                 error = results.error,
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                 onRetry = { onEvent(SearchEvent.Retry) },
             )
         }
@@ -199,7 +202,11 @@ private fun Suggestions(
     // С полосой страниц и на низком экране места меньше, поэтому ошибка стоит в списке, где её можно прокрутить.
     val errorInList = state.showsPager || scrollSwitch
     if (followingUnavailable && topPlayers is TopPlayers.Failed && !errorInList) {
-        ErrorState(error = topPlayers.error, onRetry = onRetry)
+        ErrorState(
+            error = topPlayers.error,
+            modifier = modifier.verticalScroll(rememberScrollState()),
+            onRetry = onRetry,
+        )
         return
     }
     // Бесконечная анимация шиммера нужна, только пока грузится топ, а не на готовом экране.

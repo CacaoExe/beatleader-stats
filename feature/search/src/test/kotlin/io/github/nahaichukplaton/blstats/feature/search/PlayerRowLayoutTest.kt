@@ -155,4 +155,72 @@ class PlayerRowLayoutTest {
         assertWhole("#54,321 · 20,000.00pp")
         assertWhole("Global #—")
     }
+
+    private val beat = Clan(1, "BEAT", "#ff8800")
+    private val threeClans = listOf(beat, Clan(2, "KAWAII", "#3388ff"), Clan(3, "UKR", "#ffdd00"))
+
+    private fun bounds(text: String) =
+        composeRule.onNodeWithText(text, useUnmergedTree = true).getUnclippedBoundsInRoot()
+
+    private fun assertTagsUnderName(name: String, clans: List<Clan>, width: Dp) {
+        clans.forEach { clan ->
+            assertWhole(clan.tag, width = width)
+            assertTrue("${clan.tag} is not under the name", bounds(clan.tag).top >= bounds(name).bottom)
+        }
+    }
+
+    @Test
+    fun `one tag moves under the name on 320dp at font scale 2`() {
+        show(player.copy(name = "Pierre12"), width = 288.dp, fontScale = 2f, countryRank = false)
+
+        assertWhole("Pierre12", width = 288.dp)
+        assertTagsUnderName("Pierre12", listOf(beat), width = 288.dp)
+    }
+
+    @Test
+    fun `three tags move under the name on 320dp at font scale 2`() {
+        show(player.copy(clans = threeClans), width = 288.dp, fontScale = 2f, countryRank = false)
+
+        assertWhole("Pierre", width = 288.dp)
+        assertTagsUnderName("Pierre", threeClans, width = 288.dp)
+    }
+
+    @Test
+    fun `wrapped tags do not stand beside a short name`() {
+        val wide = listOf(Clan(1, "KAWAII", "#3388ff"), Clan(2, "WWWWW", "#ff8800"))
+        show(player.copy(name = "Al", country = "", clans = wide), 288.dp, fontScale = 2f, countryRank = false)
+
+        assertTagsUnderName("Al", wide, width = 288.dp)
+    }
+
+    @Test
+    fun `a name that does not fit by itself takes the whole line`() {
+        val name = "A Player With A Very Long Nickname"
+        show(player.copy(name = name, clans = threeClans), width = 288.dp, fontScale = 2f, countryRank = false)
+
+        assertEquals(276f, bounds(name).right.value, 2f)
+        assertTagsUnderName(name, threeClans, width = 288.dp)
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp")
+    fun `three tags stay beside a short name on 393dp`() {
+        show(player.copy(clans = threeClans), width = 361.dp, fontScale = 1f, countryRank = false)
+
+        assertWhole("Pierre", width = 361.dp)
+        // Границы — текста, а не плашки: у тега к зазору 8 dp добавляются его поля по 6 dp.
+        threeClans.zipWithNext { left, right ->
+            assertEquals(20f, (bounds(right.tag).left - bounds(left.tag).right).value, 1f)
+        }
+        assertEquals(14f, (bounds("BEAT").left - bounds("Pierre").right).value, 1f)
+        assertRowHeight(80.dp)
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp")
+    fun `a row without clans keeps its height on 393dp`() {
+        show(player.copy(clans = emptyList()), width = 361.dp, fontScale = 1f, countryRank = false)
+
+        assertRowHeight(80.dp)
+    }
 }

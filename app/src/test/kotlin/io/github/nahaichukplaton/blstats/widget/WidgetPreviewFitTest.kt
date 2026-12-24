@@ -116,6 +116,15 @@ class WidgetPreviewFitTest {
         }
     }
 
+    // Тире шире цифры, а оценка ширины считает все символы одинаковыми.
+    @Test
+    fun `the dash of an unknown rank stays inside`() {
+        val unranked = short.copy(pp = "0.00", rank = "#—", ppChange = null, rankChange = null)
+        for (scale in listOf(1f, 1.3f)) {
+            sizes.forEach { check(it, WidgetConfig(), scale, unranked) }
+        }
+    }
+
     @Test
     fun `a two by one puts the rank next to the name and still measures inside`() {
         val layout = check(DpSize(150.dp, 78.dp), WidgetConfig(), fontScale = 1f, state = short)

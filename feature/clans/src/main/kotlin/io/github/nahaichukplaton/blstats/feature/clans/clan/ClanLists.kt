@@ -135,7 +135,12 @@ private fun MemberRow(player: Player, onClick: () -> Unit) {
                 Text(
                     text = stringResource(
                         R.string.clan_player_summary,
-                        formatCount(player.rank, locale),
+                        // У игроков без PP сервер отдаёт место 0.
+                        if (player.rank > 0) {
+                            formatCount(player.rank, locale)
+                        } else {
+                            stringResource(R.string.clan_player_rank_unknown)
+                        },
                         formatDecimal(player.pp, locale),
                     ),
                     style = MaterialTheme.typography.bodyMedium.tabularNumbers(),

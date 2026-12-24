@@ -55,6 +55,15 @@ class MapStatRowsTest {
     }
 
     @Test
+    fun `an unknown rank loses to a known one`() {
+        val unknown = base.copy(rank = 0)
+
+        assertEquals(ComparisonSide.A, MapStatRow.Rank.betterSide(base, unknown))
+        assertEquals(ComparisonSide.B, MapStatRow.Rank.betterSide(unknown, base))
+        assertNull(MapStatRow.Rank.betterSide(unknown, unknown))
+    }
+
+    @Test
     fun `full combo beats no full combo`() {
         val fc = base.copy(fullCombo = true)
 

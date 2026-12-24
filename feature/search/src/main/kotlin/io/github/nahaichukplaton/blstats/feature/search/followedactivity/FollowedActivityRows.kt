@@ -22,13 +22,11 @@ import androidx.compose.ui.unit.dp
 import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsCard
 import io.github.nahaichukplaton.blstats.core.designsystem.component.PlayerAvatar
 import io.github.nahaichukplaton.blstats.core.designsystem.component.ScoreCard
-import io.github.nahaichukplaton.blstats.core.designsystem.format.currentLocale
-import io.github.nahaichukplaton.blstats.core.designsystem.format.formatCount
-import io.github.nahaichukplaton.blstats.core.designsystem.format.formatDecimal
 import io.github.nahaichukplaton.blstats.core.designsystem.format.relativeTimeText
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.tabularNumbers
 import io.github.nahaichukplaton.blstats.core.model.Player
 import io.github.nahaichukplaton.blstats.feature.search.PlayerRowAvatarSize
+import io.github.nahaichukplaton.blstats.feature.search.PlayerSummary
 import io.github.nahaichukplaton.blstats.feature.search.PlayerTitle
 import io.github.nahaichukplaton.blstats.feature.search.R
 import java.time.Instant
@@ -154,17 +152,7 @@ internal fun RankingRow(
                     nameColor = if (isOwner) MaterialTheme.colorScheme.primary else Color.Unspecified,
                     compact = true,
                 )
-                val locale = currentLocale()
-                Text(
-                    text = stringResource(
-                        R.string.search_player_summary,
-                        formatCount(player.rank, locale),
-                        formatDecimal(player.pp, locale),
-                    ),
-                    style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
+                PlayerSummary(player = player, countryRank = false)
                 if (isOwner) {
                     Text(
                         text = stringResource(DsR.string.ds_you),

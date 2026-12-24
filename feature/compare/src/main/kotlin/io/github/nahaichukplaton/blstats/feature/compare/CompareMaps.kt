@@ -32,7 +32,8 @@ internal fun sortedMaps(
         }
         MapSort.Accuracy -> visible.sortedNullsLast { it.scoreA?.accuracy }
         MapSort.Stars -> visible.sortedNullsLast { it.difficulty.stars }
-        MapSort.Rank -> visible.sortedNullsLast(descending = false) { it.scoreA?.rank }
+        // Место 0 — неизвестное, а не первое.
+        MapSort.Rank -> visible.sortedNullsLast(descending = false) { map -> map.scoreA?.rank?.takeIf { it > 0 } }
         MapSort.Mistakes -> visible.sortedNullsLast { it.scoreA?.mistakes }
         MapSort.Pauses -> visible.sortedNullsLast { it.scoreA?.pauses }
     }
@@ -83,6 +84,12 @@ internal fun betterSide(a: Double?, b: Double?, lowerIsBetter: Boolean = false):
     a == null || b == null || a == b -> null
     (a > b) != lowerIsBetter -> ComparisonSide.A
     else -> ComparisonSide.B
+}
+
+/** У кого выше место в рейтинге. 0 — места нет (игрок без PP): он уступает любому, у кого оно есть. */
+internal fun betterRankSide(a: Int, b: Int): ComparisonSide? {
+    fun position(rank: Int) = if (rank > 0) rank.toDouble() else Double.POSITIVE_INFINITY
+    return betterSide(position(a), position(b), lowerIsBetter = true)
 }
 
 /** То же сравнение с точки зрения второго игрока: без повторной загрузки при смене мест. */

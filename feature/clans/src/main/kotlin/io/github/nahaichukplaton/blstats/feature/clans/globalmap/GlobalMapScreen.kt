@@ -16,6 +16,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -118,7 +120,7 @@ fun GlobalMapScreen(state: GlobalMapUiState, onEvent: (GlobalMapEvent) -> Unit, 
         )
         is GlobalMapUiState.Failed -> ErrorState(
             error = state.error,
-            modifier = modifier,
+            modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()),
             onRetry = { onEvent(GlobalMapEvent.Retry) },
         )
         is GlobalMapUiState.Loaded -> LoadedMap(state.layout, onEvent, modifier)

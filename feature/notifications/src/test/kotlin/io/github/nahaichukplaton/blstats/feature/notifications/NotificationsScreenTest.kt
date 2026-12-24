@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -76,6 +77,13 @@ class NotificationsScreenTest {
         composeRule.onNodeWithText("Today").assertIsDisplayed()
         composeRule.onNodeWithText("Yesterday").assertIsDisplayed()
         composeRule.onNodeWithText("Dec 1, 2026").assertIsDisplayed()
+    }
+
+    @Test
+    fun `day labels are headings for TalkBack`() {
+        show()
+
+        listOf("Today", "Yesterday", "Dec 1, 2026").forEach { composeRule.onNodeWithText(it).assert(isHeading()) }
     }
 
     @Test

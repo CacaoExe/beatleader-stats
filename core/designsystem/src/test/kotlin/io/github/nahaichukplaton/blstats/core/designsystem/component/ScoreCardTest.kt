@@ -43,6 +43,8 @@ import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsShapes
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.PillShapes
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.SkewedShapes
+import io.github.nahaichukplaton.blstats.core.model.Difficulty
+import io.github.nahaichukplaton.blstats.core.model.MapDifficulty
 import io.github.nahaichukplaton.blstats.core.model.Score
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -213,6 +215,17 @@ class ScoreCardTest {
             val right = bounds("FS PM DA GN SC").right
             assertTrue("modifiers leave the card at $scale: $right", right <= PHONE - PADDING + SLACK)
         }
+    }
+
+    @Test
+    fun `stars move to their own line on a 320 dp screen at font scale 2`() {
+        fontScale = HUGE_FONT
+        cardWidth = 288.dp
+        show(ranked.copy(difficulty = MapDifficulty(Difficulty.ExpertPlus, "Standard", stars = 10.2, ranked = true)))
+
+        val layout = node("Expert+ · 10.20★").textLayout()
+        assertEquals("Expert+\n10.20★", layout.layoutInput.text.text)
+        assertWhole(layout, "badge")
     }
 
     @Test

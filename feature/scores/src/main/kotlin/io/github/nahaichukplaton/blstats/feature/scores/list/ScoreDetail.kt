@@ -31,7 +31,11 @@ internal fun ScoreSort.detailOf(score: Score): ScoreDetail? = when (this) {
 @Composable
 internal fun ScoreDetail.text(): String = when (this) {
     is ScoreDetail.Date -> formatScoreDate(postedAt, currentLocale(), ZoneId.systemDefault())
-    is ScoreDetail.Rank -> stringResource(R.string.scores_detail_rank, rank)
+    is ScoreDetail.Rank -> stringResource(
+        R.string.scores_detail_rank,
+        // Место 0 — неизвестное.
+        if (rank > 0) rank else stringResource(R.string.score_rank_unknown),
+    )
     is ScoreDetail.Pauses -> pausesText(count)
 }
 

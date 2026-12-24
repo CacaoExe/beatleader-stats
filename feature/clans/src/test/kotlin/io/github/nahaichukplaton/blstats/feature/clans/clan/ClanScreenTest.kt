@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -28,11 +29,13 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
 import androidx.paging.PagingData
@@ -125,6 +128,28 @@ class ClanScreenTest {
         composeRule.mainClock.advanceTimeByFrame()
 
         composeRule.onAllNodes(hasContentDescription("Loading clan")).assertCountEquals(1)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "w780dp-h225dp")
+    fun `retry of a failed clan is reachable in landscape at font scale 2`() {
+        val events = mutableListOf<ClanEvent>()
+        show(state = loaded.copy(header = ClanHeader.Failed(DataError.Network)), fontScale = 2f, onEvent = events::add)
+
+        composeRule.onNodeWithText("Retry").performScrollTo()
+        val retry = composeRule.onNodeWithText("Retry").getUnclippedBoundsInRoot()
+        assertTrue("Retry ends at ${retry.bottom}", retry.bottom <= 225.dp)
+        composeRule.onNodeWithText("Retry").performClick()
+
+        assertEquals(listOf<ClanEvent>(ClanEvent.Retry), events)
+    }
+
+    @Test
+    fun `a failed clan keeps its error at the top in portrait`() {
+        show(state = loaded.copy(header = ClanHeader.Failed(DataError.Network)))
+
+        assertTrue(composeRule.onNodeWithText("Retry").getUnclippedBoundsInRoot().bottom < 400.dp)
     }
 
     @Test

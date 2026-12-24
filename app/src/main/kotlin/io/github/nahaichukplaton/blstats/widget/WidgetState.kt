@@ -48,7 +48,7 @@ sealed interface WidgetState {
 
     /**
      * @property pp число PP с двумя знаками, без подписи.
-     * @property rank глобальный ранг с «#».
+     * @property rank глобальный ранг с «#»; без ранга — «#—».
      * @property ppChange изменение PP за неделю; `null`, пока нет недельной статистики.
      * @property rankChange изменение ранга за неделю: «плюс» — поднялся.
      * @property country флаг и ранг в стране (`🇺🇦 #210`); `null`, если страна не указана.
@@ -71,6 +71,7 @@ sealed interface WidgetState {
 
 private const val PP_SCALE = 100.0
 private const val MINUS = "−"
+private const val UNKNOWN_RANK = "#—"
 private val COUNTRY_CODE_LENGTHS = 2..3
 
 /**
@@ -91,7 +92,7 @@ fun widgetState(
     else -> WidgetState.Profile(
         name = player.name,
         pp = formatDecimal(player.pp, locale),
-        rank = "#" + formatCount(player.rank, locale),
+        rank = rankText(player.rank, locale),
         ppChange = player.stats?.let { ppChange(player.pp, it.lastWeekPp, locale) },
         rankChange = player.stats?.let { rankChange(player.rank, it.lastWeekRank, locale) },
         avatarUrl = player.avatarUrl,
@@ -111,6 +112,10 @@ private fun lastScore(score: Score, locale: Locale) = WidgetLastScore(
     accuracy = formatAccuracy(score.accuracy, locale),
     pp = score.pp.takeIf { it > 0.0 }?.let { formatDecimal(it, locale) },
 )
+
+/** Глобальный ранг. У игроков без PP сервер отдаёт 0: вместо него тире. */
+internal fun rankText(rank: Int, locale: Locale): String =
+    if (rank > 0) "#" + formatCount(rank, locale) else UNKNOWN_RANK
 
 /** Флаг (или код страны, если флага нет) и ранг в стране; `null`, если страны нет. */
 private fun countryText(player: Player, locale: Locale): String? {

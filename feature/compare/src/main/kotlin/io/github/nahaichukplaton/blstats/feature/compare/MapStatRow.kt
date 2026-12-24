@@ -44,7 +44,12 @@ internal enum class MapStatRow(
  */
 internal fun MapStatRow.betterSide(a: Score?, b: Score?): ComparisonSide? {
     val metric = metric
-    return if (metric == null || a == null || b == null) null else betterSide(metric(a), metric(b), lowerIsBetter)
+    return when {
+        metric == null || a == null || b == null -> null
+        // Место 0 — неизвестное, а не первое.
+        this == MapStatRow.Rank -> betterRankSide(a.rank, b.rank)
+        else -> betterSide(metric(a), metric(b), lowerIsBetter)
+    }
 }
 
 /** Строки окна: строка PP только если PP есть хотя бы у одной из сторон. */

@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -96,7 +98,7 @@ fun ClanScreen(
     if (header is ClanHeader.Failed) {
         ErrorState(
             error = header.error,
-            modifier = modifier.fillMaxSize(),
+            modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()),
             onRetry = { onEvent(ClanEvent.Retry) },
         )
         return

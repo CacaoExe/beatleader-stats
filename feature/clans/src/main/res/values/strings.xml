@@ -88,6 +88,8 @@
     <string name="clan_description_show_more">Show more</string>
     <string name="clan_description_show_less">Show less</string>
     <string name="clan_player_summary">#%1$s · %2$spp</string>
+    <!-- Место участника, у которого нет PP: подставляется вместо числа. -->
+    <string name="clan_player_rank_unknown" translatable="false">—</string>
 
     <string name="global_map_open">Global map</string>
     <string name="global_map_loading">Loading the global map</string>

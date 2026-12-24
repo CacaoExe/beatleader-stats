@@ -52,12 +52,21 @@ class RankingRowTest {
     )
 
     /** Строка в списке на экране шириной [screen]: минус поля списка по 16 dp. */
-    private fun show(screen: Dp, place: Int = 123, isOwner: Boolean = true, shown: Player = player) {
+    private fun show(
+        screen: Dp,
+        place: Int = 123,
+        isOwner: Boolean = true,
+        shown: Player = player,
+        fontScale: Float = 1f,
+    ) {
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
-            BlStatsTheme {
-                Box(Modifier.width(screen - 32.dp)) {
-                    RankingRow(player = shown, place = place, isOwner = isOwner, onClick = {})
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = fontScale)) {
+                BlStatsTheme {
+                    Box(Modifier.width(screen - 32.dp)) {
+                        RankingRow(player = shown, place = place, isOwner = isOwner, onClick = {})
+                    }
                 }
             }
         }
@@ -164,5 +173,39 @@ class RankingRowTest {
         val regular = tags[1].getBoundsInRoot()
         assertTrue("${compact.height} vs ${regular.height}", compact.height <= regular.height)
         assertTrue("${compact.width} vs ${regular.width}", compact.width < regular.width)
+    }
+
+    /** Строки, которыми показана подпись [text]; ни одна не шире своего места. */
+    private fun shownLines(text: String): List<String> {
+        val layouts = mutableListOf<TextLayoutResult>()
+        composeRule.onNodeWithText(text, useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val layout = layouts.single()
+        return List(layout.lineCount) { line ->
+            val needed = layout.getLineRight(line) - layout.getLineLeft(line)
+            assertTrue("line $line needs $needed px, has ${layout.size.width}", needed <= layout.size.width)
+            layout.layoutInput.text.text.substring(layout.getLineStart(line), layout.getLineEnd(line)).trim()
+        }
+    }
+
+    @Test
+    fun `pp stays visible on a 393dp screen at the double font scale`() {
+        show(393.dp, place = 5, fontScale = 2f)
+
+        assertEquals(listOf("#1,234", "12,345.67pp"), shownLines("#1,234 · 12,345.67pp"))
+    }
+
+    @Test
+    fun `rank and pp keep one line on a 393dp screen at the normal font scale`() {
+        show(393.dp)
+
+        assertEquals(listOf("#1,234 · 12,345.67pp"), shownLines("#1,234 · 12,345.67pp"))
+    }
+
+    @Test
+    fun `a player without a rank gets a dash`() {
+        show(393.dp, shown = player.copy(rank = 0))
+
+        assertEquals(listOf("#— · 12,345.67pp"), shownLines("#— · 12,345.67pp"))
     }
 }

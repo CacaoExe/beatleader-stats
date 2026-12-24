@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -66,6 +68,7 @@ import io.github.nahaichukplaton.blstats.core.model.MapLeaderboard
 import io.github.nahaichukplaton.blstats.core.model.Player
 import io.github.nahaichukplaton.blstats.core.model.Score
 import io.github.nahaichukplaton.blstats.feature.scores.R
+import io.github.nahaichukplaton.blstats.feature.scores.format.rankNumber
 import io.github.nahaichukplaton.blstats.feature.scores.list.AppendError
 import io.github.nahaichukplaton.blstats.feature.scores.list.AppendLoading
 import io.github.nahaichukplaton.blstats.feature.scores.list.SkeletonCount
@@ -125,7 +128,7 @@ fun MapLeaderboardScreen(
     if (header is LeaderboardHeader.Failed) {
         ErrorState(
             error = header.error,
-            modifier = modifier.fillMaxSize(),
+            modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()),
             onRetry = { onEvent(MapLeaderboardEvent.Retry) },
         )
         return
@@ -314,7 +317,7 @@ private fun EntryRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = stringResource(R.string.score_rank_value, formatCount(entry.rank, locale)),
+                text = stringResource(R.string.score_rank_value, rankNumber(entry.rank, locale)),
                 modifier = Modifier.defaultMinSize(minWidth = 44.dp),
                 style = MaterialTheme.typography.titleSmall.tabularNumbers(),
                 softWrap = false,
@@ -416,7 +419,7 @@ private fun YourPlaceRow(score: Score, onClick: () -> Unit) {
                 softWrap = false,
             )
             Text(
-                text = stringResource(R.string.score_rank_value, formatCount(score.rank, locale)),
+                text = stringResource(R.string.score_rank_value, rankNumber(score.rank, locale)),
                 style = numbers,
                 softWrap = false,
             )

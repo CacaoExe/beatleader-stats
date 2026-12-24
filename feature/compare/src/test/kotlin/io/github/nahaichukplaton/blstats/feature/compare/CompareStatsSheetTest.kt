@@ -124,6 +124,15 @@ class CompareStatsSheetTest {
     }
 
     @Test
+    fun `an unknown rank on the map is a dash and is not highlighted`() {
+        show(a = scoreA.copy(rank = 0))
+
+        texts("#0").assertCountEquals(0)
+        assertNotEquals(positive, colorOf("—"))
+        assertEquals(positive, colorOf("#1,167"))
+    }
+
+    @Test
     fun `better value is green and bold in each row, the other is not`() {
         show()
 

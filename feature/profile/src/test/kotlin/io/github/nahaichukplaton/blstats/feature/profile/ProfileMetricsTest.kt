@@ -39,6 +39,27 @@ class ProfileMetricsTest {
     }
 
     @Test
+    fun `unknown ranks show a dash and no week change`() {
+        val unranked = alice.copy(rank = 0, countryRank = 0)
+
+        val global = heroMetrics(unranked, en)[1]
+        val country = detailMetrics(unranked, en)[0]
+
+        assertEquals("#—", global.value)
+        assertNull(global.change)
+        assertEquals("#—", country.value)
+        assertNull(country.change)
+    }
+
+    @Test
+    fun `an unknown country rank does not hide the global one`() {
+        val player = alice.copy(countryRank = 0)
+
+        assertEquals("#8,450", heroMetrics(player, en)[1].value)
+        assertEquals("#—", detailMetrics(player, en)[0].value)
+    }
+
+    @Test
     fun `week change is attached to pp, global rank and country rank only`() {
         val hero = heroMetrics(alice, en)
         val details = detailMetrics(alice, en)

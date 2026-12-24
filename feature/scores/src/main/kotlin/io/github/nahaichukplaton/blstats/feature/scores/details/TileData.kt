@@ -8,6 +8,7 @@ import io.github.nahaichukplaton.blstats.core.designsystem.format.formatDecimal
 import io.github.nahaichukplaton.blstats.core.model.Score
 import io.github.nahaichukplaton.blstats.core.model.ScoreStats
 import io.github.nahaichukplaton.blstats.feature.scores.R
+import io.github.nahaichukplaton.blstats.feature.scores.format.rankNumber
 import java.util.Locale
 import io.github.nahaichukplaton.blstats.core.designsystem.R as DsR
 
@@ -44,7 +45,7 @@ internal fun summaryTiles(score: Score, locale: Locale): List<TileData> = buildL
     add(
         TileData(
             label = stringResource(R.string.score_rank),
-            value = stringResource(R.string.score_rank_value, formatCount(score.rank, locale)),
+            value = stringResource(R.string.score_rank_value, rankNumber(score.rank, locale)),
         ),
     )
     add(TileData(stringResource(R.string.score_points), formatCount(score.modifiedScore, locale)))

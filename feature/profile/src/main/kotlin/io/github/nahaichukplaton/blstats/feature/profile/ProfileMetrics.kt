@@ -17,7 +17,7 @@ internal fun heroMetrics(player: Player, locale: Locale): List<Metric> {
         ),
         Metric(
             label = R.string.profile_metric_rank,
-            value = ProfileFormat.rank(player.rank, locale),
+            value = ProfileFormat.playerRank(player.rank, locale),
             change = stats?.let { ProfileFormat.rankChange(player.rank, it.lastWeekRank, locale) },
         ),
     )
@@ -28,7 +28,7 @@ internal fun detailMetrics(player: Player, locale: Locale): List<Metric> {
     val stats = player.stats
     val countryRank = Metric(
         label = R.string.profile_metric_country_rank,
-        value = ProfileFormat.rank(player.countryRank, locale),
+        value = ProfileFormat.playerRank(player.countryRank, locale),
         change = stats?.let { ProfileFormat.rankChange(player.countryRank, it.lastWeekCountryRank, locale) },
     )
     val statRows = stats?.let {

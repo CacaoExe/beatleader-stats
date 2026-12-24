@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -199,8 +201,12 @@ private fun TabFrame(
             val settled = tab.hasRefreshed && !tab.isLoading
             when {
                 tab.items.isEmpty() && !settled -> skeleton()
-                tab.items.isEmpty() && error != null ->
-                    ErrorState(error = error, onRetry = onRefresh)
+                // Прокрутка нужна и на высоком экране: без неё ошибку нельзя потянуть, чтобы обновить.
+                tab.items.isEmpty() && error != null -> ErrorState(
+                    error = error,
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                    onRetry = onRefresh,
+                )
                 settled && error == null && isEmptyResult -> EmptyResult(emptyNoFollows)
                 else -> list()
             }
