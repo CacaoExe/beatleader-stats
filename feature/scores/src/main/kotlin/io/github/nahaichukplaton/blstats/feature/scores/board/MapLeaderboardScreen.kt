@@ -1,7 +1,9 @@
 package io.github.nahaichukplaton.blstats.feature.scores.board
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -12,18 +14,23 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,6 +63,7 @@ import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.tabularNumbers
 import io.github.nahaichukplaton.blstats.core.model.LeaderboardEntry
 import io.github.nahaichukplaton.blstats.core.model.MapLeaderboard
+import io.github.nahaichukplaton.blstats.core.model.Player
 import io.github.nahaichukplaton.blstats.core.model.Score
 import io.github.nahaichukplaton.blstats.feature.scores.R
 import io.github.nahaichukplaton.blstats.feature.scores.list.AppendError
@@ -70,6 +78,11 @@ internal const val YourPlaceTag = "map-leaderboard-your-place"
 
 private const val HighlightAlpha = 0.22f
 private const val CoverSize = 96
+
+private val AvatarSize = 40.dp
+
+/** Цель нажатия шире аватара на 4 dp с каждой стороны: это поле лежит в зазорах строки и её не растягивает. */
+private val AvatarTouchSize = 48.dp
 
 /**
  * Экран лидерборда карты.
@@ -233,7 +246,8 @@ private fun LazyListScope.entryItems(
                     EntryRow(
                         entry = entry,
                         mine = entry.player.id == state.myPlayerId,
-                        onClick = { onEvent(MapLeaderboardEvent.OpenPlayer(entry.player.id)) },
+                        onOpenScore = { onEvent(MapLeaderboardEvent.OpenScore(entry.scoreId)) },
+                        onOpenPlayer = { onEvent(MapLeaderboardEvent.OpenPlayer(entry.player.id)) },
                     )
                 } else {
                     ScorePlateSkeleton()
@@ -269,9 +283,14 @@ private fun LazyListScope.entryItems(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Строка результата: нажатие открывает скор, нажатие на аватар — профиль игрока. */
 @Composable
-private fun EntryRow(entry: LeaderboardEntry, mine: Boolean, onClick: () -> Unit) {
+private fun EntryRow(
+    entry: LeaderboardEntry,
+    mine: Boolean,
+    onOpenScore: () -> Unit,
+    onOpenPlayer: () -> Unit,
+) {
     val locale = currentLocale()
     val you = stringResource(DsR.string.ds_you)
     val highlight = if (mine) {
@@ -279,7 +298,12 @@ private fun EntryRow(entry: LeaderboardEntry, mine: Boolean, onClick: () -> Unit
     } else {
         Modifier
     }
-    BlStatsCard(onClick = onClick) {
+    val openScore = stringResource(R.string.board_open_score)
+    // Действие `null`: подпись дополняет нажатие самой карточки, а не заменяет его.
+    BlStatsCard(
+        onClick = onOpenScore,
+        modifier = Modifier.semantics { onClick(label = openScore, action = null) },
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -295,7 +319,7 @@ private fun EntryRow(entry: LeaderboardEntry, mine: Boolean, onClick: () -> Unit
                 style = MaterialTheme.typography.titleSmall.tabularNumbers(),
                 softWrap = false,
             )
-            PlayerAvatar(avatarUrl = entry.player.avatarUrl, name = entry.player.name, size = 40.dp, decorative = true)
+            AvatarButton(player = entry.player, onClick = onOpenPlayer)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 val flag = countryFlagEmoji(entry.player.country)
                 Text(
@@ -307,6 +331,28 @@ private fun EntryRow(entry: LeaderboardEntry, mine: Boolean, onClick: () -> Unit
                 EntryNumbers(entry)
             }
         }
+    }
+}
+
+/** Аватар с отдельным нажатием: в строке занимает [AvatarSize], нажимается на [AvatarTouchSize]. */
+@Composable
+private fun AvatarButton(player: Player, onClick: () -> Unit) {
+    val description = stringResource(R.string.board_open_profile, player.name)
+    Box(
+        modifier = Modifier
+            .size(AvatarSize)
+            .requiredSize(AvatarTouchSize)
+            // По кругу не обрезаем: углы цели ушли бы строке и открывали бы скор.
+            .clickable(
+                interactionSource = null,
+                indication = ripple(bounded = false, radius = AvatarTouchSize / 2),
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        PlayerAvatar(avatarUrl = player.avatarUrl, name = player.name, size = AvatarSize, decorative = true)
     }
 }
 
