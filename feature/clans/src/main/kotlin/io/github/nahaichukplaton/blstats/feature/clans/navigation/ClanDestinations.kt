@@ -56,17 +56,19 @@ fun NavController.navigateToClan(tag: String, navOptions: NavOptions? = null) {
  *
  * @param onOpenClan открыть клан с этим тегом.
  * @param onOpenGlobalMap открыть карту захватов.
+ * @param onFindPlayer открыть лидерборд, чтобы найти и закрепить свой профиль.
  * @param onOpenPlayer открыть профиль игрока с этим ID.
  * @param onOpenMapLeaderboard открыть лидерборд карты с этим ID.
  */
 fun NavGraphBuilder.clanScreens(
     onOpenClan: (tag: String) -> Unit,
     onOpenGlobalMap: () -> Unit,
+    onFindPlayer: () -> Unit,
     onOpenPlayer: (playerId: String) -> Unit,
     onOpenMapLeaderboard: (leaderboardId: String) -> Unit,
 ) {
     composable<ClanRankingDestination> {
-        ClanRankingRoute(onOpenClan = onOpenClan, onOpenGlobalMap = onOpenGlobalMap)
+        ClanRankingRoute(onOpenClan = onOpenClan, onOpenGlobalMap = onOpenGlobalMap, onFindPlayer = onFindPlayer)
     }
     composable<GlobalMapDestination> {
         GlobalMapRoute(onOpenMapLeaderboard = onOpenMapLeaderboard, onOpenClan = onOpenClan)

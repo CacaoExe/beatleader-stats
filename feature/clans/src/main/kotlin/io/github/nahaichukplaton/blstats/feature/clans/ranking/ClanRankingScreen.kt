@@ -44,11 +44,13 @@ import io.github.nahaichukplaton.blstats.feature.clans.rememberRetryHold
  *
  * @param onOpenClan открыть экран клана с этим тегом.
  * @param onOpenGlobalMap открыть карту захватов.
+ * @param onFindPlayer открыть лидерборд, чтобы найти и закрепить свой профиль.
  */
 @Composable
 fun ClanRankingRoute(
     onOpenClan: (tag: String) -> Unit,
     onOpenGlobalMap: () -> Unit,
+    onFindPlayer: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ClanRankingViewModel = hiltViewModel(),
 ) {
@@ -63,6 +65,7 @@ fun ClanRankingRoute(
         onEvent = { event ->
             when (event) {
                 is ClanRankingEvent.OpenClan -> onOpenClan(event.tag)
+                ClanRankingEvent.FindPlayer -> onFindPlayer()
                 else -> viewModel.onEvent(event)
             }
         },
@@ -145,7 +148,7 @@ fun ClanRankingScreen(
                 )
             }
             if (showsMine) {
-                if (state.sort != null) myClans(myClans, state.sort, numberWidth, onEvent)
+                if (state.sort != null) myClans(state.needsProfile, myClans, state.sort, numberWidth, onEvent)
             } else if (shown != null && clans != null) {
                 ranking(shown, clans, numberWidth, retryHold, onRetry, onEvent)
             }

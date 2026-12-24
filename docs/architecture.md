@@ -48,7 +48,7 @@
 | Хайлайт и реплей | `HighlightDestination` | `:feature:highlights`, реплей в WebView | `PreviewRepository`, `replay.beatleader.com` |
 | Сравнение | `CompareDestination` | `:feature:compare`, граф в `:app` `navigation/CompareNavigation.kt` | `ComparePlayersUseCase` поверх `PlayerRepository` и `ScoreRepository`; `PinnedComparisonRepository`, `MyProfileRepository`, `ListPreferencesRepository` |
 | Выбор игрока для сравнения | `ComparePickDestination` | `SearchRoute` из `:feature:search`, граф в `CompareNavigation.kt` | как у поиска |
-| Рейтинг кланов | `ClanRankingDestination` | `:feature:clans` `ranking/` | `ClanRepository`, `ListPreferencesRepository` |
+| Рейтинг кланов | `ClanRankingDestination` | `:feature:clans` `ranking/`; вкладка «My clans» без закреплённого профиля ведёт в лидерборд | `ClanRepository`, `MyProfileRepository`, `ListPreferencesRepository` |
 | Клан | `ClanDestination` | `:feature:clans` `clan/` | `ClanRepository`, `ListPreferencesRepository` |
 | Карта захватов | `GlobalMapDestination` | `:feature:clans` `globalmap/` | `ClanRepository` |
 | История уведомлений | `NotificationsDestination` | `:feature:notifications` | `NotificationHistoryRepository`, `NotificationSettingsRepository` |

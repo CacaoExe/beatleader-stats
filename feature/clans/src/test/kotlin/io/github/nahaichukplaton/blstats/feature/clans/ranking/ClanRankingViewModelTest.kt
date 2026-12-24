@@ -5,11 +5,13 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.testing.asSnapshot
 import io.github.nahaichukplaton.blstats.core.data.repository.ClanRepository
 import io.github.nahaichukplaton.blstats.core.data.repository.ListPreferencesRepository
+import io.github.nahaichukplaton.blstats.core.data.repository.MyProfileRepository
 import io.github.nahaichukplaton.blstats.core.data.repository.SortScope
 import io.github.nahaichukplaton.blstats.core.data.repository.clanSort
 import io.github.nahaichukplaton.blstats.core.model.ClanSort
 import io.github.nahaichukplaton.blstats.core.model.ClanSummary
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakeListPreferencesRepository
+import io.github.nahaichukplaton.blstats.core.testing.repository.FakeMyProfileRepository
 import io.github.nahaichukplaton.blstats.feature.clans.FakeClanRepository
 import io.github.nahaichukplaton.blstats.feature.clans.RetryHoldMillis
 import io.github.nahaichukplaton.blstats.feature.clans.SampleClans
@@ -49,10 +51,11 @@ class ClanRankingViewModelTest {
         preferences: ListPreferencesRepository = FakeListPreferencesRepository(),
         clans: ClanRepository = repository,
         handle: SavedStateHandle = SavedStateHandle(),
+        myProfile: MyProfileRepository = FakeMyProfileRepository("me"),
         body: suspend TestScope.(ClanRankingViewModel) -> Unit,
     ) = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-        val viewModel = ClanRankingViewModel(handle, clans, preferences)
+        val viewModel = ClanRankingViewModel(handle, clans, myProfile, preferences)
         runCurrent()
         body(viewModel)
         viewModel.viewModelScope.cancel()

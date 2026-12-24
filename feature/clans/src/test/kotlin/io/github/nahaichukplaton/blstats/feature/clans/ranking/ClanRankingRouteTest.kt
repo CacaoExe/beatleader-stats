@@ -30,10 +30,12 @@ import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import io.github.nahaichukplaton.blstats.core.model.ClanSort
 import io.github.nahaichukplaton.blstats.core.model.ClanSummary
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakeListPreferencesRepository
+import io.github.nahaichukplaton.blstats.core.testing.repository.FakeMyProfileRepository
 import io.github.nahaichukplaton.blstats.feature.clans.FakeClanRepository
 import io.github.nahaichukplaton.blstats.feature.clans.SampleClans
 import io.github.nahaichukplaton.blstats.feature.clans.enterTouchMode
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -59,6 +61,7 @@ class ClanRankingRouteTest {
 
     private val all = (1..100).map { SampleClans.ukr.copy(id = it, tag = "T$it", name = "Clan $it", rank = it) }
     private val mine = (1..40).map { SampleClans.ukr.copy(id = 200 + it, tag = "M$it", name = "Mine $it", rank = it) }
+    private val myProfile = FakeMyProfileRepository("me")
     private val fake = FakeClanRepository(clans = all).apply { myClans.value = mine }
 
     /** Номера страниц рейтинга, за которыми ходили в сеть. */
@@ -82,14 +85,19 @@ class ClanRankingRouteTest {
     }
 
     private fun start(repository: ClanRepository = fake, handle: SavedStateHandle = SavedStateHandle()) {
-        viewModel = ClanRankingViewModel(handle, repository, FakeListPreferencesRepository())
+        viewModel = ClanRankingViewModel(handle, repository, myProfile, FakeListPreferencesRepository())
         composeRule.setContent {
             navController = rememberNavController()
             hostView = LocalView.current
             BlStatsTheme {
                 NavHost(navController, startDestination = Ranking) {
                     composable(Ranking) {
-                        ClanRankingRoute(onOpenClan = {}, onOpenGlobalMap = {}, viewModel = viewModel)
+                        ClanRankingRoute(
+                            onOpenClan = {},
+                            onOpenGlobalMap = {},
+                            onFindPlayer = { navController.navigate(Other) },
+                            viewModel = viewModel,
+                        )
                     }
                     composable(Other) {}
                 }
@@ -194,5 +202,24 @@ class ClanRankingRouteTest {
 
         composeRule.onNodeWithText("Clan 60").assertIsDisplayed()
         assertEquals(loaded, loadedPages)
+    }
+
+    @Test
+    fun `my clans show up after a profile is found and pinned`() {
+        runBlocking { myProfile.setMyPlayerId(null) }
+        start()
+        composeRule.onNodeWithText("My clans").performClick()
+        composeRule.onNodeWithText("Pin a profile").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Mine 1").assertCountEquals(0)
+
+        composeRule.onNodeWithText("Find a player").performClick()
+        composeRule.onAllNodesWithText("My clans").assertCountEquals(0)
+        runBlocking { myProfile.setMyPlayerId("me") }
+        composeRule.runOnIdle { navController.popBackStack() }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("My clans").assertIsSelected()
+        composeRule.onNodeWithText("Mine 1").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Pin a profile").assertCountEquals(0)
     }
 }

@@ -200,6 +200,7 @@ fun BlStatsApp(
                 clanScreens(
                     onOpenClan = { tag -> navController.navigateToClan(tag) },
                     onOpenGlobalMap = { navController.navigateToGlobalMap() },
+                    onFindPlayer = { navController.openLeaderboard() },
                     onOpenPlayer = { playerId -> navController.navigateToProfile(playerId) },
                     onOpenMapLeaderboard = { leaderboardId -> navController.navigateToMapLeaderboard(leaderboardId) },
                 )

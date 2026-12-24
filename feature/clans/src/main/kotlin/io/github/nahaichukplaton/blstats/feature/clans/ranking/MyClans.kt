@@ -36,9 +36,11 @@ internal fun List<ClanSummary>.sortedLikeRanking(sort: ClanSort): List<ClanSumma
 /**
  * Строки вкладки «My clans».
  *
+ * @param needsProfile профиль не закреплён: вместо кланов — как его закрепить.
  * @param clans кланы в порядке [sort]; `null`, пока они грузятся.
  */
 internal fun LazyListScope.myClans(
+    needsProfile: Boolean,
     clans: List<ClanSummary>?,
     sort: ClanSort,
     numberWidth: Dp,
@@ -47,13 +49,26 @@ internal fun LazyListScope.myClans(
     // Место известно только по захватам. В других сортировках номеров нет ни у кого, и столбец не нужен.
     val numberColumn = numberWidth.takeIf { sort == ClanSort.Captured }
     when {
+        needsProfile -> item(key = "my-no-profile", contentType = "empty") {
+            NoMyClans(
+                title = stringResource(DsR.string.ds_pin_a_profile),
+                description = stringResource(R.string.clans_my_no_profile_description),
+                button = stringResource(R.string.clans_my_find_player),
+                onClick = { onEvent(ClanRankingEvent.FindPlayer) },
+            )
+        }
         clans == null -> item(key = "my-loading", contentType = "loading") {
             SkeletonList(count = SkeletonCount, contentDescription = stringResource(R.string.clans_loading)) {
                 ClanRowSkeleton(numberWidth = numberColumn, shimmer = it)
             }
         }
         clans.isEmpty() -> item(key = "my-empty", contentType = "empty") {
-            NoMyClans(onRetry = { onEvent(ClanRankingEvent.Retry) })
+            NoMyClans(
+                title = stringResource(R.string.clans_my_empty_title),
+                description = stringResource(R.string.clans_my_empty_description),
+                button = stringResource(DsR.string.ds_retry),
+                onClick = { onEvent(ClanRankingEvent.Retry) },
+            )
         }
         else -> items(items = clans, key = { it.id }, contentType = { "clans" }) { clan ->
             ClanRankingRow(
@@ -67,14 +82,11 @@ internal fun LazyListScope.myClans(
     }
 }
 
-/** Профиля нет, кланов у него нет или нет сети: репозиторий их не различает, поэтому текст верен для всех случаев. */
+/** Общий вид пустой вкладки: без профиля кнопка ведёт его искать, с профилем повторяет загрузку. */
 @Composable
-private fun NoMyClans(onRetry: () -> Unit) {
+private fun NoMyClans(title: String, description: String, button: String, onClick: () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        EmptyState(
-            title = stringResource(R.string.clans_my_empty_title),
-            description = stringResource(R.string.clans_my_empty_description),
-        )
-        BlStatsButton(text = stringResource(DsR.string.ds_retry), onClick = onRetry)
+        EmptyState(title = title, description = description)
+        BlStatsButton(text = button, onClick = onClick)
     }
 }

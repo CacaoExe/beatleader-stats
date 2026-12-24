@@ -11,7 +11,9 @@
     <string name="clans_search_empty_description_partial">Nothing matches “%1$s”. This sort leaves out small clans, try another one.</string>
     <string name="clans_tab_all">All clans</string>
     <string name="clans_tab_my">My clans</string>
-    <!-- Профиль не закреплён, он не состоит в клане или нет сети: приложение этого не различает, текст верен всегда. -->
+    <string name="clans_my_no_profile_description">My clans are taken from your pinned profile. Open your profile and tap the pin icon.</string>
+    <string name="clans_my_find_player">Find a player</string>
+    <!-- Закреплённый профиль не состоит в клане или нет сети: приложение этого не различает, текст верен всегда. -->
     <string name="clans_my_empty_title">No clans to show</string>
     <string name="clans_my_empty_description">Clans of your pinned profile show up here. If it is already in a clan, check your connection and try again.</string>
     <string name="clans_sort_captured">Captured maps</string>

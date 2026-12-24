@@ -18,6 +18,7 @@ private fun PreviewRanking(
     query: ClanRankingQuery,
     tab: ClanRankingTab = ClanRankingTab.All,
     myClans: List<ClanSummary>? = listOf(SampleClansPreview.summary),
+    needsProfile: Boolean = false,
     clans: List<ClanSummary> = SampleClansPreview.ranking,
     refresh: LoadState = LoadState.NotLoading(endOfPaginationReached = true),
 ) {
@@ -25,7 +26,13 @@ private fun PreviewRanking(
     BlStatsTheme {
         BlStatsBackground {
             ClanRankingScreen(
-                state = ClanRankingUiState(sort = query.sort, query = query.search, tab = tab, myClans = myClans),
+                state = ClanRankingUiState(
+                    sort = query.sort,
+                    query = query.search,
+                    tab = tab,
+                    myClans = myClans,
+                    needsProfile = needsProfile,
+                ),
                 shown = query,
                 clans = flowOf(PagingData.from(clans, LoadStates(refresh, idle, idle))).collectAsLazyPagingItems(),
                 onEvent = {},
@@ -65,6 +72,11 @@ private fun MyClansLoadingPreview() =
 @Composable
 private fun MyClansEmptyPreview() =
     PreviewRanking(ClanRankingQuery(ClanSort.Captured), tab = ClanRankingTab.Mine, myClans = emptyList())
+
+@Preview(widthDp = 360, heightDp = 640)
+@Composable
+private fun MyClansNoProfilePreview() =
+    PreviewRanking(ClanRankingQuery(ClanSort.Captured), tab = ClanRankingTab.Mine, myClans = null, needsProfile = true)
 
 @Preview(widthDp = 360, heightDp = 640, fontScale = 2f)
 @Composable
