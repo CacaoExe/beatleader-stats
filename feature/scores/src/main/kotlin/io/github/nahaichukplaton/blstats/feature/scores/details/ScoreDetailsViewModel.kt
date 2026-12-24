@@ -8,6 +8,7 @@ import io.github.nahaichukplaton.blstats.core.data.repository.PlayerRepository
 import io.github.nahaichukplaton.blstats.core.data.repository.ScoreRepository
 import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.core.model.DataResult
+import io.github.nahaichukplaton.blstats.core.model.Player
 import io.github.nahaichukplaton.blstats.core.model.Score
 import io.github.nahaichukplaton.blstats.core.model.ScoreStats
 import io.github.nahaichukplaton.blstats.feature.scores.navigation.ScoreDetailsDestination
@@ -21,14 +22,14 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Скор и его подробная статистика грузятся независимо: без статистики скор всё равно показывается.
+ * Скор, его подробная статистика и игрок грузятся независимо: без статистики и без игрока скор всё равно показывается.
  *
- * @property playerName ник игрока для текста «Поделиться»; `null`, пока не загружен (без него текст идёт без ника).
+ * @property player чей это скор: строка под шапкой карты и ник в тексте «Поделиться» (не загружен — текст без ника).
  */
 data class ScoreDetailsUiState(
     val score: ScoreState = ScoreState.Loading,
     val stats: StatsState = StatsState.Loading,
-    val playerName: String? = null,
+    val player: PlayerState = PlayerState.Loading,
 )
 
 sealed interface ScoreState {
@@ -48,6 +49,15 @@ sealed interface StatsState {
     data object Unavailable : StatsState
 }
 
+sealed interface PlayerState {
+    data object Loading : PlayerState
+
+    data class Loaded(val player: Player) : PlayerState
+
+    /** Игрок не загрузился, и в кэше его нет: строка показывается без ника, но профиль открывает. */
+    data object Unavailable : PlayerState
+}
+
 sealed interface ScoreDetailsEvent {
     /** Повторить загрузку после ошибки. */
     data object Retry : ScoreDetailsEvent
@@ -57,6 +67,9 @@ sealed interface ScoreDetailsEvent {
 
     /** Нажата кнопка «Map Leaderboard»: лидерборд [leaderboardId]; обрабатывается навигацией. */
     data class OpenMapLeaderboard(val leaderboardId: String) : ScoreDetailsEvent
+
+    /** Нажата строка игрока [playerId]; обрабатывается навигацией. */
+    data class OpenPlayer(val playerId: String) : ScoreDetailsEvent
 
     /** Нажата кнопка «Поделиться»: [text] уходит в системное меню; обрабатывается на экране. */
     data class Share(val text: String) : ScoreDetailsEvent
@@ -86,6 +99,7 @@ class ScoreDetailsViewModel @Inject constructor(
             ScoreDetailsEvent.Retry -> load()
             is ScoreDetailsEvent.OpenHighlight -> Unit
             is ScoreDetailsEvent.OpenMapLeaderboard -> Unit
+            is ScoreDetailsEvent.OpenPlayer -> Unit
             is ScoreDetailsEvent.Share -> Unit
         }
     }
@@ -100,7 +114,7 @@ class ScoreDetailsViewModel @Inject constructor(
                     is DataResult.Failure -> ScoreState.Failed(result.error)
                 }
                 _uiState.update { it.copy(score = score) }
-                if (score is ScoreState.Loaded) loadPlayerName(score.score.playerId)
+                if (score is ScoreState.Loaded) loadPlayer(score.score.playerId)
             }
             launch {
                 val stats = when (val result = scoreRepository.getScoreStats(scoreId)) {
@@ -112,14 +126,17 @@ class ScoreDetailsViewModel @Inject constructor(
         }
     }
 
-    /** Ник нужен только для текста «Поделиться»: не загрузился — не страшно, текст пойдёт без него. */
-    private suspend fun loadPlayerName(playerId: String) {
-        // Кэш отвечает сразу, поэтому ник есть в «Поделиться» ещё до ответа сети.
-        playerRepository.observePlayer(playerId).firstOrNull()?.name?.let { name ->
-            _uiState.update { it.copy(playerName = name) }
-        }
+    /** Не загрузился — не страшно: скор показывается и без игрока. */
+    private suspend fun loadPlayer(playerId: String) {
+        // Кэш отвечает сразу, поэтому игрок на экране ещё до ответа сети.
+        cachedPlayer(playerId)?.let { cached -> _uiState.update { it.copy(player = cached) } }
         playerRepository.refreshPlayer(playerId, force = false)
-        val name = playerRepository.observePlayer(playerId).firstOrNull()?.name
-        _uiState.update { it.copy(playerName = name ?: it.playerName) }
+        val fresh = cachedPlayer(playerId)
+        _uiState.update {
+            it.copy(player = fresh ?: it.player as? PlayerState.Loaded ?: PlayerState.Unavailable)
+        }
     }
+
+    private suspend fun cachedPlayer(playerId: String): PlayerState.Loaded? =
+        playerRepository.observePlayer(playerId).firstOrNull()?.let(PlayerState::Loaded)
 }

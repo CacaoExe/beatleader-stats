@@ -19,14 +19,13 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ScoreDetailsViewModelTest {
     private val score = SampleData.scores.first()
     private val stats = checkNotNull(SampleData.scoreStats(score.id))
-    private val playerName = checkNotNull(SampleData.players.firstOrNull { it.id == score.playerId }).name
+    private val player = checkNotNull(SampleData.players.firstOrNull { it.id == score.playerId })
 
     @AfterEach
     fun tearDown() {
@@ -67,7 +66,7 @@ class ScoreDetailsViewModelTest {
             ScoreDetailsUiState(
                 score = ScoreState.Loaded(score),
                 stats = StatsState.Loaded(stats),
-                playerName = playerName,
+                player = PlayerState.Loaded(player),
             ),
             viewModel.uiState.value,
         )
@@ -90,7 +89,7 @@ class ScoreDetailsViewModelTest {
             ScoreDetailsUiState(
                 score = ScoreState.Loaded(score),
                 stats = StatsState.Unavailable,
-                playerName = playerName,
+                player = PlayerState.Loaded(player),
             ),
             viewModel.uiState.value,
         )
@@ -115,7 +114,7 @@ class ScoreDetailsViewModelTest {
             ScoreDetailsUiState(
                 score = ScoreState.Loaded(score),
                 stats = StatsState.Loaded(stats),
-                playerName = playerName,
+                player = PlayerState.Loaded(player),
             ),
             viewModel.uiState.value,
         )
@@ -133,28 +132,29 @@ class ScoreDetailsViewModelTest {
     }
 
     @Test
-    fun `score is shown without a player name when the profile does not load`() = runTest {
+    fun `score is shown without the player when the profile does not load`() = runTest {
         val viewModel = viewModel(players = FakePlayerRepository().apply { error = DataError.Network })
         advanceUntilIdle()
 
         assertEquals(ScoreState.Loaded(score), viewModel.uiState.value.score)
-        assertNull(viewModel.uiState.value.playerName)
+        assertEquals(PlayerState.Unavailable, viewModel.uiState.value.player)
     }
 
     @Test
-    fun `share and map leaderboard are left to the screen and navigation`() = runTest {
+    fun `share, player and map leaderboard are left to the screen and navigation`() = runTest {
         val viewModel = loadedViewModel()
         val before = viewModel.uiState.value
 
         viewModel.onEvent(ScoreDetailsEvent.OpenMapLeaderboard(score.leaderboardId))
         viewModel.onEvent(ScoreDetailsEvent.Share("text"))
+        viewModel.onEvent(ScoreDetailsEvent.OpenPlayer(score.playerId))
         advanceUntilIdle()
 
         assertEquals(before, viewModel.uiState.value)
     }
 
     @Test
-    fun `player name comes from the cache before the network returns`() = runTest {
+    fun `player comes from the cache before the network returns`() = runTest {
         val cached = FakePlayerRepository()
         cached.refreshPlayer(score.playerId, force = false)
         val offline = object : PlayerRepository by cached {
@@ -164,6 +164,34 @@ class ScoreDetailsViewModelTest {
         val viewModel = viewModel(players = offline)
         advanceUntilIdle()
 
-        assertEquals(playerName, viewModel.uiState.value.playerName)
+        assertEquals(PlayerState.Loaded(player), viewModel.uiState.value.player)
+    }
+
+    @Test
+    fun `player is loading until the network answers when nothing is cached`() = runTest {
+        val pending = object : PlayerRepository by FakePlayerRepository() {
+            override suspend fun refreshPlayer(id: String, force: Boolean): DataResult<Unit> = awaitCancellation()
+        }
+
+        val viewModel = viewModel(players = pending)
+        advanceUntilIdle()
+
+        assertEquals(ScoreState.Loaded(score), viewModel.uiState.value.score)
+        assertEquals(PlayerState.Loading, viewModel.uiState.value.player)
+    }
+
+    @Test
+    fun `cached player stays when the refresh fails`() = runTest {
+        val cached = FakePlayerRepository()
+        cached.refreshPlayer(score.playerId, force = false)
+        val offline = object : PlayerRepository by cached {
+            override suspend fun refreshPlayer(id: String, force: Boolean): DataResult<Unit> =
+                DataResult.Failure(DataError.Network)
+        }
+
+        val viewModel = viewModel(players = offline)
+        advanceUntilIdle()
+
+        assertEquals(PlayerState.Loaded(player), viewModel.uiState.value.player)
     }
 }

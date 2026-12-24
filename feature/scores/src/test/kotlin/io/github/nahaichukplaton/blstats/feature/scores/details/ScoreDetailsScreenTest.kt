@@ -1,9 +1,16 @@
 package io.github.nahaichukplaton.blstats.feature.scores.details
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
@@ -14,8 +21,10 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.SaberPalette
 import io.github.nahaichukplaton.blstats.core.model.Difficulty
@@ -24,7 +33,9 @@ import io.github.nahaichukplaton.blstats.core.model.MapDifficulty
 import io.github.nahaichukplaton.blstats.core.model.MapInfo
 import io.github.nahaichukplaton.blstats.core.model.Score
 import io.github.nahaichukplaton.blstats.core.model.ScoreStats
+import io.github.nahaichukplaton.blstats.core.testing.data.SampleData
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -72,6 +83,9 @@ class ScoreDetailsScreenTest {
         hasReplay = false,
     )
 
+    private val alice = SampleData.alice.copy(id = "other-id", country = "UA")
+    private val aliceText = "\uD83C\uDDFA\uD83C\uDDE6 Alice"
+
     private val unranked = ranked.copy(
         accuracy = 0.8731,
         pp = 0.0,
@@ -105,6 +119,7 @@ class ScoreDetailsScreenTest {
     private fun show(
         score: Score,
         fontScale: Float = 1f,
+        player: PlayerState = PlayerState.Loaded(alice),
         onEvent: (ScoreDetailsEvent) -> Unit = {},
     ) {
         composeRule.setContent {
@@ -115,7 +130,7 @@ class ScoreDetailsScreenTest {
                         state = ScoreDetailsUiState(
                             score = ScoreState.Loaded(score),
                             stats = StatsState.Unavailable,
-                            playerName = "Alice",
+                            player = player,
                         ),
                         onEvent = onEvent,
                     )
@@ -250,7 +265,11 @@ class ScoreDetailsScreenTest {
         composeRule.setContent {
             BlStatsTheme(palette = SaberPalette) {
                 ScoreDetailsScreen(
-                    state = ScoreDetailsUiState(score = ScoreState.Loaded(ranked), stats = StatsState.Loaded(stats)),
+                    state = ScoreDetailsUiState(
+                        score = ScoreState.Loaded(ranked),
+                        stats = StatsState.Loaded(stats),
+                        player = PlayerState.Loaded(alice),
+                    ),
                     onEvent = {},
                 )
             }
@@ -382,6 +401,119 @@ class ScoreDetailsScreenTest {
             "Alice — Empires [Expert+]\n96.42% · 412.35pp · #12\nhttps://replay.beatleader.com/?scoreId=1",
             share.text,
         )
+    }
+
+    @Test
+    fun `player row sits between the map and the highlight button`() {
+        show(ranked.copy(hasReplay = true))
+
+        val row = composeRule.onNodeWithTag(ScorePlayerTag).fetchSemanticsNode().boundsInRoot
+        val leaderboard = composeRule.onNode(hasText("Map Leaderboard")).fetchSemanticsNode().boundsInRoot
+        val highlight = composeRule.onNode(hasText("Watch highlight")).fetchSemanticsNode().boundsInRoot
+        assertTrue("the row must be under the map", row.top >= leaderboard.bottom)
+        assertTrue("the row must be above the highlight button", row.bottom <= highlight.top)
+        assertEquals("the row must be as wide as the button", highlight.width, row.width, 1f)
+    }
+
+    @Test
+    fun `player row opens the profile of the score author`() {
+        val events = mutableListOf<ScoreDetailsEvent>()
+        show(ranked, onEvent = events::add)
+
+        composeRule.onNodeWithTag(ScorePlayerTag).assertHeightIsAtLeast(48.dp).performClick()
+
+        // Именно ID из скора: ответ с профилем может прийти под другим ID (алиас).
+        assertEquals(listOf<ScoreDetailsEvent>(ScoreDetailsEvent.OpenPlayer(ranked.playerId)), events)
+    }
+
+    @Test
+    fun `player row has one name and names its action`() {
+        val events = mutableListOf<ScoreDetailsEvent>()
+        show(ranked, onEvent = events::add)
+
+        val row = composeRule.onNodeWithTag(ScorePlayerTag)
+        val config = row.fetchSemanticsNode().config
+        assertEquals(listOf(aliceText), config[SemanticsProperties.Text].map { it.text })
+        assertFalse(config.contains(SemanticsProperties.ContentDescription))
+        assertEquals(Role.Button, config[SemanticsProperties.Role])
+        assertEquals("Open profile", config[SemanticsActions.OnClick].label)
+        row.performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(1, events.size)
+    }
+
+    @Test
+    fun `player that did not load still leads to the profile`() {
+        val events = mutableListOf<ScoreDetailsEvent>()
+        show(ranked, player = PlayerState.Unavailable, onEvent = events::add)
+
+        composeRule.onNode(hasText("View profile")).performClick()
+
+        assertEquals(listOf<ScoreDetailsEvent>(ScoreDetailsEvent.OpenPlayer(ranked.playerId)), events)
+    }
+
+    @Test
+    fun `share text has no name until the player loads`() {
+        val events = mutableListOf<ScoreDetailsEvent>()
+        show(ranked, player = PlayerState.Unavailable, onEvent = events::add)
+
+        composeRule.onNode(hasContentDescription("Share score")).performClick()
+
+        assertTrue((events.single() as ScoreDetailsEvent.Share).text.startsWith("Empires [Expert+]"))
+    }
+
+    @Test
+    fun `loading player is a placeholder that can not be tapped`() {
+        showState(ScoreDetailsUiState(score = ScoreState.Loaded(ranked), stats = StatsState.Unavailable))
+
+        composeRule.onAllNodes(hasContentDescription("Loading player")).assertCountEquals(1)
+        composeRule.onNodeWithTag(ScorePlayerTag).assertHasNoClickAction()
+    }
+
+    /** Высота строки во всех состояниях по очереди, чтобы содержимое под ней не прыгало. */
+    private fun assertSameHeightInAllStates(fontScale: Float) {
+        var player by mutableStateOf<PlayerState>(PlayerState.Loading)
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                BlStatsTheme(palette = SaberPalette) { ScorePlayerRow(player = player, onClick = {}) }
+            }
+        }
+        val heights = listOf(PlayerState.Loading, PlayerState.Loaded(alice), PlayerState.Unavailable).map {
+            player = it
+            repeat(2) { composeRule.mainClock.advanceTimeByFrame() }
+            composeRule.onNodeWithTag(ScorePlayerTag).fetchSemanticsNode().size.height
+        }
+        assertEquals("heights: $heights", 1, heights.toSet().size)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `player row keeps its height while the player loads`() = assertSameHeightInAllStates(fontScale = 1f)
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `player row keeps its height while the player loads with double font`() =
+        assertSameHeightInAllStates(fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = "w320dp-h800dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `long player name takes one line at 320dp with double font`() {
+        val long = alice.copy(name = "A Very Long Player Name That Never Fits")
+        show(ranked, fontScale = 2f, player = PlayerState.Loaded(long))
+
+        val name = composeRule.onNode(hasText("A Very Long", substring = true), useUnmergedTree = true)
+        val results = mutableListOf<TextLayoutResult>()
+        name.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        val layout = results.first()
+        assertEquals(1, layout.lineCount)
+        assertTrue("the name must end with an ellipsis", layout.isLineEllipsized(0))
+        // didOverflowHeight не годится: он истинный у любого текста, сокращённого по maxLines.
+        assertTrue("the line must not be cut in height", layout.getLineBottom(0) <= layout.size.height)
+        val row = composeRule.onNodeWithTag(ScorePlayerTag).fetchSemanticsNode().boundsInRoot
+        val text = name.fetchSemanticsNode()
+        assertTrue(text.positionInRoot.y >= row.top && text.positionInRoot.y + text.size.height <= row.bottom)
+        assertTrue(text.positionInRoot.x + text.size.width <= row.right)
     }
 
     private val longTitle = ranked.copy(

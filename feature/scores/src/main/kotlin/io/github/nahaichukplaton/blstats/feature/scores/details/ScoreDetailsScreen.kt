@@ -54,11 +54,13 @@ import java.time.ZoneId
  *
  * @param onOpenHighlight открыть хайлайт скора на карте с этим hash.
  * @param onOpenMapLeaderboard открыть лидерборд карты с этим ID.
+ * @param onOpenPlayer открыть профиль автора скора.
  */
 @Composable
 fun ScoreDetailsRoute(
     onOpenHighlight: (scoreId: Long, mapHash: String) -> Unit,
     onOpenMapLeaderboard: (leaderboardId: String) -> Unit,
+    onOpenPlayer: (playerId: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ScoreDetailsViewModel = hiltViewModel(),
 ) {
@@ -72,6 +74,7 @@ fun ScoreDetailsRoute(
             when (event) {
                 is ScoreDetailsEvent.OpenHighlight -> onOpenHighlight(event.scoreId, event.mapHash)
                 is ScoreDetailsEvent.OpenMapLeaderboard -> onOpenMapLeaderboard(event.leaderboardId)
+                is ScoreDetailsEvent.OpenPlayer -> onOpenPlayer(event.playerId)
                 is ScoreDetailsEvent.Share -> context.shareText(event.text, chooserTitle)
                 else -> viewModel.onEvent(event)
             }
@@ -96,7 +99,7 @@ fun ScoreDetailsScreen(
         }
         is ScoreState.Loaded -> ScoreDetailsContent(
             score = score.score,
-            playerName = state.playerName,
+            player = state.player,
             stats = state.stats,
             onEvent = onEvent,
             modifier = modifier,
@@ -107,13 +110,14 @@ fun ScoreDetailsScreen(
 @Composable
 private fun ScoreDetailsContent(
     score: Score,
-    playerName: String?,
+    player: PlayerState,
     stats: StatsState,
     onEvent: (ScoreDetailsEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val locale = currentLocale()
     val resources = LocalResources.current
+    val playerName = (player as? PlayerState.Loaded)?.player?.name
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -126,6 +130,7 @@ private fun ScoreDetailsContent(
             onOpenMapLeaderboard = { onEvent(ScoreDetailsEvent.OpenMapLeaderboard(score.leaderboardId)) },
             onShare = { onEvent(ScoreDetailsEvent.Share(scoreShareText(resources, score, playerName))) },
         )
+        ScorePlayerRow(player = player, onClick = { onEvent(ScoreDetailsEvent.OpenPlayer(score.playerId)) })
         // Экран хайлайта всегда предлагает реплей, поэтому у скора без реплея кнопки нет.
         if (score.hasReplay) {
             HighlightButton(onClick = { onEvent(ScoreDetailsEvent.OpenHighlight(score.id, score.map.hash)) })
