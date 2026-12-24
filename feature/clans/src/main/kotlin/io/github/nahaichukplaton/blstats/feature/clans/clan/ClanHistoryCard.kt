@@ -48,18 +48,12 @@ import io.github.nahaichukplaton.blstats.core.designsystem.format.currentLocale
 import io.github.nahaichukplaton.blstats.core.designsystem.format.formatCount
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.tabularNumbers
 import io.github.nahaichukplaton.blstats.feature.clans.R
-import java.time.Duration
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
 /** Тег графика для тестов. */
 internal const val ClanHistoryChartTag = "clan-history-chart"
 
 private val ChartHeight = 200.dp
-
-/** Подпись даты на оси X; `DateTimeFormatter` неизменяем, один на все графики. */
-private val ChartDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM").withZone(ZoneOffset.UTC)
 
 /**
  * История клана: число захваченных карт или PP по дням. График того же вида, что в профиле игрока, но проще: ось X
@@ -138,10 +132,7 @@ private fun HistoryChart(points: List<ClanChartPoint>, mode: ClanHistoryMode, ax
         CartesianValueFormatter { _, value, _ -> formatCount(value.roundToInt(), locale) }
     }
     val dateFormatter = remember(points) {
-        val start = points.first().point.timestamp
-        CartesianValueFormatter { _, day, _ ->
-            ChartDateFormatter.format(start.plus(Duration.ofDays(day.roundToInt().toLong())))
-        }
+        CartesianValueFormatter { _, day, _ -> points.dateLabel(day.roundToInt()) }
     }
     val axisLabel = rememberAxisLabelComponent(
         style = MaterialTheme.typography.labelSmall

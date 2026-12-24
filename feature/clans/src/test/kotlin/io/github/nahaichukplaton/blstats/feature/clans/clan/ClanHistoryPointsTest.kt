@@ -35,6 +35,15 @@ class ClanHistoryPointsTest {
     }
 
     @Test
+    fun `axis dates start from the nearest midnight`() {
+        listOf("2026-12-19T23:58:00Z", "2026-12-20T00:02:00Z").forEach { first ->
+            val points = listOf(point(first), point("2026-12-22T00:01:00Z")).chartPoints()
+
+            assertEquals(listOf("20.12", "22.12"), points.map { points.dateLabel(it.day) }, first)
+        }
+    }
+
+    @Test
     fun `no history gives no points`() {
         assertEquals(emptyList<ClanChartPoint>(), emptyList<ClanHistoryPoint>().chartPoints())
     }
