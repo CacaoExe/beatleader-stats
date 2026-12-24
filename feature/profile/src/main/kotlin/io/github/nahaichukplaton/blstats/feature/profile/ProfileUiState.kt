@@ -12,6 +12,7 @@ import io.github.nahaichukplaton.blstats.core.model.RankHistoryPoint
  * @property history история ранга от старых точек к новым.
  * @property isRefreshing идёт обновление из сети.
  * @property error ошибка последнего обновления; `null`, если оно прошло успешно или ещё идёт.
+ * @property historyExpanded раскрыта ли карточка истории; выбор один на все профили и переживает перезапуск.
  * @property isMyProfile этот игрок закреплён как «мой профиль».
  * @property awards значки и достижения из кэша; их обновление не показывает ошибок.
  */
@@ -22,6 +23,7 @@ data class ProfileUiState(
     val isRefreshing: Boolean = false,
     val error: DataError? = null,
     val chartMode: ChartMode = ChartMode.Rank,
+    val historyExpanded: Boolean = false,
     val isMyProfile: Boolean = false,
     val awards: PlayerAwards = PlayerAwards(),
 ) {
@@ -50,6 +52,8 @@ sealed interface ProfileEvent {
     data object Refresh : ProfileEvent
 
     data class ChartModeSelected(val mode: ChartMode) : ProfileEvent
+
+    data class HistoryExpandedChanged(val expanded: Boolean) : ProfileEvent
 
     /** Закрепить этого игрока как «мой профиль» или открепить, если он уже закреплён. */
     data object ToggleMyProfile : ProfileEvent

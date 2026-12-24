@@ -42,7 +42,7 @@
 | Лидерборд и поиск | `LeaderboardDestination` | `:feature:search` `SearchScreen` | `PlayerRepository`, `MyProfileRepository`, `ListPreferencesRepository` |
 | Подписки | `FollowsDestination` | `:feature:search` `follows/` | `PlayerRepository`, `MyProfileRepository` |
 | Активность подписок | `FollowedActivityDestination` | `:feature:search` `followedactivity/` | `FollowedActivityRepository`, `MyProfileRepository` |
-| Профиль игрока | `ProfileDestination` | `:feature:profile`; список скоров — из `:feature:scores` `list/`, соединяет `:app` | `PlayerRepository`, `PlayerAwardsRepository`, `MyProfileRepository`; скоры — `ScoreRepository`, `ListPreferencesRepository` |
+| Профиль игрока | `ProfileDestination` | `:feature:profile`; список скоров — из `:feature:scores` `list/`, соединяет `:app` | `PlayerRepository`, `PlayerAwardsRepository`, `MyProfileRepository`, `ListPreferencesRepository`; скоры — `ScoreRepository`, `ListPreferencesRepository` |
 | Детали скора | `ScoreDetailsDestination` | `:feature:scores` `details/` | `ScoreRepository`, `PlayerRepository` (ник для «Поделиться») |
 | Лидерборд карты | `MapLeaderboardDestination` | `:feature:scores` `board/` | `MapLeaderboardRepository`; «Your place» и страна — `ScoreRepository`, `PlayerRepository`, `MyProfileRepository` |
 | Хайлайт и реплей | `HighlightDestination` | `:feature:highlights`, реплей в WebView | `PreviewRepository`, `replay.beatleader.com` |
