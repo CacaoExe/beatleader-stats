@@ -11,6 +11,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
+import io.github.nahaichukplaton.blstats.core.testing.repository.FakeListPreferencesRepository
 import io.github.nahaichukplaton.blstats.feature.clans.FakeClanRepository
 import io.github.nahaichukplaton.blstats.feature.clans.SampleClans
 import io.github.nahaichukplaton.blstats.feature.clans.navigation.ClanRankingDestination
@@ -39,7 +40,7 @@ class GlobalMapNavigationTest {
     private lateinit var navController: NavHostController
 
     private fun start() {
-        val ranking = ClanRankingViewModel(repository)
+        val ranking = ClanRankingViewModel(repository, FakeListPreferencesRepository())
         val map = GlobalMapViewModel(repository, Dispatchers.Unconfined)
         composeRule.setContent {
             navController = rememberNavController()
