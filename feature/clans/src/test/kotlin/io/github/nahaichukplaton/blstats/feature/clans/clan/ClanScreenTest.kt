@@ -31,6 +31,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.paging.LoadState
@@ -460,6 +461,38 @@ class ClanScreenTest {
         assertEquals(6, descriptionLines())
         composeRule.onNodeWithText("Show more").performClick()
         assertEquals(12, descriptionLines())
+    }
+
+    private fun linksOf(textStart: String): List<String> {
+        val text = composeRule.onNodeWithText(textStart, substring = true).fetchSemanticsNode()
+            .config[SemanticsProperties.Text].single()
+        return text.getLinkAnnotations(0, text.length).map { (it.item as LinkAnnotation.Clickable).tag }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `a link cut by the collapsed description opens only after show more`() {
+        val visible = "https://x.y/a"
+        val cut = "https://discord.gg.join-our-clan-and-play-with-us.every-day.example.evil.com/abc"
+        val raw = "Line 1 $visible<br>Line 2<br>Line 3<br>Line 4<br>Line 5<br>$cut<br>Line 7"
+        show(state = loaded.copy(header = headerWith(raw)))
+
+        assertEquals(6, descriptionLines())
+        assertEquals(listOf(visible), linksOf("Line 1"))
+        composeRule.onNodeWithText("Show more").performClick()
+        assertEquals(listOf(visible, cut), linksOf("Line 1"))
+        composeRule.onNodeWithText("Show less").performClick()
+        assertEquals(listOf(visible), linksOf("Line 1"))
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `links below the collapsed description are not clickable`() {
+        val lines = (1..12).joinToString("<br>") { "Line $it https://x.y/$it" }
+        show(state = loaded.copy(header = headerWith(lines)))
+
+        assertEquals((1..5).map { "https://x.y/$it" }, linksOf("Line 1").take(5))
+        assertTrue(linksOf("Line 1").toString(), linksOf("Line 1").size <= 6)
     }
 
     private val longDescription = (1..12).joinToString("<br>") { "Line $it" }

@@ -104,22 +104,36 @@ internal fun ClanHeaderBlock(details: ClanDetails, onOpenLink: (url: String) -> 
 
 /**
  * Описание: в свёрнутом виде [DescriptionCollapsedLines] строк, кнопка «Show more» появляется, только если текст
- * не влез. Состояние сбрасывается вместе с текстом описания.
+ * не влез. Пока текст свёрнут, адрес, который не виден целиком, не нажимается: по началу `https://discord.gg.…` не
+ * понять, чей это сайт. Состояние сбрасывается вместе с текстом описания.
  */
 @Composable
 private fun ClanDescriptionText(description: String, onOpenLink: (url: String) -> Unit) {
     var expanded by remember(description) { mutableStateOf(false) }
-    var overflows by remember(description) { mutableStateOf(false) }
+    // Где кончается видимая часть свёрнутого текста; `null` — он виден целиком.
+    var collapsedEnd by remember(description) { mutableStateOf<Int?>(null) }
     Column {
         Text(
-            text = withLinks(description, onOpenLink),
+            text = withLinks(
+                description = description,
+                visibleEnd = collapsedEnd.takeUnless { expanded } ?: description.length,
+                onOpenLink = onOpenLink,
+            ),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = if (expanded) Int.MAX_VALUE else DescriptionCollapsedLines,
             overflow = TextOverflow.Ellipsis,
-            onTextLayout = { if (!expanded) overflows = it.hasVisualOverflow },
+            onTextLayout = { layout ->
+                if (!expanded) {
+                    collapsedEnd = if (layout.hasVisualOverflow) {
+                        layout.getLineEnd(layout.lineCount - 1, visibleEnd = true)
+                    } else {
+                        null
+                    }
+                }
+            },
         )
-        if (overflows) {
+        if (collapsedEnd != null) {
             TextButton(onClick = { expanded = !expanded }) {
                 Text(
                     stringResource(
@@ -131,16 +145,16 @@ private fun ClanDescriptionText(description: String, onOpenLink: (url: String) -
     }
 }
 
-/** Описание с нажимаемыми ссылками; TalkBack находит их сам, по разметке текста. */
+/** Описание со ссылками, которые целиком видны до [visibleEnd]; TalkBack находит их сам, по разметке текста. */
 @Composable
-private fun withLinks(description: String, onOpenLink: (url: String) -> Unit): AnnotatedString {
+private fun withLinks(description: String, visibleEnd: Int, onOpenLink: (url: String) -> Unit): AnnotatedString {
     val currentOnOpenLink by rememberUpdatedState(onOpenLink)
     val color = MaterialTheme.colorScheme.primary
-    return remember(description, color) {
+    return remember(description, visibleEnd, color) {
         val styles = TextLinkStyles(SpanStyle(color = color, textDecoration = TextDecoration.Underline))
         buildAnnotatedString {
             append(description)
-            descriptionLinks(description).forEach { link ->
+            descriptionLinks(description).filter { it.end <= visibleEnd }.forEach { link ->
                 addLink(
                     LinkAnnotation.Clickable(tag = link.url, styles = styles) { currentOnOpenLink(link.url) },
                     start = link.start,
