@@ -10,6 +10,9 @@ private val WebAddressInText = Regex("""(?<![\p{L}\p{N}])https?://$AddressChars"
 
 private const val SchemeSeparator = "://"
 private const val TrailingPunctuation = ".,;:!?'*"
+
+/** После хоста, кроме пробела и конца текста, может стоять только такой знак. */
+private const val ClosingPunctuation = "\"')]}>\u00BB\u203A\u201C\u201D\u2018\u2019\u2026"
 private val WebSchemes = setOf("http", "https")
 private val AuthorityEnd = charArrayOf('/', '?', '#')
 private val Port = Regex("[0-9]{1,5}")
@@ -20,13 +23,20 @@ internal data class DescriptionLink(val start: Int, val end: Int, val url: Strin
 /**
  * Ссылки в готовом тексте описания ([plainDescription]). Описание пишут посторонние люди, поэтому ссылкой
  * становится только видимый адрес `http` или `https` с обычным хостом, и открывается ровно то, что видно
- * (см. [webAddressOrNull]). Знаки препинания в конце адреса в ссылку не входят.
+ * (см. [webAddressOrNull]). Знаки препинания в конце адреса в ссылку не входят. Адрес, который оборвался внутри хоста
+ * на чужом знаке, тоже не ссылка: `discord-invite.com` перед знаком, похожим на точку, и `discord.gg` читаются как один
+ * сайт.
  */
 internal fun descriptionLinks(text: String): List<DescriptionLink> = WebAddressInText.findAll(text)
     .mapNotNull { match ->
         val visible = match.value.withoutTrailingPunctuation()
         val start = match.range.first
-        webAddressOrNull(visible)?.let { DescriptionLink(start = start, end = start + visible.length, url = it) }
+        val url = if (isTornInsideHost(match.value, text.getOrNull(match.range.last + 1))) {
+            null
+        } else {
+            webAddressOrNull(visible)
+        }
+        url?.let { DescriptionLink(start = start, end = start + visible.length, url = it) }
     }
     .toList()
 
@@ -48,6 +58,11 @@ internal fun webAddressOrNull(address: String): String? {
     val hasValidPort = host.length == authority.length || Port.matches(authority.substringAfter(':'))
     // `@` в хост не входит, поэтому адрес с именем пользователя отсеивает эта же проверка.
     return if (scheme in WebSchemes && isWebHost(host) && hasValidPort) "$scheme$SchemeSeparator$rest" else null
+}
+
+private fun isTornInsideHost(address: String, next: Char?): Boolean {
+    val hasEnded = next == null || next.isWhitespace() || next in ClosingPunctuation
+    return !hasEnded && address.substringAfter(SchemeSeparator).none { it in AuthorityEnd }
 }
 
 private fun isWebHost(host: String): Boolean {

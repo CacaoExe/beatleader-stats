@@ -79,8 +79,28 @@ class DescriptionLinksTest {
     }
 
     @Test
-    fun `a backslash ends the address`() {
-        assertEquals(listOf("https://good.com"), linksIn("https://good.com\\@evil.com"))
+    fun `an address torn inside the host is not a link`() {
+        listOf(
+            // Обратная косая черта, похожие на точку и на косую черту знаки, невидимый символ внутри эмодзи, эмодзи.
+            "https://good.com\\@evil.com",
+            "https://discord-invite.com\u2024discord.gg/abc",
+            "https://discord-invite.com.\u200Ddiscord.gg/abc",
+            "https://discord.gg\u2044abc.evil.com",
+            "https://discord-invite.com\u3002discord.gg",
+            "https://x.y:80\u200D80",
+            "https://x.y\uD83D\uDD25",
+        ).forEach { text -> assertEquals(emptyList<String>(), linksIn(text), text) }
+    }
+
+    @Test
+    fun `an address torn after the host is still a link`() {
+        assertEquals(listOf("https://x.y/a"), linksIn("https://x.y/a\\b"))
+    }
+
+    @Test
+    fun `closing punctuation may follow the host`() {
+        listOf("\"", ">", "]", "}", "\u2026", "\u00BB", "\u201D", "\u2019", ").", ",\n")
+            .forEach { tail -> assertEquals(listOf("https://x.y"), linksIn("(https://x.y$tail"), tail) }
     }
 
     @Test

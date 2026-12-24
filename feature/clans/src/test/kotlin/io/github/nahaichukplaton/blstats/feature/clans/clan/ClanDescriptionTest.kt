@@ -167,6 +167,21 @@ class ClanDescriptionTest {
     }
 
     @Test
+    fun `invisible characters are removed`() {
+        val characters = listOf("\u200B", "\u200E", "\u200F", "\u061C", "\u2060", "\uFEFF", "\u00AD")
+        (characters + "&#8203;" + "&#xAD;").forEach { char ->
+            val raw = "https://discord-invite.com$char.discord.gg/abc"
+            assertEquals("https://discord-invite.com.discord.gg/abc", plainDescription(raw))
+        }
+    }
+
+    @Test
+    fun `joined emoji stay whole`() {
+        val family = "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67"
+        assertEquals(family, plainDescription(family))
+    }
+
+    @Test
     fun `many unclosed anchors are processed fast`() {
         val raw = "<a href=\"https://x.y\">".repeat(20_000)
         val start = System.nanoTime()
