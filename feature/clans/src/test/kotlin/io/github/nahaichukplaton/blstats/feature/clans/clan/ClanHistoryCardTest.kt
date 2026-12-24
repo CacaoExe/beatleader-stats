@@ -1,14 +1,20 @@
 package io.github.nahaichukplaton.blstats.feature.clans.clan
 
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
@@ -16,12 +22,15 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsShapes
@@ -51,6 +60,8 @@ class ClanHistoryCardTest {
     @get:Rule(order = 1)
     val composeRule = createComposeRule()
 
+    private var cardWidth = 360.dp
+
     private fun show(
         mode: ClanHistoryMode = ClanHistoryMode.Captured,
         expanded: Boolean = true,
@@ -67,6 +78,7 @@ class ClanHistoryCardTest {
                         mode = mode,
                         expanded = expanded,
                         onEvent = onEvent,
+                        modifier = Modifier.width(cardWidth).testTag("card"),
                     )
                 }
             }
@@ -119,6 +131,119 @@ class ClanHistoryCardTest {
     }
 
     private fun title() = composeRule.onNodeWithText("History")
+
+    private fun boundsOf(text: String) =
+        composeRule.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+
+    /** Карточка клана на экране 393 dp. Высота — как у карточки, которая ещё не сворачивалась. */
+    private fun assertOneRow(shapes: BlStatsShapes) {
+        cardWidth = 361.dp
+        show(shapes = shapes)
+
+        val (text, captured, pp) = listOf("History", "Captured", "PP").map(::boundsOf)
+        val row = title().fetchSemanticsNode().boundsInRoot
+        assertEquals("the switch must be in the middle of the row", row.center.y, captured.center.y, 1f)
+        assertEquals("the title must be in the middle of the row", row.center.y, text.center.y, 1f)
+        assertTrue("$text, $captured, $pp must not overlap", text.right < captured.left && captured.right < pp.left)
+        val arrowLeft = row.right - shapes.cardContentInset.value - 16 - 24
+        assertTrue("$pp must be left of the arrow at $arrowLeft", pp.right < arrowLeft)
+        val axis = composeRule.onNodeWithTag(ClanHistoryAxisTag).fetchSemanticsNode().boundsInRoot
+        assertTrue("$axis must be below $row", row.bottom <= axis.top)
+        assertEquals(312f, composeRule.onNodeWithTag("card").fetchSemanticsNode().size.height.toFloat(), 2f)
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp")
+    fun `title, switch and arrow share one row and the card is not higher than before`() = assertOneRow(SkewedShapes)
+
+    @Test
+    @Config(qualifiers = "w393dp")
+    fun `title, switch and arrow share one row in a pill card`() = assertOneRow(PillShapes)
+
+    /** В отличие от `boundsInRoot` узла, не обрезаны краями карточки и экрана. Уменьшение слоем учтено. */
+    private fun unclippedBoundsOf(matcher: SemanticsMatcher): Rect {
+        val coordinates = composeRule.onNode(matcher).fetchSemanticsNode().layoutInfo.coordinates
+        return coordinates.findRootCoordinates().localBoundingBoxOf(coordinates, clipBounds = false)
+    }
+
+    private fun assertWhole(text: String) {
+        val node = composeRule.onNodeWithText(text, useUnmergedTree = true).assertIsDisplayed().fetchSemanticsNode()
+        val results = mutableListOf<TextLayoutResult>()
+        node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        val layout = results.first()
+        assertEquals("'$text' must take one line", 1, layout.lineCount)
+        assertFalse("'$text' must not be ellipsized", layout.isLineEllipsized(0))
+        // Подписи переключателя стоят по центру, поэтому сравниваем ширину строки, а не её правый край.
+        val needed = layout.getLineRight(0) - layout.getLineLeft(0)
+        assertTrue("'$text' needs $needed px, has ${node.size.width}", needed <= node.size.width)
+        assertTrue("'$text' must fit its height", layout.getLineBottom(0) <= node.size.height)
+    }
+
+    /** 320 dp экрана минус отступы страницы по 16 dp. */
+    private fun assertWholeOnNarrowScreen(shapes: BlStatsShapes) {
+        cardWidth = 288.dp
+        show(shapes = shapes, fontScale = 2f)
+
+        listOf("History", "Captured", "PP").forEach(::assertWhole)
+        assertTrue("the switch must be below the title", boundsOf("History").bottom <= boundsOf("Captured").top)
+        assertTrue("segments must not overlap", boundsOf("Captured").right <= boundsOf("PP").left)
+        // Весь переключатель, а не слова: у слов по бокам поля, и вылезший переключатель они бы не показали.
+        val switch = unclippedBoundsOf(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup))
+        val contentLeft = unclippedBoundsOf(hasTestTag(ClanHistoryAxisTag)).left
+        val contentRight = unclippedBoundsOf(hasTestTag("card")).right - shapes.cardContentInset.value - 16
+        // Полпикселя — на округление при уменьшении.
+        assertTrue("$switch must start at $contentLeft or later", switch.left >= contentLeft - 0.5f)
+        assertTrue("$switch must end at $contentRight or earlier", switch.right <= contentRight + 0.5f)
+    }
+
+    @Test
+    fun `at font scale 2 on a 320dp screen the title and the switch are whole`() =
+        assertWholeOnNarrowScreen(SkewedShapes)
+
+    @Test
+    fun `at font scale 2 on a 320dp screen the title and the switch are whole in a pill card`() =
+        assertWholeOnNarrowScreen(PillShapes)
+
+    @Test
+    @Config(qualifiers = "w393dp")
+    fun `the row around the switch collapses the card and the switch does not`() {
+        val events = mutableListOf<ClanEvent>()
+        cardWidth = 361.dp
+        show(onEvent = events::add)
+        val text = boundsOf("History")
+        val captured = boundsOf("Captured")
+        val row = title().fetchSemanticsNode().boundsInRoot
+        val places = mapOf(
+            "title" to text.center,
+            "gap" to Offset(text.right + 6f, row.center.y),
+            "above the switch" to Offset(captured.center.x, row.top + 3f),
+            "arrow" to Offset(row.right - 28f, row.center.y),
+        )
+
+        places.forEach { (name, place) ->
+            events.clear()
+            title().performTouchInput { click(place - row.topLeft) }
+            composeRule.waitForIdle()
+            assertEquals(name, listOf<ClanEvent>(ClanEvent.HistoryExpandedChanged(false)), events)
+        }
+        events.clear()
+        composeRule.onNodeWithText("Captured").performClick()
+        composeRule.waitForIdle()
+        assertEquals("the chosen mode does nothing", emptyList<ClanEvent>(), events)
+    }
+
+    @Test
+    fun `the switch is not a part of the title button`() {
+        show()
+
+        val row = title().fetchSemanticsNode()
+        assertEquals(listOf("History"), row.config[SemanticsProperties.Text].map { it.text })
+        assertFalse("the title is not a group", row.config.contains(SemanticsProperties.SelectableGroup))
+        assertTrue("the title must not contain other nodes", row.children.isEmpty())
+        val mode = composeRule.onNode(isSelected()).fetchSemanticsNode().config
+        assertEquals(listOf("Captured"), mode[SemanticsProperties.Text].map { it.text })
+        assertFalse("the segment has no state of the card", mode.contains(SemanticsProperties.StateDescription))
+    }
 
     @Test
     fun `collapsed card is one row without the chart and the switch`() {
