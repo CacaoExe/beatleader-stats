@@ -41,6 +41,12 @@ internal object SampleClansPreview {
         )
     }
 
+    val ranking = listOf(
+        ClanSummary(2, "CATT", "Cats", "#47ffaf", null, 1, 483219.66, 209, 0.9312, 1207, 0.3, 9800.0),
+        ClanSummary(3, "NFL", "No Fail League", "#ff4757", null, 2, 201500.5, 87, 0.9401, 640, 0.16, 4210.0),
+        summary,
+    )
+
     val members = listOf(
         Player("1", "Alice", null, "UA", 12345.6, 12, 1, listOf(Clan(1, "UKR", "#ffdd00"))),
         Player("2", "Bob", null, "FR", 9876.5, 140, 9, listOf(Clan(1, "UKR", "#ffdd00"))),

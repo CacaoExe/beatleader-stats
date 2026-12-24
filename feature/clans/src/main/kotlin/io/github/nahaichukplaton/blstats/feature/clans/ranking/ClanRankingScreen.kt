@@ -5,42 +5,40 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.paging.PagingData
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
-import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsCard
-import io.github.nahaichukplaton.blstats.core.designsystem.component.ClanTag
+import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsSearchField
+import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsSectionHeader
+import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsSortMenu
 import io.github.nahaichukplaton.blstats.core.designsystem.component.ScoreCardSkeleton
-import io.github.nahaichukplaton.blstats.core.designsystem.format.currentLocale
-import io.github.nahaichukplaton.blstats.core.designsystem.format.formatCount
-import io.github.nahaichukplaton.blstats.core.designsystem.format.formatDecimal
-import io.github.nahaichukplaton.blstats.core.designsystem.format.parseHexColor
-import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
-import io.github.nahaichukplaton.blstats.core.designsystem.theme.tabularNumbers
+import io.github.nahaichukplaton.blstats.core.model.ClanSort
 import io.github.nahaichukplaton.blstats.core.model.ClanSummary
-import io.github.nahaichukplaton.blstats.feature.clans.ClanIcon
 import io.github.nahaichukplaton.blstats.feature.clans.R
-import io.github.nahaichukplaton.blstats.feature.clans.pagedRows
-import io.github.nahaichukplaton.blstats.feature.clans.playersText
-import kotlinx.coroutines.flow.flowOf
-import io.github.nahaichukplaton.blstats.core.designsystem.R as DsR
+import io.github.nahaichukplaton.blstats.feature.clans.indexedPagedRows
+
+private const val HeaderType = "header"
+
+/** Тот же клан есть и в «My clans», и в рейтинге, поэтому ключи блока с префиксом. */
+private const val MyClanKeyPrefix = "my:"
 
 /**
  * Рейтинг кланов.
@@ -53,108 +51,173 @@ fun ClanRankingRoute(
     modifier: Modifier = Modifier,
     viewModel: ClanRankingViewModel = hiltViewModel(),
 ) {
-    val clans = viewModel.clans.collectAsLazyPagingItems()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val ranking by viewModel.ranking.collectAsStateWithLifecycle()
     ClanRankingScreen(
-        clans = clans,
+        state = state,
+        shown = ranking?.query,
+        clans = ranking?.clans?.collectAsLazyPagingItems(),
         onEvent = { event ->
             when (event) {
                 is ClanRankingEvent.OpenClan -> onOpenClan(event.tag)
+                else -> viewModel.onEvent(event)
             }
         },
         modifier = modifier,
     )
 }
 
+/**
+ * @param shown запрос, с которым загружен [clans]: значения и номера строк берутся по нему, а не по [state], который
+ * меняется раньше списка. `null` вместе с [clans], пока не прочитана сохранённая сортировка.
+ */
 @Composable
 fun ClanRankingScreen(
-    clans: LazyPagingItems<ClanSummary>,
+    state: ClanRankingUiState,
+    shown: ClanRankingQuery?,
+    clans: LazyPagingItems<ClanSummary>?,
     onEvent: (ClanRankingEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        pagedRows(
-            items = clans,
-            prefix = "clans",
-            key = { it.id },
-            emptyTitle = { stringResource(R.string.clans_empty_title) },
-            emptyDescription = { stringResource(R.string.clans_empty_description) },
-            skeleton = { shimmer -> ScoreCardSkeleton(shimmer = shimmer) },
-            row = { clan -> ClanRow(clan = clan, onClick = { onEvent(ClanRankingEvent.OpenClan(clan.tag)) }) },
-        )
+    // Новая сортировка или поиск — новый список с начала; поворот и возврат на экран место сохраняют.
+    val listState = rememberSaveable(shown, saver = LazyListState.Saver) { LazyListState() }
+    val numberWidth = rememberNumberWidth()
+    val onRetry = {
+        clans?.retry()
+        onEvent(ClanRankingEvent.Retry)
     }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ClanRow(clan: ClanSummary, onClick: () -> Unit) {
-    val locale = currentLocale()
-    val numbers = MaterialTheme.typography.labelMedium.tabularNumbers()
-    BlStatsCard(onClick = onClick, glow = true) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+    // Список заканчивается над клавиатурой, иначе нижние строки не докрутить, пока она открыта.
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .imePadding(),
+    ) {
+        BlStatsSearchField(
+            query = state.query,
+            onQueryChange = { onEvent(ClanRankingEvent.QueryChanged(it)) },
+            placeholder = stringResource(R.string.clans_search_hint),
+            onSearch = {
+                onEvent(ClanRankingEvent.SearchSubmitted)
+                // Если поиск по этому тексту не удался, «Search» его повторяет. Список другого текста не трогаем.
+                val sameText = shown?.search == state.query.trim()
+                if (sameText && clans?.loadState?.refresh is LoadState.Error) onRetry()
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            state = listState,
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                text = stringResource(R.string.clan_rank, formatCount(clan.rank, locale)),
-                modifier = Modifier.defaultMinSize(minWidth = 40.dp),
-                style = MaterialTheme.typography.titleSmall.tabularNumbers(),
-                softWrap = false,
-            )
-            ClanIcon(iconUrl = clan.iconUrl, size = 48.dp)
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                    itemVerticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ClanTag(tag = clan.tag, color = parseHexColor(clan.color))
-                    Text(
-                        text = clan.name,
-                        style = MaterialTheme.typography.titleSmall,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(
-                        text = stringResource(DsR.string.ds_pp_value, formatDecimal(clan.pp, locale)),
-                        style = numbers,
-                        color = MaterialTheme.colorScheme.primary,
-                        softWrap = false,
-                    )
-                    Text(
-                        text = playersText(clan.playersCount),
-                        style = numbers,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        softWrap = false,
-                    )
-                }
+            // Всегда первый элемент: список держится за верхнюю видимую строку, и без него «My clans», которые
+            // приходят позже рейтинга, вставали бы выше экрана.
+            item(key = "controls", contentType = "controls") {
+                Controls(sort = state.sort, onSortSelect = { onEvent(ClanRankingEvent.SortSelected(it)) })
+            }
+            if (shown != null && clans != null) {
+                val myClansVisible = state.myClans.isNotEmpty() && state.query.isBlank()
+                if (myClansVisible) myClans(state.myClans, shown.sort, numberWidth, onEvent)
+                ranking(shown, clans, numberWidth, onRetry, onEvent)
             }
         }
     }
 }
 
-@Preview(widthDp = 360)
+/** Ряд действий над рейтингом. Кнопка «Global map» встанет сюда вторым элементом: не поместится — перенесётся. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ClanRankingPreview() {
-    BlStatsTheme {
-        Surface {
-            val clans = listOf(
-                ClanSummary(1, "UKR", "Ukrainian Saber", "#ffdd00", null, 1, 123456.78, 142, 0.95, 321, 0.12, 1500.0),
-                ClanSummary(2, "CATT", "Cats", "#47ffaf", null, 2, 99000.0, 12, 0.93, 40, 0.02, 9800.0),
+private fun Controls(sort: ClanSort?, onSortSelect: (ClanSort) -> Unit) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (sort != null) {
+            BlStatsSortMenu(
+                options = ClanSort.entries,
+                selected = sort,
+                label = { stringResource(it.labelRes()) },
+                onSelect = onSortSelect,
             )
-            ClanRankingScreen(clans = flowOf(PagingData.from(clans)).collectAsLazyPagingItems(), onEvent = {})
         }
     }
 }
+
+private fun ClanSort.labelRes(): Int = when (this) {
+    ClanSort.Captured -> R.string.clans_sort_captured
+    ClanSort.Pp -> R.string.clans_sort_pp
+    ClanSort.Accuracy -> R.string.clans_sort_accuracy
+    ClanSort.Players -> R.string.clans_sort_players
+    ClanSort.AverageRank -> R.string.clans_sort_average_rank
+}
+
+/** В этих сортировках сервер отдаёт не все кланы, и поиск может не найти существующий. */
+private val ClanSort.leavesOutSmallClans: Boolean
+    get() = this == ClanSort.Accuracy || this == ClanSort.AverageRank
+
+private fun LazyListScope.myClans(
+    clans: List<ClanSummary>,
+    sort: ClanSort,
+    numberWidth: Dp,
+    onEvent: (ClanRankingEvent) -> Unit,
+) {
+    item(key = "my-header", contentType = HeaderType) {
+        BlStatsSectionHeader(text = stringResource(R.string.clans_my_title))
+    }
+    items(items = clans, key = { MyClanKeyPrefix + it.id }, contentType = { "clans" }) { clan ->
+        ClanRankingRow(
+            clan = clan,
+            sort = sort,
+            number = clan.officialPlace(sort),
+            numberWidth = numberWidth,
+            onClick = { onEvent(ClanRankingEvent.OpenClan(clan.tag)) },
+        )
+    }
+    item(key = "all-header", contentType = HeaderType) {
+        // Список уже даёт 8 dp между элементами: ещё 16 dp сверху — вместе 24 dp до предыдущего блока.
+        BlStatsSectionHeader(text = stringResource(R.string.clans_all_title), modifier = Modifier.padding(top = 16.dp))
+    }
+}
+
+private fun LazyListScope.ranking(
+    query: ClanRankingQuery,
+    clans: LazyPagingItems<ClanSummary>,
+    numberWidth: Dp,
+    onRetry: () -> Unit,
+    onEvent: (ClanRankingEvent) -> Unit,
+) {
+    val searching = query.search.isNotEmpty()
+    indexedPagedRows(
+        items = clans,
+        prefix = "clans",
+        key = { it.id },
+        emptyTitle = {
+            stringResource(if (searching) R.string.clans_search_empty_title else R.string.clans_empty_title)
+        },
+        emptyDescription = {
+            when {
+                !searching -> stringResource(R.string.clans_empty_description)
+                query.sort.leavesOutSmallClans ->
+                    stringResource(R.string.clans_search_empty_description_partial, query.search)
+                else -> stringResource(R.string.clans_search_empty_description, query.search)
+            }
+        },
+        skeleton = { shimmer -> ScoreCardSkeleton(shimmer = shimmer) },
+        onRetry = onRetry,
+        row = { index, clan ->
+            ClanRankingRow(
+                clan = clan,
+                sort = query.sort,
+                number = if (searching) clan.officialPlace(query.sort) else index + 1,
+                numberWidth = numberWidth,
+                onClick = { onEvent(ClanRankingEvent.OpenClan(clan.tag)) },
+            )
+        },
+    )
+}
+
+/** Место клана вне общего списка: известно только для [ClanSort.Captured], это [ClanSummary.rank]. */
+private fun ClanSummary.officialPlace(sort: ClanSort): Int? = rank.takeIf { sort == ClanSort.Captured }
