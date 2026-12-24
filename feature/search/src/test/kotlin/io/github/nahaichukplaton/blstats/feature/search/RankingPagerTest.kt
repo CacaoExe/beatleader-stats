@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assert
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -32,6 +34,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
@@ -246,6 +249,19 @@ class GoToPageDialogTest {
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `a tap on the arrow next to the label opens the dialog`() {
+        composeRule.setContent { Screen() }
+
+        val label = composeRule.onNodeWithText("Page 2 of 6,687")
+        val text = composeRule.onNodeWithText("Page 2 of 6,687", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue("no room for the arrow", label.getUnclippedBoundsInRoot().right - text.right >= 18.dp)
+        label.performTouchInput { click(Offset(width - 9.dp.toPx(), centerY)) }
+
+        composeRule.onNodeWithText("From 1 to 6,687").assertIsDisplayed()
+    }
+
+    @Test
     fun `a wrong number keeps the dialog open and names the range`() {
         composeRule.setContent { Screen() }
         composeRule.onNodeWithText("Page 2 of 6,687").performClick()
@@ -325,6 +341,11 @@ class RankingPagerLayoutTest {
         val previous = composeRule.onNodeWithContentDescription(Previous).getUnclippedBoundsInRoot()
         val next = composeRule.onNodeWithContentDescription(Next).getUnclippedBoundsInRoot()
         assertTrue("the buttons overlap", previous.right <= next.left)
+        // Подпись вместе со стрелкой: сама стрелка — 18 dp справа от текста.
+        val labelText = composeRule.onNodeWithText(label, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val labelButton = composeRule.onNodeWithText(label).getUnclippedBoundsInRoot()
+        assertTrue("the arrow is squeezed", labelButton.right - labelText.right >= 18.dp)
+        assertTrue("the arrow leaves the screen", labelButton.left >= 0.dp && labelButton.right <= size.width)
     }
 
     @Test

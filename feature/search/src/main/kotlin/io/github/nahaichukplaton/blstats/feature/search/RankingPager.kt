@@ -2,6 +2,8 @@ package io.github.nahaichukplaton.blstats.feature.search
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -11,6 +13,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -29,17 +32,24 @@ import io.github.nahaichukplaton.blstats.core.designsystem.format.currentLocale
 import io.github.nahaichukplaton.blstats.core.designsystem.format.formatCount
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.tabularNumbers
+import io.github.nahaichukplaton.blstats.core.designsystem.R as DsR
 
-private val PagerSpacing = 4.dp
-private val LabelPadding = 4.dp
+/** Наименьший просвет: на 360 dp самая широкая подпись со стрелкой ещё помещается между кнопками. */
+private val PagerSpacing = 2.dp
+
+/** Справа поля нет: у стрелки есть своё пустое место по краям. */
+private val LabelPadding = PaddingValues(start = 2.dp)
+
+/** Как у стрелки в меню сортировки. */
+private val ArrowSize = 18.dp
 
 /**
- * Полоса страниц рейтинга: «Previous», «Page 2 of 6,687» и «Next».
+ * Полоса страниц рейтинга: «Previous», «Page 2 of 6,687 ▾» и «Next».
  *
  * Всё стоит в один ряд, а если не помещается (крупный шрифт, узкий экран), подпись встаёт над кнопками. Место
  * считается по самой широкой подписи рейтинга, поэтому при листании раскладка не меняется.
  *
- * @param onLabelClick нажатие на подпись: выбор страницы по номеру.
+ * @param onLabelClick нажатие на подпись или стрелку: выбор страницы по номеру.
  */
 @Composable
 internal fun RankingPager(
@@ -51,7 +61,6 @@ internal fun RankingPager(
 ) {
     val previousDescription = stringResource(R.string.search_page_previous_description)
     val nextDescription = stringResource(R.string.search_page_next_description)
-    val labelStyle = MaterialTheme.typography.labelLarge.tabularNumbers()
     Layout(
         // Порядок содержимого — порядок measurables в measurePager.
         content = {
@@ -77,18 +86,24 @@ internal fun RankingPager(
                     liveRegion = LiveRegionMode.Polite
                     onClick(label = goToPage, action = null)
                 },
-                contentPadding = PaddingValues(horizontal = LabelPadding),
+                contentPadding = LabelPadding,
             ) {
-                Text(text = pageLabel(page, pageCount), style = labelStyle, softWrap = false)
+                PageText(page, pageCount)
+                // Стрелка показывает, что на номер можно нажать; TalkBack читает действие кнопки.
+                Icon(
+                    painter = painterResource(DsR.drawable.ds_ic_arrow_drop_down),
+                    contentDescription = null,
+                    modifier = Modifier.size(ArrowSize),
+                )
             }
-            // Не рисуется: по нему меряется самая широкая подпись.
-            Text(
-                text = pageLabel(pageCount, pageCount),
+            // Не рисуется: по нему меряется самая широкая подпись, с местом под стрелку.
+            PageText(
+                page = pageCount,
+                pageCount = pageCount,
                 modifier = Modifier
-                    .padding(horizontal = LabelPadding)
+                    .padding(LabelPadding)
+                    .padding(end = ArrowSize)
                     .clearAndSetSemantics {},
-                style = labelStyle,
-                softWrap = false,
             )
         },
         modifier = modifier.semantics { isTraversalGroup = true },
@@ -128,9 +143,14 @@ private fun MeasureScope.measurePager(measurables: List<Measurable>, constraints
 }
 
 @Composable
-private fun pageLabel(page: Int, pageCount: Int): String {
+private fun PageText(page: Int, pageCount: Int, modifier: Modifier = Modifier) {
     val locale = currentLocale()
-    return stringResource(R.string.search_page_label, formatCount(page, locale), formatCount(pageCount, locale))
+    Text(
+        text = stringResource(R.string.search_page_label, formatCount(page, locale), formatCount(pageCount, locale)),
+        modifier = modifier,
+        style = MaterialTheme.typography.labelLarge.tabularNumbers(),
+        softWrap = false,
+    )
 }
 
 @Preview(widthDp = 393)
