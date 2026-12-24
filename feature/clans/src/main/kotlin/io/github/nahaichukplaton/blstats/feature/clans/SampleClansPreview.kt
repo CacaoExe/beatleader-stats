@@ -2,6 +2,7 @@ package io.github.nahaichukplaton.blstats.feature.clans
 
 import io.github.nahaichukplaton.blstats.core.model.Clan
 import io.github.nahaichukplaton.blstats.core.model.ClanDetails
+import io.github.nahaichukplaton.blstats.core.model.ClanHistoryPoint
 import io.github.nahaichukplaton.blstats.core.model.ClanMap
 import io.github.nahaichukplaton.blstats.core.model.ClanMapPp
 import io.github.nahaichukplaton.blstats.core.model.ClanSummary
@@ -9,6 +10,7 @@ import io.github.nahaichukplaton.blstats.core.model.Difficulty
 import io.github.nahaichukplaton.blstats.core.model.MapDifficulty
 import io.github.nahaichukplaton.blstats.core.model.MapInfo
 import io.github.nahaichukplaton.blstats.core.model.Player
+import java.time.Instant
 import kotlin.time.Duration.Companion.seconds
 
 /** Данные для `@Preview` экранов клана. */
@@ -28,13 +30,22 @@ internal object SampleClansPreview {
         averageRank = 1234.5,
     )
 
+    val details = ClanDetails(summary = summary, description = "We play fast maps and have fun. https://discord.gg/abc")
+
+    val history = (0L..20L).map { day ->
+        ClanHistoryPoint(
+            timestamp = Instant.ofEpochSecond(1_796_000_000 + day * 86_400),
+            pp = 120_000.0 + day * 150,
+            capturedMapsCount = 300 + day.toInt(),
+            rankedPoolPercentCaptured = 0.12,
+        )
+    }
+
     val ranking = listOf(
         ClanSummary(2, "CATT", "Cats", "#47ffaf", null, 1, 483219.66, 209, 0.9312, 1207, 0.3, 9800.0),
         ClanSummary(3, "NFL", "No Fail League", "#ff4757", null, 2, 201500.5, 87, 0.9401, 640, 0.16, 4210.0),
         summary,
     )
-
-    val details = ClanDetails(summary = summary, description = "We play fast maps and have fun.")
 
     val members = listOf(
         Player("1", "Alice", null, "UA", 12345.6, 12, 1, listOf(Clan(1, "UKR", "#ffdd00"))),

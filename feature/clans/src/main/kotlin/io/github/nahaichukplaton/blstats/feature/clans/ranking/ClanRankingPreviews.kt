@@ -18,6 +18,7 @@ private fun PreviewRanking(
     query: ClanRankingQuery,
     myClans: List<ClanSummary> = listOf(SampleClansPreview.summary),
     clans: List<ClanSummary> = SampleClansPreview.ranking,
+    refresh: LoadState = LoadState.NotLoading(endOfPaginationReached = true),
 ) {
     val idle = LoadState.NotLoading(endOfPaginationReached = true)
     BlStatsTheme {
@@ -25,7 +26,7 @@ private fun PreviewRanking(
             ClanRankingScreen(
                 state = ClanRankingUiState(sort = query.sort, query = query.search, myClans = myClans),
                 shown = query,
-                clans = flowOf(PagingData.from(clans, LoadStates(idle, idle, idle))).collectAsLazyPagingItems(),
+                clans = flowOf(PagingData.from(clans, LoadStates(refresh, idle, idle))).collectAsLazyPagingItems(),
                 onEvent = {},
             )
         }
@@ -44,6 +45,11 @@ private fun ClanRankingAverageRankPreview() = PreviewRanking(ClanRankingQuery(Cl
 @Composable
 private fun ClanRankingNoMatchesPreview() =
     PreviewRanking(ClanRankingQuery(ClanSort.Pp, search = "zzz"), clans = emptyList())
+
+@Preview(widthDp = 360, heightDp = 640)
+@Composable
+private fun ClanRankingLoadingPreview() =
+    PreviewRanking(ClanRankingQuery(ClanSort.Captured), clans = emptyList(), refresh = LoadState.Loading)
 
 @Preview(widthDp = 360, heightDp = 640, fontScale = 2f)
 @Composable

@@ -15,6 +15,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.paging.compose)
     implementation(libs.coil.compose)
+    implementation(libs.vico.compose.m3)
 
     testImplementation(projects.core.testing)
     testImplementation(libs.androidx.paging.testing)
