@@ -54,7 +54,9 @@ fun ClanRankingRoute(
     ClanRankingScreen(
         state = state,
         shown = ranking?.query,
-        clans = ranking?.clans?.collectAsLazyPagingItems(),
+    // Собирается только список открытой вкладки: пока на экране «My clans», рейтинг в сеть не ходит.
+    val clans = if (state.tab == ClanRankingTab.All) ranking?.clans else null
+        clans = clans?.collectAsLazyPagingItems(),
         onEvent = { event ->
             when (event) {
                 is ClanRankingEvent.OpenClan -> onOpenClan(event.tag)
@@ -68,7 +70,8 @@ fun ClanRankingRoute(
 
 /**
  * @param shown запрос, с которым загружен [clans]: значения и номера строк берутся по нему, а не по [state], который
- * меняется раньше списка. `null` вместе с [clans], пока не прочитана сохранённая сортировка.
+ * меняется раньше списка. `null`, пока не прочитана сохранённая сортировка.
+ * @param clans список рейтинга; нужен только на вкладке [ClanRankingTab.All], на другой `null`.
  */
 @Composable
 fun ClanRankingScreen(

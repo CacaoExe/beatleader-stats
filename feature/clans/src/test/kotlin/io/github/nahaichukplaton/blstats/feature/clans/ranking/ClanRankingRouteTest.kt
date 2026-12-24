@@ -16,10 +16,20 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import androidx.paging.PagingSource
+import androidx.paging.PagingState
+import io.github.nahaichukplaton.blstats.core.data.repository.ClanRepository
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
+import io.github.nahaichukplaton.blstats.core.model.ClanSort
+import io.github.nahaichukplaton.blstats.core.model.ClanSummary
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakeListPreferencesRepository
 import io.github.nahaichukplaton.blstats.feature.clans.FakeClanRepository
 import io.github.nahaichukplaton.blstats.feature.clans.SampleClans
+import kotlinx.coroutines.flow.Flow
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,6 +38,7 @@ import org.robolectric.annotation.Config
 
 private const val Ranking = "ranking"
 private const val Other = "other"
+private const val PageSize = 20
 
 /** Рейтинг на настоящей ViewModel и навигации; Hilt заменён готовой ViewModel. */
 @RunWith(RobolectricTestRunner::class)
@@ -38,11 +49,34 @@ class ClanRankingRouteTest {
 
     private lateinit var navController: NavHostController
 
-    private fun start() {
-        val all = (1..40).map { SampleClans.ukr.copy(id = it, tag = "T$it", name = "Clan $it", rank = it) }
-        val mine = (1..40).map { SampleClans.ukr.copy(id = 100 + it, tag = "M$it", name = "Mine $it", rank = it) }
-        val repository = FakeClanRepository(clans = all).apply { myClans.value = mine }
-        val viewModel = ClanRankingViewModel(SavedStateHandle(), repository, FakeListPreferencesRepository())
+    private lateinit var viewModel: ClanRankingViewModel
+
+    private val all = (1..100).map { SampleClans.ukr.copy(id = it, tag = "T$it", name = "Clan $it", rank = it) }
+    private val mine = (1..40).map { SampleClans.ukr.copy(id = 200 + it, tag = "M$it", name = "Mine $it", rank = it) }
+    private val fake = FakeClanRepository(clans = all).apply { myClans.value = mine }
+
+    /** Номера страниц рейтинга, за которыми ходили в сеть. */
+    private val loadedPages = mutableListOf<Int>()
+
+    /** Рейтинг страницами по [PageSize], как из сети. */
+    private val paged = object : ClanRepository by fake {
+        override fun observeClans(sort: ClanSort, search: String): Flow<PagingData<ClanSummary>> =
+            Pager(PagingConfig(PageSize, initialLoadSize = PageSize, enablePlaceholders = false)) { Pages() }.flow
+    }
+
+    private inner class Pages : PagingSource<Int, ClanSummary>() {
+        override fun getRefreshKey(state: PagingState<Int, ClanSummary>): Int? = null
+
+        override suspend fun load(params: LoadParams<Int>): LoadResult<Int, ClanSummary> {
+            val page = params.key ?: 0
+            loadedPages += page
+            val next = (page + 1).takeIf { it * PageSize < all.size }
+            return LoadResult.Page(all.drop(page * PageSize).take(PageSize), prevKey = null, nextKey = next)
+        }
+    }
+
+    private fun start(repository: ClanRepository = fake, handle: SavedStateHandle = SavedStateHandle()) {
+        viewModel = ClanRankingViewModel(handle, repository, FakeListPreferencesRepository())
         composeRule.setContent {
             navController = rememberNavController()
             BlStatsTheme {
@@ -98,5 +132,48 @@ class ClanRankingRouteTest {
 
         composeRule.onNodeWithText("Mine 1").assertIsDisplayed()
         composeRule.onAllNodesWithText("clan").assertCountEquals(0)
+    }
+
+    private fun open(tab: ClanRankingTab) {
+        composeRule.runOnIdle { viewModel.onEvent(ClanRankingEvent.TabSelected(tab)) }
+        composeRule.waitForIdle()
+    }
+
+    private fun waitForText(text: String) = composeRule.waitUntil(timeoutMillis = 10_000) {
+        composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    @Test
+    fun `ranking is not loaded while my clans are open`() {
+        start(paged, SavedStateHandle(mapOf("tab" to ClanRankingTab.Mine.name)))
+        composeRule.onNodeWithText("Mine 1").assertIsDisplayed()
+        composeRule.onNodeWithText("Sort by: Captured maps").performClick()
+        composeRule.onNodeWithText("Players").performClick()
+        composeRule.waitForIdle()
+        assertEquals(emptyList<Int>(), loadedPages)
+
+        open(ClanRankingTab.All)
+
+        waitForText("Clan 1")
+        assertEquals(0, loadedPages.first())
+    }
+
+    @Test
+    fun `ranking keeps its pages and place while my clans are open`() {
+        start(paged)
+        waitForText("Clan 1")
+        // Каждая прокрутка догружает следующую страницу.
+        listOf(20, 40, 60).forEach { index ->
+            scrollTo(index)
+            waitForText("Clan $index")
+        }
+        val loaded = loadedPages.toList()
+
+        open(ClanRankingTab.Mine)
+        composeRule.onNodeWithText("Mine 1").assertIsDisplayed()
+        open(ClanRankingTab.All)
+
+        composeRule.onNodeWithText("Clan 60").assertIsDisplayed()
+        assertEquals(loaded, loadedPages)
     }
 }
