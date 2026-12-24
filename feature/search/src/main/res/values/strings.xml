@@ -21,6 +21,20 @@
     <string name="search_scope_country" translatable="false">%1$s %2$s</string>
     <string name="search_following_mutual">Mutual follow</string>
 
+    <string name="search_page_previous">Previous</string>
+    <string name="search_page_previous_description">Previous page</string>
+    <string name="search_page_next">Next</string>
+    <string name="search_page_next_description">Next page</string>
+    <!-- Page 2 of 6,687 -->
+    <string name="search_page_label">Page %1$s of %2$s</string>
+    <string name="search_page_go_to">Go to page</string>
+    <string name="search_page_field">Page number</string>
+    <!-- %1$s — номер последней страницы: From 1 to 6,687 -->
+    <string name="search_page_range">From 1 to %1$s</string>
+    <string name="search_page_error">Enter a page number from 1 to %1$s</string>
+    <string name="search_page_confirm">Go</string>
+    <string name="search_page_cancel">Cancel</string>
+
     <string name="follows_tab_following">Following</string>
     <string name="follows_tab_followers">Followers</string>
     <string name="follows_no_profile_description">Following and followers are taken from your pinned profile. Open your own profile, for example from the Leaderboard, and tap “Pin as my profile” first.</string>
