@@ -30,6 +30,9 @@ data class NotificationsUiState(
 sealed interface NotificationsEvent {
     data class OpenScore(val scoreId: Long) : NotificationsEvent
 
+    /** Кнопка пустого экрана при выключенных уведомлениях: открыть настройки приложения. */
+    data object OpenSettings : NotificationsEvent
+
     data object ClearAllClicked : NotificationsEvent
 
     data object ClearAllConfirmed : NotificationsEvent

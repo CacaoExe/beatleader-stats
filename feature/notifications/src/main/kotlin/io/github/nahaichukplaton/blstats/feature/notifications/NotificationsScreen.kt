@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -62,10 +64,12 @@ import io.github.nahaichukplaton.blstats.core.designsystem.R as DsR
  * История уведомлений.
  *
  * @param onOpenScore открыть детали скора с этим ID.
+ * @param onOpenSettings открыть настройки приложения.
  */
 @Composable
 fun NotificationsRoute(
     onOpenScore: (scoreId: Long) -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: NotificationsViewModel = hiltViewModel(),
 ) {
@@ -75,7 +79,11 @@ fun NotificationsRoute(
     NotificationsScreen(
         state = state,
         onEvent = { event ->
-            if (event is NotificationsEvent.OpenScore) onOpenScore(event.scoreId) else viewModel.onEvent(event)
+            when (event) {
+                is NotificationsEvent.OpenScore -> onOpenScore(event.scoreId)
+                NotificationsEvent.OpenSettings -> onOpenSettings()
+                else -> viewModel.onEvent(event)
+            }
         },
         modifier = modifier,
     )
@@ -89,7 +97,11 @@ fun NotificationsScreen(
 ) {
     when {
         state.isLoading -> Box(modifier.fillMaxSize())
-        state.isEmpty -> EmptyContent(notificationsEnabled = state.notificationsEnabled, modifier = modifier)
+        state.isEmpty -> EmptyContent(
+            notificationsEnabled = state.notificationsEnabled,
+            onOpenSettings = { onEvent(NotificationsEvent.OpenSettings) },
+            modifier = modifier,
+        )
         else -> NotificationsList(state = state, onEvent = onEvent, modifier = modifier)
     }
     if (state.confirmingClear) {
@@ -100,13 +112,24 @@ fun NotificationsScreen(
     }
 }
 
+/** Прокручивается: на крупном шрифте и в альбомной ориентации текст с кнопкой не помещаются целиком. */
 @Composable
-private fun EmptyContent(notificationsEnabled: Boolean, modifier: Modifier = Modifier) {
-    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+private fun EmptyContent(notificationsEnabled: Boolean, onOpenSettings: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(bottom = if (notificationsEnabled) 0.dp else 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
         EmptyState(
             title = stringResource(R.string.notifications_empty_title),
             description = if (notificationsEnabled) null else stringResource(R.string.notifications_turn_on_hint),
         )
+        if (!notificationsEnabled) {
+            BlStatsButton(text = stringResource(R.string.notifications_open_settings), onClick = onOpenSettings)
+        }
     }
 }
 
@@ -288,6 +311,19 @@ private fun sampleRecord(id: Long, type: NotificationType, detectedAt: Instant) 
     scorePostedAt = detectedAt,
     detectedAt = detectedAt,
 )
+
+@Preview(widthDp = 360, heightDp = 640)
+@Composable
+private fun NotificationsOffPreview() {
+    BlStatsTheme {
+        BlStatsBackground {
+            NotificationsScreen(
+                state = NotificationsUiState(isLoading = false, notificationsEnabled = false),
+                onEvent = {},
+            )
+        }
+    }
+}
 
 @Preview(widthDp = 360, heightDp = 640)
 @Composable
