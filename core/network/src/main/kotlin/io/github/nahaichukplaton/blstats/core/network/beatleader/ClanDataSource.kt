@@ -1,7 +1,7 @@
 package io.github.nahaichukplaton.blstats.core.network.beatleader
 
-import io.github.nahaichukplaton.blstats.core.model.CapturedMap
 import io.github.nahaichukplaton.blstats.core.model.ClanDetails
+import io.github.nahaichukplaton.blstats.core.model.ClanMap
 import io.github.nahaichukplaton.blstats.core.model.ClanSummary
 import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.core.model.DataResult
@@ -25,7 +25,7 @@ interface ClanDataSource {
     suspend fun getClanMembers(tag: String, page: Int, count: Int): DataResult<Page<Player>>
 
     /** Карты, захваченные кланом. Элементы без распознанной карты или сложности пропускаются. */
-    suspend fun getClanMaps(tag: String, page: Int, count: Int): DataResult<Page<CapturedMap>>
+    suspend fun getClanMaps(tag: String, page: Int, count: Int): DataResult<Page<ClanMap>>
 }
 
 internal class RetrofitClanDataSource(private val api: BeatLeaderBoardsApi) : ClanDataSource {
@@ -53,7 +53,7 @@ internal class RetrofitClanDataSource(private val api: BeatLeaderBoardsApi) : Cl
         apiCall { api.getClan(tag, page, count.coercePageSize()) }
             .map { dto -> dto.metadata.toPage(dto.data.map { it.toModel() }) }
 
-    override suspend fun getClanMaps(tag: String, page: Int, count: Int): DataResult<Page<CapturedMap>> =
+    override suspend fun getClanMaps(tag: String, page: Int, count: Int): DataResult<Page<ClanMap>> =
         apiCall { api.getClanMaps(tag, page, count.coercePageSize()) }
             .map { dto -> dto.metadata.toPage(dto.data.mapNotNull { it.toModelOrNull() }) }
 }

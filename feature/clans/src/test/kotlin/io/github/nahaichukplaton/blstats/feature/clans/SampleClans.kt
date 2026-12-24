@@ -1,7 +1,8 @@
 package io.github.nahaichukplaton.blstats.feature.clans
 
-import io.github.nahaichukplaton.blstats.core.model.CapturedMap
 import io.github.nahaichukplaton.blstats.core.model.ClanDetails
+import io.github.nahaichukplaton.blstats.core.model.ClanMap
+import io.github.nahaichukplaton.blstats.core.model.ClanMapPp
 import io.github.nahaichukplaton.blstats.core.model.ClanSummary
 import io.github.nahaichukplaton.blstats.core.model.Difficulty
 import io.github.nahaichukplaton.blstats.core.model.MapDifficulty
@@ -21,6 +22,7 @@ object SampleClans {
         averageAccuracy = 0.9512,
         capturedMapsCount = 321,
         rankedPoolPercentCaptured = 0.1234,
+        averageRank = 1234.5,
     )
 
     val catt = ukr.copy(
@@ -40,20 +42,20 @@ object SampleClans {
     val members = listOf(SampleData.alice, SampleData.bob)
 
     val capturedMaps = listOf(
-        CapturedMap(
+        ClanMap(
             leaderboardId = "b72491",
             map = SampleData.maps[0],
             difficulty = MapDifficulty(Difficulty.ExpertPlus, mode = "Standard", stars = 10.2, ranked = true),
             rank = 1,
-            pp = 4321.5,
+            pp = ClanMapPp.Total(4321.5),
             averageAccuracy = 0.9321,
         ),
-        CapturedMap(
+        ClanMap(
             leaderboardId = "c11111",
             map = SampleData.maps[1],
             difficulty = MapDifficulty(Difficulty.Expert, mode = "Standard", stars = 8.1, ranked = true),
             rank = 2,
-            pp = 1200.0,
+            pp = ClanMapPp.Total(1200.0),
             averageAccuracy = 0.9,
         ),
     )

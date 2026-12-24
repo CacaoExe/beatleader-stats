@@ -1,5 +1,6 @@
 package io.github.nahaichukplaton.blstats.core.network.beatleader
 
+import io.github.nahaichukplaton.blstats.core.model.ClanMapPp
 import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.core.model.Difficulty
 import io.github.nahaichukplaton.blstats.core.network.TestNetwork
@@ -58,6 +59,7 @@ class ClanDataSourceTest {
         assertEquals(0.9370502, top.averageAccuracy, 1e-9)
         assertEquals(2157, top.capturedMapsCount)
         assertEquals(0.5415516, top.rankedPoolPercentCaptured, 1e-9)
+        assertEquals(1120.8312, top.averageRank, 1e-9)
     }
 
     @Test
@@ -103,7 +105,7 @@ class ClanDataSourceTest {
         assertEquals(Difficulty.ExpertPlus, first.difficulty.difficulty)
         assertEquals(13.028301, first.difficulty.stars!!, 1e-6)
         assertEquals(1, first.rank)
-        assertEquals(3261.6506, first.pp, 1e-6)
+        assertEquals(ClanMapPp.Total(3261.6506), first.pp)
         assertEquals(0.843283, first.averageAccuracy, 1e-9)
     }
 

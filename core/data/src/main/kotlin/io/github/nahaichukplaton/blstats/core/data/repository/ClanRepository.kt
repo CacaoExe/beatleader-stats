@@ -1,8 +1,8 @@
 package io.github.nahaichukplaton.blstats.core.data.repository
 
 import androidx.paging.PagingData
-import io.github.nahaichukplaton.blstats.core.model.CapturedMap
 import io.github.nahaichukplaton.blstats.core.model.ClanDetails
+import io.github.nahaichukplaton.blstats.core.model.ClanMap
 import io.github.nahaichukplaton.blstats.core.model.ClanSummary
 import io.github.nahaichukplaton.blstats.core.model.DataResult
 import io.github.nahaichukplaton.blstats.core.model.Player
@@ -28,7 +28,7 @@ interface ClanRepository {
     fun observeMembers(tag: String): Flow<PagingData<Player>>
 
     /** Карты, захваченные кланом, страницами. */
-    fun observeCapturedMaps(tag: String): Flow<PagingData<CapturedMap>>
+    fun observeCapturedMaps(tag: String): Flow<PagingData<ClanMap>>
 }
 
 internal class NetworkClanRepository @Inject constructor(
@@ -42,7 +42,7 @@ internal class NetworkClanRepository @Inject constructor(
     override fun observeMembers(tag: String): Flow<PagingData<Player>> =
         networkPager(PAGE_SIZE, key = { it.id }) { page, count -> network.getClanMembers(tag, page, count) }
 
-    override fun observeCapturedMaps(tag: String): Flow<PagingData<CapturedMap>> =
+    override fun observeCapturedMaps(tag: String): Flow<PagingData<ClanMap>> =
         networkPager(PAGE_SIZE, key = { it.leaderboardId }) { page, count -> network.getClanMaps(tag, page, count) }
 
     private companion object {

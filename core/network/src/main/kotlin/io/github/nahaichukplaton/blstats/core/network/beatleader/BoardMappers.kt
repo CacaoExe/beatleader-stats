@@ -1,6 +1,7 @@
 package io.github.nahaichukplaton.blstats.core.network.beatleader
 
-import io.github.nahaichukplaton.blstats.core.model.CapturedMap
+import io.github.nahaichukplaton.blstats.core.model.ClanMap
+import io.github.nahaichukplaton.blstats.core.model.ClanMapPp
 import io.github.nahaichukplaton.blstats.core.model.ClanSummary
 import io.github.nahaichukplaton.blstats.core.model.LeaderboardEntry
 import io.github.nahaichukplaton.blstats.core.model.MapLeaderboard
@@ -39,19 +40,20 @@ internal fun ClanSummaryDto.toModel(): ClanSummary = ClanSummary(
     averageAccuracy = averageAccuracy,
     capturedMapsCount = captureLeaderboardsCount,
     rankedPoolPercentCaptured = rankedPoolPercentCaptured,
+    averageRank = averageRank,
 )
 
 /** `null`, если в элементе нет карты или сложность не распознана. */
-internal fun ClanMapDto.toModelOrNull(): CapturedMap? {
+internal fun ClanMapDto.toModelOrNull(): ClanMap? {
     val mapWithDifficulty = mapWithDifficultyOrNull(leaderboard?.song, leaderboard?.difficulty)
     val id = leaderboardId ?: leaderboard?.id
     if (mapWithDifficulty == null || id == null) return null
-    return CapturedMap(
+    return ClanMap(
         leaderboardId = id,
         map = mapWithDifficulty.first,
         difficulty = mapWithDifficulty.second,
         rank = rank,
-        pp = pp,
+        pp = ClanMapPp.Total(pp),
         averageAccuracy = averageAccuracy,
     )
 }

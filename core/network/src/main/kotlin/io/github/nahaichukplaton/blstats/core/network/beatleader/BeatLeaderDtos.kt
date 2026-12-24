@@ -212,6 +212,7 @@ internal data class ClanSummaryDto(
     val averageAccuracy: Double = 0.0,
     val captureLeaderboardsCount: Int = 0,
     val rankedPoolPercentCaptured: Double = 0.0,
+    val averageRank: Double = 0.0,
 )
 
 /** Страница в обёртке `/clan/{tag}…`: как [PagedDto], плюс сам клан в [container]. */
@@ -222,7 +223,7 @@ internal data class ClanPageDto<T>(
     val container: ClanSummaryDto? = null,
 )
 
-/** Захваченная карта в `/clan/{tag}/maps`: результат клана и карта во вложенном `leaderboard`. */
+/** Карта в `/clan/{tag}/maps`: результат клана и карта во вложенном `leaderboard`. */
 @Serializable
 internal data class ClanMapDto(
     val leaderboardId: String? = null,

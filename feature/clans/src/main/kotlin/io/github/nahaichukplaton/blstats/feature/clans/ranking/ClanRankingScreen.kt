@@ -151,8 +151,8 @@ private fun ClanRankingPreview() {
     BlStatsTheme {
         Surface {
             val clans = listOf(
-                ClanSummary(1, "UKR", "Ukrainian Saber Community", "#ffdd00", null, 1, 123456.78, 142, 0.95, 321, 0.12),
-                ClanSummary(2, "CATT", "Cats", "#47ffaf", null, 2, 99000.0, 12, 0.93, 40, 0.02),
+                ClanSummary(1, "UKR", "Ukrainian Saber", "#ffdd00", null, 1, 123456.78, 142, 0.95, 321, 0.12, 1500.0),
+                ClanSummary(2, "CATT", "Cats", "#47ffaf", null, 2, 99000.0, 12, 0.93, 40, 0.02, 9800.0),
             )
             ClanRankingScreen(clans = flowOf(PagingData.from(clans)).collectAsLazyPagingItems(), onEvent = {})
         }

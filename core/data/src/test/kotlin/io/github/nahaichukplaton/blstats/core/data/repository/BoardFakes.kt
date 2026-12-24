@@ -2,8 +2,9 @@ package io.github.nahaichukplaton.blstats.core.data.repository
 
 import io.github.nahaichukplaton.blstats.core.model.Achievement
 import io.github.nahaichukplaton.blstats.core.model.Badge
-import io.github.nahaichukplaton.blstats.core.model.CapturedMap
 import io.github.nahaichukplaton.blstats.core.model.ClanDetails
+import io.github.nahaichukplaton.blstats.core.model.ClanMap
+import io.github.nahaichukplaton.blstats.core.model.ClanMapPp
 import io.github.nahaichukplaton.blstats.core.model.ClanSummary
 import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.core.model.DataResult
@@ -75,7 +76,7 @@ internal class FakeClanDataSource : ClanDataSource {
     var clans: List<ClanSummary> = emptyList()
     val details = mutableMapOf<String, ClanDetails>()
     val members = mutableMapOf<String, List<Player>>()
-    val maps = mutableMapOf<String, List<CapturedMap>>()
+    val maps = mutableMapOf<String, List<ClanMap>>()
     val requests = mutableListOf<PageRequest>()
     var error: DataError? = null
 
@@ -99,7 +100,7 @@ internal class FakeClanDataSource : ClanDataSource {
             ?: DataResult.Success(Page(all.slice(page, count), page, count, all.size))
     }
 
-    override suspend fun getClanMaps(tag: String, page: Int, count: Int): DataResult<Page<CapturedMap>> {
+    override suspend fun getClanMaps(tag: String, page: Int, count: Int): DataResult<Page<ClanMap>> {
         requests += PageRequest("maps:$tag", page, count)
         val all = maps[tag].orEmpty()
         return error?.let { DataResult.Failure(it) }
@@ -143,13 +144,14 @@ internal fun testClan(id: Int) = ClanSummary(
     averageAccuracy = 0.9,
     capturedMapsCount = 5,
     rankedPoolPercentCaptured = 0.1,
+    averageRank = 1234.5,
 )
 
-internal fun testCapturedMap(index: Int) = CapturedMap(
+internal fun testCapturedMap(index: Int) = ClanMap(
     leaderboardId = "lb$index",
     map = testMap("%040d".format(index)),
     difficulty = MapDifficulty(Difficulty.ExpertPlus, "Standard", 10.0, ranked = true),
     rank = 1,
-    pp = 100.0,
+    pp = ClanMapPp.Total(100.0),
     averageAccuracy = 0.9,
 )

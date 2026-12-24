@@ -29,7 +29,8 @@ import io.github.nahaichukplaton.blstats.core.designsystem.format.formatAccuracy
 import io.github.nahaichukplaton.blstats.core.designsystem.format.formatCount
 import io.github.nahaichukplaton.blstats.core.designsystem.format.formatDecimal
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.tabularNumbers
-import io.github.nahaichukplaton.blstats.core.model.CapturedMap
+import io.github.nahaichukplaton.blstats.core.model.ClanMap
+import io.github.nahaichukplaton.blstats.core.model.ClanMapPp
 import io.github.nahaichukplaton.blstats.core.model.Player
 import io.github.nahaichukplaton.blstats.feature.clans.R
 import io.github.nahaichukplaton.blstats.feature.clans.pagedRows
@@ -49,7 +50,7 @@ internal fun LazyListScope.memberRows(members: LazyPagingItems<Player>, onEvent:
 }
 
 /** Захваченные карты: строка ведёт в лидерборд карты. */
-internal fun LazyListScope.capturedMapRows(maps: LazyPagingItems<CapturedMap>, onEvent: (ClanEvent) -> Unit) {
+internal fun LazyListScope.capturedMapRows(maps: LazyPagingItems<ClanMap>, onEvent: (ClanEvent) -> Unit) {
     pagedRows(
         items = maps,
         prefix = "maps",
@@ -96,7 +97,7 @@ private fun MemberRow(player: Player, onClick: () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CapturedMapRow(map: CapturedMap, onClick: () -> Unit) {
+private fun CapturedMapRow(map: ClanMap, onClick: () -> Unit) {
     val locale = currentLocale()
     val numbers = MaterialTheme.typography.labelMedium.tabularNumbers()
     BlStatsCard(onClick = onClick) {
@@ -124,12 +125,15 @@ private fun CapturedMapRow(map: CapturedMap, onClick: () -> Unit) {
                         style = numbers,
                         softWrap = false,
                     )
-                    Text(
-                        text = stringResource(DsR.string.ds_pp_value, formatDecimal(map.pp, locale)),
-                        style = numbers,
-                        color = MaterialTheme.colorScheme.primary,
-                        softWrap = false,
-                    )
+                    // Запас и отставание — не PP клана на карте, поэтому как PP их не показываем.
+                    (map.pp as? ClanMapPp.Total)?.let { pp ->
+                        Text(
+                            text = stringResource(DsR.string.ds_pp_value, formatDecimal(pp.value, locale)),
+                            style = numbers,
+                            color = MaterialTheme.colorScheme.primary,
+                            softWrap = false,
+                        )
+                    }
                     Text(text = formatAccuracy(map.averageAccuracy, locale), style = numbers, softWrap = false)
                 }
             }
