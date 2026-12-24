@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -34,6 +35,12 @@ private val MaxUnitSize = 26.dp
  * на 20 dp. Мельче палец накрывает сразу несколько точек, и открылась бы случайная.
  */
 private val OpenMapUnitSize = 12.dp
+
+/**
+ * Карта открывается уже с этой доли [OpenMapUnitSize]: после поворота экрана масштаб бывает чуть ниже порога, и
+ * нажатие вместо открытия приближало бы на незаметную малость.
+ */
+private const val OpenMapTolerance = 0.9f
 
 /** Точка дальше этого расстояния от пальца не нажимается. */
 private val FingerRadius = 24.dp
@@ -58,6 +65,17 @@ internal fun rememberMapCamera(): MutableState<MapCamera> =
     rememberSaveable(stateSaver = CameraSaver) { mutableStateOf(MapCamera()) }
 
 /**
+ * Начало нажатия. Одиночное нажатие подтверждается с задержкой (вдруг оно двойное), и карта за это время может уехать:
+ * точку ищем по виду [view], в который человек целился.
+ */
+private class MapPress {
+    var view = MapCamera()
+
+    /** После касания карту повели пальцем: это уже не нажатие. */
+    var dragged = false
+}
+
+/**
  * Холст карты захватов: двумя пальцами — масштаб, одним — сдвиг, двойное нажатие приближает (а с самого крупного
  * вида возвращает ко всей карте).
  *
@@ -76,6 +94,7 @@ internal fun CaptureMap(
 ) {
     var camera by cameraState
     var zooming by remember { mutableStateOf<Job?>(null) }
+    val press = remember { MapPress() }
     val scope = rememberCoroutineScope()
     val currentOnOpenMap by rememberUpdatedState(onOpenMap)
     val painter = rememberCaptureMapPainter(layout)
@@ -91,12 +110,25 @@ internal fun CaptureMap(
             }
         }
     }
+
+    fun PointerInputScope.confirmTap(finger: Offset) {
+        val viewport = mapViewport(size.width.toFloat(), size.height.toFloat(), layout)
+        val openZoom = viewport.zoomFor(OpenMapUnitSize.toPx())
+        if (press.view.zoom >= openZoom * OpenMapTolerance) {
+            layout.mapUnder(finger, viewport, press.view, FingerRadius.toPx())?.let(currentOnOpenMap)
+        } else {
+            val start = viewport.clamp(camera)
+            // Приближение, начатое раньше, могло уже пройти порог: назад не отдаляем.
+            if (start.zoom < openZoom) zoomSmoothly(viewport, start, openZoom, finger)
+        }
+    }
     Spacer(
         modifier = modifier
             .clipToBounds()
             .pointerInput(layout) {
                 detectTransformGestures { centroid, pan, zoom, _ ->
                     zooming?.cancel()
+                    press.dragged = true
                     val viewport = mapViewport(size.width.toFloat(), size.height.toFloat(), layout)
                     val start = viewport.clamp(camera)
                     val zoomed = viewport.zoomTo(start, start.zoom * zoom, centroid.x, centroid.y)
@@ -111,16 +143,11 @@ internal fun CaptureMap(
                         val target = if (start.zoom < viewport.maxZoom) start.zoom * DoubleTapZoom else 1f
                         zoomSmoothly(viewport, start, target.coerceAtMost(viewport.maxZoom), focus)
                     },
-                    onTap = { finger ->
-                        val viewport = mapViewport(size.width.toFloat(), size.height.toFloat(), layout)
-                        val start = viewport.clamp(camera)
-                        val openZoom = viewport.zoomFor(OpenMapUnitSize.toPx())
-                        if (start.zoom < openZoom) {
-                            zoomSmoothly(viewport, start, openZoom, finger)
-                        } else {
-                            layout.mapUnder(finger, viewport, start, FingerRadius.toPx())?.let(currentOnOpenMap)
-                        }
+                    onPress = {
+                        press.view = mapViewport(size.width.toFloat(), size.height.toFloat(), layout).clamp(camera)
+                        press.dragged = false
                     },
+                    onTap = { finger -> if (!press.dragged) confirmTap(finger) },
                 )
             }
             .drawWithCache {

@@ -65,10 +65,13 @@ private class MapUnderTest(private val rule: ComposeContentTestRule, map: Global
     fun zoomInFirstFrameAfterTap(at: Offset): Float {
         rule.mainClock.autoAdvance = false
         node.performTouchInput { click(at) }
-        repeat(MaxFrames) {
-            if (camera.value.zoom == 1f) rule.mainClock.advanceTimeByFrame()
-        }
+        waitForZoomOtherThan(1f)
         return camera.value.zoom
+    }
+
+    /** Часы стоят: кадры идут, пока масштаб равен [zoom]. */
+    fun waitForZoomOtherThan(zoom: Float) = repeat(MaxFrames) {
+        if (camera.value.zoom == zoom) rule.mainClock.advanceTimeByFrame()
     }
 
     fun place(id: String): Offset {
@@ -141,20 +144,82 @@ class CaptureMapGestureTest {
     }
 
     @Test
-    fun `tap opens a map from twelve dp per unit and not a bit earlier`() {
+    fun `tap opens a map from almost twelve dp per unit and not earlier`() {
         val map = MapUnderTest(composeRule, SampleGlobalMap.full)
         val place = map.place("LUCK-1000")
-        val near = map.viewport.clamp(MapCamera(map.openZoom, place.x, place.y))
+        fun view(share: Float) = map.viewport.clamp(MapCamera(map.openZoom * share, place.x, place.y))
 
-        composeRule.runOnIdle { map.camera.value = near.copy(zoom = map.openZoom * 0.95f) }
+        composeRule.runOnIdle { map.camera.value = view(0.85f) }
         map.tap(map.onScreen("LUCK-1000"))
         assertEquals(emptyList<String>(), map.opened)
         assertEquals(map.openZoom, map.camera.value.zoom, Epsilon)
 
-        composeRule.runOnIdle { map.camera.value = near }
-        map.tap(map.onScreen("LUCK-1000"))
-        assertEquals(listOf("LUCK-1000"), map.opened)
-        assertEquals(near, map.camera.value)
+        // После поворота масштаб бывает чуть ниже порога: приближать на такую малость незачем.
+        listOf(0.95f, 1f).forEach { share ->
+            composeRule.runOnIdle { map.camera.value = view(share) }
+            map.tap(map.onScreen("LUCK-1000"))
+            assertEquals(view(share), map.camera.value)
+        }
+        assertEquals(listOf("LUCK-1000", "LUCK-1000"), map.opened)
+    }
+
+    @Test
+    fun `tap on a moving map opens the dot that was under the finger`() {
+        val map = MapUnderTest(composeRule, SampleGlobalMap.full)
+        val place = map.place("LUCK-1000")
+        composeRule.runOnIdle { map.camera.value = map.viewport.clamp(MapCamera(map.openZoom, place.x, place.y)) }
+        composeRule.mainClock.autoAdvance = false
+        map.node.performTouchInput { doubleClick(center) }
+        map.waitForZoomOtherThan(map.openZoom)
+
+        val view = map.viewport.clamp(map.camera.value)
+        val side = with(map.viewport) {
+            map.layout.nearestMap(mapX(view, width * 0.9f), mapY(view, height / 2), maxDistance = 5f)
+        }
+        val finger = map.onScreen(checkNotNull(side))
+        map.node.performTouchInput { click(finger) }
+        composeRule.mainClock.advanceTimeBy(AfterDoubleTapTimeout)
+
+        assertTrue("map did not move", (map.onScreen(side) - finger).getDistance() > 50f)
+        assertEquals(listOf(side), map.opened)
+    }
+
+    @Test
+    fun `tap during a double tap zoom does not zoom back out`() {
+        val map = MapUnderTest(composeRule, SampleGlobalMap.full)
+        val place = map.place("LUCK-1000")
+        val half = map.openZoom / 2
+        composeRule.runOnIdle { map.camera.value = map.viewport.clamp(MapCamera(half, place.x, place.y)) }
+        composeRule.mainClock.autoAdvance = false
+        map.node.performTouchInput { doubleClick(center) }
+        map.waitForZoomOtherThan(half)
+
+        map.node.performTouchInput { click(center) }
+        composeRule.mainClock.advanceTimeBy(1_500)
+
+        assertEquals(half * 3, map.camera.value.zoom, Epsilon)
+        assertEquals(emptyList<String>(), map.opened)
+    }
+
+    @Test
+    fun `tap followed by a drag opens nothing`() {
+        val map = MapUnderTest(composeRule, SampleGlobalMap.full)
+        val place = map.place("LUCK-1000")
+        val view = map.viewport.clamp(MapCamera(map.openZoom, place.x, place.y))
+        composeRule.runOnIdle { map.camera.value = view }
+        val finger = map.onScreen("LUCK-1000")
+
+        map.node.performTouchInput {
+            click(finger)
+            advanceEventTime(100)
+            down(finger)
+            repeat(4) { moveBy(Offset(-50f, 0f)) }
+            up()
+        }
+        composeRule.mainClock.advanceTimeBy(AfterDoubleTapTimeout)
+
+        assertTrue("map did not move", map.camera.value.centerX > view.centerX)
+        assertEquals(emptyList<String>(), map.opened)
     }
 
     @Test
