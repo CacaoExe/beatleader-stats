@@ -31,6 +31,7 @@ import io.github.nahaichukplaton.blstats.core.model.ClanMap
 import io.github.nahaichukplaton.blstats.core.model.Player
 import io.github.nahaichukplaton.blstats.feature.clans.R
 import io.github.nahaichukplaton.blstats.feature.clans.SampleClansPreview
+import io.github.nahaichukplaton.blstats.feature.clans.rememberRetryHold
 import kotlinx.coroutines.flow.flowOf
 
 /** Место истории в списке: сразу под шапкой. */
@@ -85,6 +86,7 @@ fun ClanScreen(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
+    val retryHold = rememberRetryHold(members ?: maps)
     val historyPoints = remember(state.history) { state.history?.chartPoints() }
     val showsHistory = historyPoints == null || historyPoints.size >= MinHistoryPoints
     val tabsIndex = if (showsHistory) 2 else 1
@@ -128,8 +130,8 @@ fun ClanScreen(
         }
         if (header is ClanHeader.Loaded) {
             item(key = TabsKey, contentType = TabsKey) { ClanTabs(state = state, onEvent = onEvent) }
-            if (members != null) memberRows(members, onEvent)
-            if (maps != null) mapRows(maps, state.mapSort, onEvent)
+            if (members != null) memberRows(members, retryHold, onEvent)
+            if (maps != null) mapRows(maps, state.mapSort, retryHold, onEvent)
         } else {
             tabsPlaceholder(state)
         }

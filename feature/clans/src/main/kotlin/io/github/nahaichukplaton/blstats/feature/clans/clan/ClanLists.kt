@@ -42,35 +42,43 @@ import io.github.nahaichukplaton.blstats.core.model.ClanMapPp
 import io.github.nahaichukplaton.blstats.core.model.ClanMapSort
 import io.github.nahaichukplaton.blstats.core.model.Player
 import io.github.nahaichukplaton.blstats.feature.clans.R
+import io.github.nahaichukplaton.blstats.feature.clans.RetryHold
 import io.github.nahaichukplaton.blstats.feature.clans.pagedRows
 import io.github.nahaichukplaton.blstats.core.designsystem.R as DsR
 
 private const val CapturedFillAlpha = 0.2f
 
 /** Участники клана: строка ведёт в профиль игрока. */
-internal fun LazyListScope.memberRows(members: LazyPagingItems<Player>, onEvent: (ClanEvent) -> Unit) {
+internal fun LazyListScope.memberRows(
+    members: LazyPagingItems<Player>,
+    retryHold: RetryHold,
+    onEvent: (ClanEvent) -> Unit,
+) {
     pagedRows(
         items = members,
         prefix = "members",
         key = { it.id },
+        retryHold = retryHold,
         emptyTitle = { stringResource(R.string.clan_members_empty_title) },
         emptyDescription = { stringResource(R.string.clan_members_empty_description) },
         skeleton = { shimmer -> MemberRowSkeleton(shimmer) },
         row = { player -> MemberRow(player = player, onClick = { onEvent(ClanEvent.OpenPlayer(player.id)) }) },
     )
-    loadingRoom(members, prefix = "members")
+    loadingRoom(members, retryHold, prefix = "members")
 }
 
 /** Карты клана в порядке [sort]: строка ведёт в лидерборд карты. */
 internal fun LazyListScope.mapRows(
     maps: LazyPagingItems<ClanMap>,
     sort: ClanMapSort,
+    retryHold: RetryHold,
     onEvent: (ClanEvent) -> Unit,
 ) {
     pagedRows(
         items = maps,
         prefix = "maps",
         key = { it.leaderboardId },
+        retryHold = retryHold,
         emptyTitle = {
             stringResource(
                 when (sort) {
@@ -92,15 +100,16 @@ internal fun LazyListScope.mapRows(
         skeleton = { shimmer -> MapRowSkeleton(shimmer) },
         row = { map -> ClanMapRow(map = map, onClick = { onEvent(ClanEvent.OpenMap(map.leaderboardId)) }) },
     )
-    loadingRoom(maps, prefix = "maps")
+    loadingRoom(maps, retryHold, prefix = "maps")
 }
 
 /**
  * Пустое место под заглушками первой загрузки. Они короче экрана: без него при смене сортировки или вкладки список
  * подтянулся бы вверх, к шапке клана.
  */
-private fun LazyListScope.loadingRoom(items: LazyPagingItems<*>, prefix: String) {
-    if (items.itemCount == 0 && items.loadState.refresh is LoadState.Loading) {
+private fun LazyListScope.loadingRoom(items: LazyPagingItems<*>, retryHold: RetryHold, prefix: String) {
+    val isFirstLoad = items.itemCount == 0 && items.loadState.refresh is LoadState.Loading
+    if (isFirstLoad || retryHold.isActive) {
         item(key = "$prefix-loading-room", contentType = "loading-room") {
             Spacer(modifier = Modifier.fillParentMaxHeight())
         }
