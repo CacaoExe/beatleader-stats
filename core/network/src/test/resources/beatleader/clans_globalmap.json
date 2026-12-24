@@ -1,0 +1,94 @@
+{
+  "points": [
+    {
+      "leaderboardId": "100991",
+      "coverImage": "https://eu.cdn.beatsaver.com/a03d474f37137e0db7fd0d58be1d97d8458e8ae5.jpg",
+      "stars": 12.256893,
+      "tie": false,
+      "clans": [
+        {
+          "id": 461,
+          "pp": 2879.086
+        },
+        {
+          "id": 284,
+          "pp": 2730.4226
+        },
+        {
+          "id": 152,
+          "pp": 2581.7612
+        }
+      ]
+    },
+    {
+      "leaderboardId": "100e751",
+      "coverImage": "https://eu.cdn.beatsaver.com/67acef2b69544228abbced6b4140e63cc938ff31.jpg",
+      "stars": 9.524222,
+      "tie": false,
+      "clans": [
+        {
+          "id": 284,
+          "pp": 2596.5574
+        },
+        {
+          "id": 461,
+          "pp": 2496.6199
+        },
+        {
+          "id": 152,
+          "pp": 2372.043
+        }
+      ]
+    },
+    {
+      "leaderboardId": "1216291",
+      "coverImage": "https://eu.cdn.beatsaver.com/619250fcf1d3a479d53469b9250837391ae449ea.jpg",
+      "stars": 9.624145,
+      "tie": false,
+      "clans": [
+        {
+          "id": 57340,
+          "pp": 2913.9463
+        },
+        {
+          "id": 461,
+          "pp": 2909.0525
+        },
+        {
+          "id": 284,
+          "pp": 2775.139
+        }
+      ]
+    }
+  ],
+  "clans": [
+    {
+      "id": 152,
+      "tag": "BSC",
+      "color": "#f9db06",
+      "x": 1671.9534,
+      "y": 1849.6453
+    },
+    {
+      "id": 284,
+      "tag": "CRAB",
+      "color": "#da1b1b",
+      "x": 774.1769,
+      "y": 1893.4767
+    },
+    {
+      "id": 461,
+      "tag": "LUCK",
+      "color": "#47ffaf",
+      "x": 1030.0691,
+      "y": 781.92645
+    },
+    {
+      "id": 57340,
+      "tag": "CATT",
+      "color": "#0400ff",
+      "x": 0,
+      "y": 0
+    }
+  ]
+}

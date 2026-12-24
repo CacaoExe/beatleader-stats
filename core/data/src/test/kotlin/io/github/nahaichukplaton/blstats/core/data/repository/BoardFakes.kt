@@ -3,12 +3,17 @@ package io.github.nahaichukplaton.blstats.core.data.repository
 import io.github.nahaichukplaton.blstats.core.model.Achievement
 import io.github.nahaichukplaton.blstats.core.model.Badge
 import io.github.nahaichukplaton.blstats.core.model.ClanDetails
+import io.github.nahaichukplaton.blstats.core.model.ClanHistoryPoint
 import io.github.nahaichukplaton.blstats.core.model.ClanMap
 import io.github.nahaichukplaton.blstats.core.model.ClanMapPp
+import io.github.nahaichukplaton.blstats.core.model.ClanMapSort
+import io.github.nahaichukplaton.blstats.core.model.ClanMemberSort
+import io.github.nahaichukplaton.blstats.core.model.ClanSort
 import io.github.nahaichukplaton.blstats.core.model.ClanSummary
 import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.core.model.DataResult
 import io.github.nahaichukplaton.blstats.core.model.Difficulty
+import io.github.nahaichukplaton.blstats.core.model.GlobalMap
 import io.github.nahaichukplaton.blstats.core.model.LeaderboardEntry
 import io.github.nahaichukplaton.blstats.core.model.MapDifficulty
 import io.github.nahaichukplaton.blstats.core.model.MapLeaderboard
@@ -18,10 +23,21 @@ import io.github.nahaichukplaton.blstats.core.network.beatleader.ClanDataSource
 import io.github.nahaichukplaton.blstats.core.network.beatleader.LeaderboardPage
 import io.github.nahaichukplaton.blstats.core.network.beatleader.MapLeaderboardDataSource
 import io.github.nahaichukplaton.blstats.core.network.beatleader.PlayerAwardsDataSource
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.currentCoroutineContext
 import java.time.Instant
+import kotlin.coroutines.ContinuationInterceptor
 
 /** Запрос страницы лидерборда или клана, который дошёл до сети. */
-internal data class PageRequest(val key: String, val page: Int, val count: Int, val country: String? = null)
+internal data class PageRequest(
+    val key: String,
+    val page: Int,
+    val count: Int,
+    val country: String? = null,
+    val sort: Enum<*>? = null,
+    val search: String? = null,
+)
 
 internal class FakePlayerAwardsDataSource : PlayerAwardsDataSource {
     var badges: DataResult<List<Badge>> = DataResult.Success(emptyList())
@@ -75,36 +91,79 @@ internal class FakeMapLeaderboardDataSource : MapLeaderboardDataSource {
 internal class FakeClanDataSource : ClanDataSource {
     var clans: List<ClanSummary> = emptyList()
     val details = mutableMapOf<String, ClanDetails>()
+
+    /** Пока не завершён, [getClan] с этим тегом не отвечает. */
+    val clanGates = mutableMapOf<String, CompletableDeferred<Unit>>()
+
+    /** Теги, запрос которых отменили, пока он ждал [clanGates]. */
+    val cancelledClans = mutableListOf<String>()
     val members = mutableMapOf<String, List<Player>>()
     val maps = mutableMapOf<String, List<ClanMap>>()
+    val history = mutableMapOf<Int, List<ClanHistoryPoint>>()
+    var globalMap = GlobalMap(points = emptyList(), clans = emptyList())
+
+    /** На каком диспетчере вызван [getGlobalMap]. */
+    var globalMapDispatcher: ContinuationInterceptor? = null
+        private set
     val requests = mutableListOf<PageRequest>()
     var error: DataError? = null
 
-    override suspend fun getClans(page: Int, count: Int): DataResult<Page<ClanSummary>> {
-        requests += PageRequest("clans", page, count)
+    override suspend fun getClans(
+        sort: ClanSort,
+        page: Int,
+        count: Int,
+        search: String?,
+    ): DataResult<Page<ClanSummary>> {
+        requests += PageRequest("clans", page, count, sort = sort, search = search)
         return error?.let { DataResult.Failure(it) }
             ?: DataResult.Success(Page(clans.slice(page, count), page, count, clans.size))
     }
 
     override suspend fun getClan(tag: String): DataResult<ClanDetails> {
         requests += PageRequest("clan:$tag", 1, 1)
+        try {
+            clanGates[tag]?.await()
+        } catch (e: CancellationException) {
+            cancelledClans += tag
+            throw e
+        }
         return error?.let { DataResult.Failure(it) }
             ?: details[tag]?.let { DataResult.Success(it) }
             ?: DataResult.Failure(DataError.NotFound)
     }
 
-    override suspend fun getClanMembers(tag: String, page: Int, count: Int): DataResult<Page<Player>> {
-        requests += PageRequest("members:$tag", page, count)
+    override suspend fun getClanMembers(
+        tag: String,
+        sort: ClanMemberSort,
+        page: Int,
+        count: Int,
+    ): DataResult<Page<Player>> {
+        requests += PageRequest("members:$tag", page, count, sort = sort)
         val all = members[tag].orEmpty()
         return error?.let { DataResult.Failure(it) }
             ?: DataResult.Success(Page(all.slice(page, count), page, count, all.size))
     }
 
-    override suspend fun getClanMaps(tag: String, page: Int, count: Int): DataResult<Page<ClanMap>> {
-        requests += PageRequest("maps:$tag", page, count)
+    override suspend fun getClanMaps(
+        tag: String,
+        sort: ClanMapSort,
+        page: Int,
+        count: Int,
+    ): DataResult<Page<ClanMap>> {
+        requests += PageRequest("maps:$tag", page, count, sort = sort)
         val all = maps[tag].orEmpty()
         return error?.let { DataResult.Failure(it) }
             ?: DataResult.Success(Page(all.slice(page, count), page, count, all.size))
+    }
+
+    override suspend fun getClanHistory(clanId: Int, count: Int): DataResult<List<ClanHistoryPoint>> {
+        requests += PageRequest("history:$clanId", 1, count)
+        return error?.let { DataResult.Failure(it) } ?: DataResult.Success(history[clanId].orEmpty())
+    }
+
+    override suspend fun getGlobalMap(): DataResult<GlobalMap> {
+        globalMapDispatcher = currentCoroutineContext()[ContinuationInterceptor]
+        return error?.let { DataResult.Failure(it) } ?: DataResult.Success(globalMap)
     }
 }
 
@@ -147,7 +206,7 @@ internal fun testClan(id: Int) = ClanSummary(
     averageRank = 1234.5,
 )
 
-internal fun testCapturedMap(index: Int) = ClanMap(
+internal fun testClanMap(index: Int) = ClanMap(
     leaderboardId = "lb$index",
     map = testMap("%040d".format(index)),
     difficulty = MapDifficulty(Difficulty.ExpertPlus, "Standard", 10.0, ranked = true),
