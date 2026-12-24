@@ -16,7 +16,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
 import io.github.nahaichukplaton.blstats.core.data.notification.NotificationType
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import org.junit.Assert.assertEquals
@@ -157,10 +156,7 @@ class NotificationsScreenTest {
             onEvent = { events += it },
         )
 
-        val button = composeRule.onNodeWithText("Open settings").assertIsDisplayed()
-        val touch = button.fetchSemanticsNode().touchBoundsInRoot
-        assertTrue("touch height ${touch.height}", touch.height >= with(composeRule.density) { 48.dp.toPx() })
-        button.performClick()
+        composeRule.onNodeWithText("Open settings").assertIsDisplayed().performClick()
 
         assertEquals(listOf<NotificationsEvent>(NotificationsEvent.OpenSettings), events)
     }

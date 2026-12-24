@@ -47,6 +47,10 @@ class NotificationsViewModel internal constructor(
     /** Меняется при каждом показе экрана: «сегодня» и часовой пояс пересчитываются. */
     private val clockTick = MutableStateFlow(0)
 
+    /**
+     * Сбор не останавливается, пока жив ViewModel. С `WhileSubscribed` состояние устарело бы, пока поверх открыты
+     * настройки: уведомления уже включили, а при возврате подсказка их включить мелькнула бы.
+     */
     val uiState: StateFlow<NotificationsUiState> = combine(
         history.observe(),
         settings.settings,
@@ -62,7 +66,7 @@ class NotificationsViewModel internal constructor(
             notificationsEnabled = notificationSettings.enabled,
             confirmingClear = confirming,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(StopTimeoutMillis), NotificationsUiState())
+    }.stateIn(viewModelScope, SharingStarted.Lazily, NotificationsUiState())
 
     init {
         viewModelScope.launch {
@@ -99,7 +103,6 @@ class NotificationsViewModel internal constructor(
     private data class Capture(val seenAt: Instant?)
 
     private companion object {
-        const val StopTimeoutMillis = 5_000L
         const val KeyPreviousSeen = "previous_seen_at"
         const val NeverSeen = -1L
     }
