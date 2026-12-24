@@ -194,6 +194,7 @@ fun BlStatsApp(
                 scoreDetailsScreen(
                     onOpenHighlight = { scoreId, mapHash -> navController.navigateToHighlight(scoreId, mapHash) },
                     onOpenMapLeaderboard = { leaderboardId -> navController.navigateToMapLeaderboard(leaderboardId) },
+                    onOpenPlayer = { playerId -> navController.navigateToProfile(playerId) },
                 )
                 mapLeaderboardScreen(
                     onOpenPlayer = { playerId -> navController.navigateToProfile(playerId) },
