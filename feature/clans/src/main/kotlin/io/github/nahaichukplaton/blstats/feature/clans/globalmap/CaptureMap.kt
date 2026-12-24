@@ -1,0 +1,107 @@
+package io.github.nahaichukplaton.blstats.feature.clans.globalmap
+
+import androidx.compose.animation.core.animate
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+
+private val MapPadding = 12.dp
+
+/** На единицу раскладки при самом крупном приближении: соседние карты расходятся на палец, около 45 dp. */
+private val MaxUnitSize = 26.dp
+
+/** Точка дальше этого расстояния от пальца не нажимается. */
+private val FingerRadius = 24.dp
+private const val DoubleTapZoom = 3f
+
+private val CameraSaver = listSaver<MapCamera, Float>(
+    save = { listOf(it.zoom, it.centerX, it.centerY) },
+    restore = { (zoom, centerX, centerY) -> MapCamera(zoom, centerX, centerY) },
+)
+
+internal fun Density.mapViewport(width: Float, height: Float, layout: GlobalMapLayout) = MapViewport(
+    width = width,
+    height = height,
+    layout = layout,
+    padding = MapPadding.toPx(),
+    maxScale = MaxUnitSize.toPx(),
+)
+
+/**
+ * Холст карты захватов: двумя пальцами — масштаб, одним — сдвиг, двойное нажатие приближает (а с самого крупного
+ * вида возвращает ко всей карте), одиночное открывает ближайшую к пальцу карту.
+ *
+ * Положение карты читается только при отрисовке и в обработчиках жестов: экран при движении не перекомпоновывается.
+ */
+@Composable
+internal fun CaptureMap(layout: GlobalMapLayout, onOpenMap: (leaderboardId: String) -> Unit, modifier: Modifier) {
+    var camera by rememberSaveable(stateSaver = CameraSaver) { mutableStateOf(MapCamera()) }
+    var zooming by remember { mutableStateOf<Job?>(null) }
+    val scope = rememberCoroutineScope()
+    val currentOnOpenMap by rememberUpdatedState(onOpenMap)
+    val painter = rememberCaptureMapPainter(layout)
+    Spacer(
+        modifier = modifier
+            .clipToBounds()
+            .pointerInput(layout) {
+                detectTransformGestures { centroid, pan, zoom, _ ->
+                    zooming?.cancel()
+                    val viewport = mapViewport(size.width.toFloat(), size.height.toFloat(), layout)
+                    val start = viewport.clamp(camera)
+                    val zoomed = viewport.zoomTo(start, start.zoom * zoom, centroid.x, centroid.y)
+                    camera = viewport.pan(zoomed, pan.x, pan.y)
+                }
+            }
+            .pointerInput(layout) {
+                detectTapGestures(
+                    onDoubleTap = { focus ->
+                        val viewport = mapViewport(size.width.toFloat(), size.height.toFloat(), layout)
+                        val start = viewport.clamp(camera)
+                        val target = if (start.zoom < viewport.maxZoom) start.zoom * DoubleTapZoom else 1f
+                        zooming?.cancel()
+                        zooming = scope.launch {
+                            animate(start.zoom, target.coerceAtMost(viewport.maxZoom)) { zoom, _ ->
+                                // От начального вида, а не от прошлого кадра: иначе вид, упёршийся в край карты в
+                                // начале пути, увёл бы нужное место из-под пальца.
+                                camera = viewport.zoomTo(start, zoom, focus.x, focus.y)
+                            }
+                        }
+                    },
+                    onTap = { finger ->
+                        val viewport = mapViewport(size.width.toFloat(), size.height.toFloat(), layout)
+                        layout.mapUnder(finger, viewport, viewport.clamp(camera), FingerRadius.toPx())
+                            ?.let(currentOnOpenMap)
+                    },
+                )
+            }
+            .drawWithCache {
+                val viewport = mapViewport(size.width, size.height, layout)
+                onDrawBehind { painter.draw(this, viewport, viewport.clamp(camera)) }
+            },
+    )
+}
+
+private fun GlobalMapLayout.mapUnder(finger: Offset, viewport: MapViewport, camera: MapCamera, reach: Float): String? =
+    nearestMap(
+        x = viewport.mapX(camera, finger.x),
+        y = viewport.mapY(camera, finger.y),
+        maxDistance = reach / viewport.scale(camera),
+    )
