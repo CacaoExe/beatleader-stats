@@ -10,12 +10,16 @@ import io.github.nahaichukplaton.blstats.core.model.Player
  * @property query текст в поле ввода как есть, без обрезки пробелов.
  * @property following подписки закреплённого «моего профиля». Показываются как подсказка, пока запрос
  * пустой ([SearchResults.Idle]).
- * @property topPlayers верх глобального рейтинга. Показывается под подписками, тоже только при пустом запросе.
+ * @property topPlayers рейтинг игроков: на лидерборде страница [page], при выборе игрока верх мирового. Показывается
+ * под подписками, тоже только при пустом запросе.
  * @property myCountry код страны закреплённого профиля (`FR`); `null` — профиль не закреплён или страна неизвестна:
  * переключатель «мировой / страна» скрыт. Заполняется только на лидерборде.
  * @property rankingScope выбранный рейтинг. Страна действует, лишь пока известна [myCountry]: см. [countryRanking].
  * @property rankingPending лидерборд ещё не знает, какой рейтинг показывать (не прочитан выбор или грузится страна
  * профиля): заголовок раздела скрыт, чтобы не назвать рейтинг мировым.
+ * @property page открытая страница рейтинга, с 1. Меняется сразу при выборе, ещё до ответа сервера.
+ * @property pageCount сколько страниц в рейтинге; `null`, пока это неизвестно, и всегда при выборе игрока для
+ * сравнения: там рейтинг без страниц.
  */
 data class SearchUiState(
     val query: String = "",
@@ -25,9 +29,18 @@ data class SearchUiState(
     val myCountry: String? = null,
     val rankingScope: RankingScope = RankingScope.Global,
     val rankingPending: Boolean = false,
+    val page: Int = 1,
+    val pageCount: Int? = null,
 ) {
     /** Показан рейтинг страны [myCountry], а не мировой. */
     val countryRanking: Boolean get() = myCountry != null && rankingScope == RankingScope.Country
+
+    /** Полоса страниц под списком: только у рейтинга (не у результатов поиска), в котором больше одной страницы. */
+    val showsPager: Boolean
+        get() {
+            val rankingShown = !rankingPending && query.isBlank() && results == SearchResults.Idle
+            return rankingShown && pageCount != null && pageCount > 1
+        }
 }
 
 /** Какой рейтинг показывать на лидерборде. */
@@ -81,6 +94,9 @@ sealed interface SearchEvent {
 
     /** Выбран мировой рейтинг или рейтинг страны закреплённого профиля; выбор запоминается. */
     data class RankingScopeSelected(val scope: RankingScope) : SearchEvent
+
+    /** Выбрана страница рейтинга с этим номером. */
+    data class PageSelected(val page: Int) : SearchEvent
 
     /** Повторить загрузку подсказок (подписок и рейтинга), которые не загрузились. */
     data object RetrySuggestions : SearchEvent

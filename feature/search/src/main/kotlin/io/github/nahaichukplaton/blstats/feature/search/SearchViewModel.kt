@@ -32,10 +32,15 @@ class SearchViewModel @Inject constructor(
     /** Лидерборд скрывает подписки; выбор игрока для сравнения (флага нет) их показывает. */
     private val showFollowing: Boolean = savedStateHandle.get<Boolean>(ARG_SHOW_FOLLOWING) ?: true
 
+    /** Страницы есть только у лидерборда. */
+    private val position: RankingPosition? = if (showFollowing) null else RankingPosition(savedStateHandle)
+
     private val _uiState = MutableStateFlow(
         SearchUiState(
             following = if (showFollowing) FollowingSuggestions.Loading else FollowingSuggestions.Hidden,
             rankingPending = !showFollowing,
+            page = position?.page ?: 1,
+            pageCount = position?.pageCount,
         ),
     )
     val uiState: StateFlow<SearchUiState> = _uiState.asStateFlow()
@@ -47,11 +52,8 @@ class SearchViewModel @Inject constructor(
     /** Закреплённый «мой профиль»: его подписки предлагаются, пока запрос пустой. */
     private var myPlayerId: String? = null
     private var followingJob: Job? = null
-    private var topPlayersJob: Job? = null
 
-    /** Страна, для которой запрошен рейтинг (`null` — мировой), и был ли он вообще запрошен. */
-    private var topCountry: String? = null
-    private var topRequested = false
+    private val ranking = RankingLoader(viewModelScope, playerRepository, position, _uiState)
 
     /** Выбор пользователя в этой сессии: перекрывает сохранённый, пока запись в хранилище не дошла до чтения. */
     private val chosenScope = MutableStateFlow<RankingScope?>(null)
@@ -68,7 +70,7 @@ class SearchViewModel @Inject constructor(
                     loadFollowing()
                 }
             }
-            loadTopPlayers(country = null)
+            ranking.show(country = null)
         } else {
             observeLeaderboardScope()
         }
@@ -79,6 +81,7 @@ class SearchViewModel @Inject constructor(
             is SearchEvent.QueryChanged -> changeQuery(event.query)
             SearchEvent.Retry -> search(activeQuery, debounce = false)
             SearchEvent.RetrySuggestions -> retryFailedSuggestions()
+            is SearchEvent.PageSelected -> ranking.openPage(event.page)
             is SearchEvent.RankingScopeSelected -> {
                 chosenScope.value = event.scope
                 viewModelScope.launch {
@@ -122,24 +125,9 @@ class SearchViewModel @Inject constructor(
     }
 
     private fun retryFailedSuggestions() {
-        val state = _uiState.value
-        if (state.following is FollowingSuggestions.Failed) loadFollowing()
+        if (_uiState.value.following is FollowingSuggestions.Failed) loadFollowing()
         if (countryFailed) countryRetries.update { it + 1 }
-        if (state.topPlayers is TopPlayers.Failed) loadTopPlayers(topCountry)
-    }
-
-    private fun loadTopPlayers(country: String?) {
-        topPlayersJob?.cancel()
-        topCountry = country
-        topRequested = true
-        setTopPlayers(TopPlayers.Loading)
-        topPlayersJob = viewModelScope.launch {
-            val topPlayers = when (val result = playerRepository.topPlayers(country)) {
-                is DataResult.Success -> TopPlayers.Loaded(result.data.players)
-                is DataResult.Failure -> TopPlayers.Failed(result.error)
-            }
-            setTopPlayers(topPlayers)
-        }
+        ranking.retryFailed()
     }
 
     /**
@@ -163,19 +151,12 @@ class SearchViewModel @Inject constructor(
                 val pending = wantsCountry && my is MyCountry.Pending
                 _uiState.update { it.copy(myCountry = country, rankingScope = rankingScope, rankingPending = pending) }
                 if (pending) {
-                    topPlayersJob?.cancel()
-                    topRequested = false
-                    setTopPlayers(TopPlayers.Loading)
-                    return@collect
+                    ranking.hold()
+                } else {
+                    ranking.show(if (wantsCountry) country else null)
                 }
-                val target = if (wantsCountry) country else null
-                if (!topRequested || target != topCountry) loadTopPlayers(target)
             }
         }
-    }
-
-    private fun setTopPlayers(topPlayers: TopPlayers) {
-        _uiState.update { it.copy(topPlayers = topPlayers) }
     }
 
     /** Подписки прежнего профиля сразу убираются с экрана: они чужие для нового. */
