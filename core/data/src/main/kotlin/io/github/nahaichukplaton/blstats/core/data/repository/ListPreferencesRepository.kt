@@ -1,6 +1,8 @@
 package io.github.nahaichukplaton.blstats.core.data.repository
 
+import io.github.nahaichukplaton.blstats.core.model.ClanSort
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /** Список, для которого запоминается сортировка. */
 enum class SortScope {
@@ -9,12 +11,16 @@ enum class SortScope {
 
     /** Карты в сравнении игроков. */
     CompareMaps,
+
+    /** Рейтинг кланов; читается и пишется через [clanSort] и [setClanSort]. */
+    ClanRanking,
 }
 
 /**
  * Запомненный выбор пользователя в списках: сортировка и фильтр.
  *
- * Хранилище не знает про конкретные enum: расшифровка имени и значение по умолчанию остаются во ViewModel.
+ * Хранилище не знает про конкретные enum: расшифровка имени и значение по умолчанию остаются во ViewModel
+ * (для рейтинга кланов — в [clanSort]).
  *
  * Чтение не бросает `IOException`: он читается как `null` («ничего не сохранено»); остальные ошибки проходят дальше.
  */
@@ -34,3 +40,9 @@ interface ListPreferencesRepository {
 
     suspend fun setLeaderboardCountry(value: Boolean)
 }
+
+/** Сохранённая сортировка рейтинга кланов. Ничего не сохранено или имя неизвестно — [ClanSort.Captured]. */
+fun ListPreferencesRepository.clanSort(): Flow<ClanSort> = sortName(SortScope.ClanRanking)
+    .map { name -> ClanSort.entries.firstOrNull { it.name == name } ?: ClanSort.Captured }
+
+suspend fun ListPreferencesRepository.setClanSort(sort: ClanSort) = setSortName(SortScope.ClanRanking, sort.name)

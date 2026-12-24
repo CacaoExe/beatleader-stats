@@ -3,6 +3,7 @@ package io.github.nahaichukplaton.blstats.core.data.repository
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import io.github.nahaichukplaton.blstats.core.model.ClanSort
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -40,6 +41,25 @@ class DataStoreListPreferencesRepositoryTest {
         repository.setSortName(SortScope.CompareMaps, "Gap")
         assertEquals("Pp", repository.sortName(SortScope.Scores).first())
         assertEquals("Gap", repository.sortName(SortScope.CompareMaps).first())
+    }
+
+    @Test
+    fun `clan sort is captured until another one is chosen and survives a restart`() = runTest {
+        assertEquals(ClanSort.Captured, repository.clanSort().first())
+
+        repository.setClanSort(ClanSort.AverageRank)
+
+        assertEquals(ClanSort.AverageRank, repository.clanSort().first())
+        val restarted = DataStoreListPreferencesRepository(dataStore, RecordingDataLog())
+        assertEquals(ClanSort.AverageRank, restarted.clanSort().first())
+        assertNull(repository.sortName(SortScope.Scores).first())
+    }
+
+    @Test
+    fun `unknown stored clan sort reads as captured`() = runTest {
+        repository.setSortName(SortScope.ClanRanking, "Removed")
+
+        assertEquals(ClanSort.Captured, repository.clanSort().first())
     }
 
     @Test
@@ -93,8 +113,9 @@ class DataStoreListPreferencesRepositoryTest {
         failing.setSortName(SortScope.Scores, "Pp")
         failing.setCompareOnlyCommon(true)
         failing.setLeaderboardCountry(true)
+        failing.setClanSort(ClanSort.Pp)
 
-        assertEquals(3, log.warnings.size)
+        assertEquals(4, log.warnings.size)
     }
 }
 
