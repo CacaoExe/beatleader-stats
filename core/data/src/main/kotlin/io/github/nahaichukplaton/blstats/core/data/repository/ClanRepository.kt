@@ -29,6 +29,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import javax.inject.Inject
@@ -49,6 +51,7 @@ interface ClanRepository {
 
     /**
      * Кланы закреплённого профиля в его порядке. Поток отдаёт новый список, когда меняется профиль или его кланы.
+     * При смене профиля прежние кланы сразу сменяются пустым списком, а до первой загрузки поток ничего не отдаёт.
      * Нет профиля, кланов или сети — пустой список. Клан, который не загрузился, пропускается; чтобы повторить
      * загрузку, поток собирают заново.
      */
@@ -90,14 +93,22 @@ internal class NetworkClanRepository @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeMyClans(): Flow<List<ClanSummary>> = myProfile.myPlayerId
         .distinctUntilChanged()
-        .flatMapLatest { playerId -> if (playerId == null) flowOf(emptyList()) else observeClanTags(playerId) }
-        .distinctUntilChanged()
-        .mapLatest(::loadClans)
+        .withIndex()
+        .flatMapLatest { (index, playerId) ->
+            val clans = if (playerId == null) flowOf(emptyList()) else observeClansOf(playerId)
+            // Профиль сменился: кланы прежнего не должны висеть, пока грузятся новые.
+            if (index > 0) clans.onStart { emit(emptyList()) } else clans
+        }
         .catch { error ->
             if (error !is IOException && error !is SQLException) throw error
             log.warn("Could not read my clans", error)
             emit(emptyList())
         }
+        .distinctUntilChanged()
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun observeClansOf(playerId: String): Flow<List<ClanSummary>> =
+        observeClanTags(playerId).distinctUntilChanged().mapLatest(::loadClans)
 
     /** Профиля может ещё не быть в базе. Если обновить его не удалось, остаются кланы из кэша. */
     private fun observeClanTags(playerId: String): Flow<List<String>> = flow {

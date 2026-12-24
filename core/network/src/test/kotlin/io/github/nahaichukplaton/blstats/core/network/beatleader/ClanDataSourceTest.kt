@@ -259,6 +259,18 @@ class ClanDataSourceTest {
     }
 
     @Test
+    fun `a history point without a timestamp is skipped`() = runTest {
+        server.enqueueJson(
+            """[{"timestamp": 200, "clanId": 5, "pp": 10.0}, {"timestamp": null, "clanId": 5, "pp": 9.0},
+                {"clanId": 5, "pp": 8.0}]""",
+        )
+
+        val history = dataSource.getClanHistory(clanId = 5, count = 3).assertSuccess()
+
+        assertEquals(listOf(200L), history.map { it.timestamp.epochSecond })
+    }
+
+    @Test
     fun `an unknown clan is NotFound`() = runTest {
         server.enqueueEmpty(404)
 

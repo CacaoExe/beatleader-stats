@@ -23,6 +23,8 @@ import io.github.nahaichukplaton.blstats.core.network.beatleader.ClanDataSource
 import io.github.nahaichukplaton.blstats.core.network.beatleader.LeaderboardPage
 import io.github.nahaichukplaton.blstats.core.network.beatleader.MapLeaderboardDataSource
 import io.github.nahaichukplaton.blstats.core.network.beatleader.PlayerAwardsDataSource
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.currentCoroutineContext
 import java.time.Instant
 import kotlin.coroutines.ContinuationInterceptor
@@ -89,6 +91,12 @@ internal class FakeMapLeaderboardDataSource : MapLeaderboardDataSource {
 internal class FakeClanDataSource : ClanDataSource {
     var clans: List<ClanSummary> = emptyList()
     val details = mutableMapOf<String, ClanDetails>()
+
+    /** Пока не завершён, [getClan] с этим тегом не отвечает. */
+    val clanGates = mutableMapOf<String, CompletableDeferred<Unit>>()
+
+    /** Теги, запрос которых отменили, пока он ждал [clanGates]. */
+    val cancelledClans = mutableListOf<String>()
     val members = mutableMapOf<String, List<Player>>()
     val maps = mutableMapOf<String, List<ClanMap>>()
     val history = mutableMapOf<Int, List<ClanHistoryPoint>>()
@@ -113,6 +121,12 @@ internal class FakeClanDataSource : ClanDataSource {
 
     override suspend fun getClan(tag: String): DataResult<ClanDetails> {
         requests += PageRequest("clan:$tag", 1, 1)
+        try {
+            clanGates[tag]?.await()
+        } catch (e: CancellationException) {
+            cancelledClans += tag
+            throw e
+        }
         return error?.let { DataResult.Failure(it) }
             ?: details[tag]?.let { DataResult.Success(it) }
             ?: DataResult.Failure(DataError.NotFound)

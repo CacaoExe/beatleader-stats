@@ -236,7 +236,7 @@ internal data class ClanMapDto(
 /** Точка `/clan/{id}/history`. Для неизвестного клана приходит одна точка, где [clanId] и все показатели — нули. */
 @Serializable
 internal data class ClanHistoryPointDto(
-    val timestamp: Long,
+    val timestamp: Long? = null,
     val clanId: Int = 0,
     val pp: Double = 0.0,
     val playersCount: Int = 0,
@@ -253,7 +253,7 @@ internal data class GlobalMapDto(
 
 @Serializable
 internal data class GlobalMapPointDto(
-    val leaderboardId: String,
+    val leaderboardId: String? = null,
     val coverImage: String? = null,
     val stars: Double? = null,
     val tie: Boolean = false,
@@ -262,14 +262,14 @@ internal data class GlobalMapPointDto(
 
 @Serializable
 internal data class GlobalMapClanPpDto(
-    val id: Int,
+    val id: Int? = null,
     val pp: Double = 0.0,
 )
 
 @Serializable
 internal data class GlobalMapClanDto(
-    val id: Int,
-    val tag: String,
+    val id: Int? = null,
+    val tag: String? = null,
     val color: String? = null,
     val x: Double = 0.0,
     val y: Double = 0.0,
