@@ -1,7 +1,11 @@
 package io.github.nahaichukplaton.blstats.feature.clans.ranking
 
+import android.view.View
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -28,6 +32,7 @@ import io.github.nahaichukplaton.blstats.core.model.ClanSummary
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakeListPreferencesRepository
 import io.github.nahaichukplaton.blstats.feature.clans.FakeClanRepository
 import io.github.nahaichukplaton.blstats.feature.clans.SampleClans
+import io.github.nahaichukplaton.blstats.feature.clans.enterTouchMode
 import kotlinx.coroutines.flow.Flow
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -50,6 +55,7 @@ class ClanRankingRouteTest {
     private lateinit var navController: NavHostController
 
     private lateinit var viewModel: ClanRankingViewModel
+    private lateinit var hostView: View
 
     private val all = (1..100).map { SampleClans.ukr.copy(id = it, tag = "T$it", name = "Clan $it", rank = it) }
     private val mine = (1..40).map { SampleClans.ukr.copy(id = 200 + it, tag = "M$it", name = "Mine $it", rank = it) }
@@ -79,6 +85,7 @@ class ClanRankingRouteTest {
         viewModel = ClanRankingViewModel(handle, repository, FakeListPreferencesRepository())
         composeRule.setContent {
             navController = rememberNavController()
+            hostView = LocalView.current
             BlStatsTheme {
                 NavHost(navController, startDestination = Ranking) {
                     composable(Ranking) {
@@ -126,12 +133,24 @@ class ClanRankingRouteTest {
 
         composeRule.onNodeWithText("All clans").assertIsSelected()
         composeRule.onNodeWithText("Clan 1").assertIsDisplayed()
-        composeRule.onNodeWithText("clan").assertIsDisplayed()
+        composeRule.onNodeWithText("clan").assertIsDisplayed().assertIsFocused()
 
         composeRule.onNodeWithText("My clans").performClick()
 
         composeRule.onNodeWithText("Mine 1").assertIsDisplayed()
         composeRule.onAllNodesWithText("clan").assertCountEquals(0)
+    }
+
+    @Test
+    fun `opening my clans takes focus away from the search`() {
+        start()
+        composeRule.runOnUiThread { enterTouchMode(hostView) }
+        composeRule.onNode(hasSetTextAction()).performClick()
+        composeRule.onNode(hasSetTextAction()).assertIsFocused()
+
+        composeRule.onNodeWithText("My clans").performClick()
+
+        composeRule.onNode(hasSetTextAction()).assertIsNotFocused()
     }
 
     private fun open(tab: ClanRankingTab) {

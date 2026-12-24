@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -91,6 +92,7 @@ fun ClanRankingScreen(
     val numberWidth = rememberNumberWidth()
     val onRetry = {
         clans?.retry()
+    val focusManager = LocalFocusManager.current
         onEvent(ClanRankingEvent.Retry)
     }
     // Список заканчивается над клавиатурой, иначе нижние строки не докрутить, пока она открыта.
@@ -120,7 +122,14 @@ fun ClanRankingScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item(key = "tabs", contentType = "tabs") {
-                TabSwitch(tab = state.tab, onSelect = { onEvent(ClanRankingEvent.TabSelected(it)) })
+                TabSwitch(
+                    tab = state.tab,
+                    onSelect = { tab ->
+                        // Поиска на «My clans» нет: вместе с фокусом уходит и клавиатура.
+                        if (tab == ClanRankingTab.Mine) focusManager.clearFocus(force = true)
+                        onEvent(ClanRankingEvent.TabSelected(tab))
+                    },
+                )
             }
             item(key = "controls", contentType = "controls") {
                 Controls(
