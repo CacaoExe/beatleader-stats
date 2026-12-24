@@ -42,11 +42,11 @@ class CaptureMapRenderTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun render(map: GlobalMap): Pair<GlobalMapLayout, PixelMap> {
+    private fun render(map: GlobalMap, background: Color = Color.Black): Pair<GlobalMapLayout, PixelMap> {
         val layout = layOutGlobalMap(map)
         composeRule.setContent {
             BlStatsTheme {
-                Box(Modifier.background(Color.Black)) {
+                Box(Modifier.background(background)) {
                     CaptureMap(layout, rememberMapCamera(), {}, Modifier.size(300.dp).testTag(Tag))
                 }
             }
@@ -95,6 +95,23 @@ class CaptureMapRenderTest {
         assertEquals(parseHexColor("#47ffaf"), pixels.colorAt(layout, "tie"))
         assertEquals(Color.White, pixels.colorAt(layout, "tie", offset = 0.8f))
         assertEquals(Color.Black, pixels.colorAt(layout, "tie", offset = 1.2f))
+    }
+
+    @Test
+    fun `tag has a black outline over the dots`() {
+        val (_, pixels) = render(
+            GlobalMap(
+                points = List(300) { SampleGlobalMap.point("$it", SampleGlobalMap.luck.id, stars = 14.0) },
+                clans = listOf(SampleGlobalMap.luck.copy(color = "#fff700")),
+            ),
+            background = Color.Green,
+        )
+
+        // Фон зелёный, точки жёлтые: чёрным может быть только контур букв.
+        val black = (0 until pixels.height).sumOf { y ->
+            (0 until pixels.width).count { x -> pixels[x, y].luminance() < 0.002f }
+        }
+        assertTrue("only $black black pixels", black > 300)
     }
 
     @Test

@@ -6,8 +6,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.nativeCanvas
@@ -17,6 +19,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.nahaichukplaton.blstats.core.designsystem.format.parseHexColor
 
@@ -33,21 +36,16 @@ private const val TagSizePerRadius = 0.5f
  * Полным размером теги написаны в списке кланов.
  */
 private const val MaxTagFontScale = 1.3f
-private const val TagAlpha = 0.9f
-private const val TagShadowBlur = 8f
 
-/**
- * Участок с меньшим радиусом тег закрыл бы целиком, поэтому его тег стоит под участком. Пока карта мелкая, места там
- * может не быть; тогда тега нет, чтобы не путать, чей это участок.
- */
-private const val TagInsideMinRadius = 5f
+/** Размеры тега от полного к самому мелкому: меньшие берутся, когда полный лёг бы на соседний участок. */
+private val TagShrinks = listOf(1f, 0.75f, 0.55f)
+
+/** Чёрный контур букв, снаружи видна половина. Без него светлый тег теряется на жёлтых и зелёных точках. */
+private val TagOutlineWidth = 3.dp
 
 /** Доля радиуса, которую у ничьей занимает цвет владельца; остальное — белое кольцо. */
 private const val TieCoreFraction = 0.55f
 private const val TieRingColor = android.graphics.Color.WHITE
-
-private const val RectSize = 4
-private const val LastEdge = 3
 
 /** Осветляет цвет клана, если на тёмном фоне его не видно (у CATT это `#0400ff`); остальные не меняет. */
 internal fun visibleOnDark(color: Color): Color {
@@ -60,60 +58,78 @@ internal fun visibleOnDark(color: Color): Color {
     return result
 }
 
-internal class TerritoryLook(val territory: MapTerritory, val color: Int, val tag: TextLayoutResult?)
+/** @property tags тег в размерах [TagShrinks]; пусто, если у участка нет клана. */
+internal class TerritoryLook(val territory: MapTerritory, val color: Int, val tags: List<TextLayoutResult>)
 
-/** Тексты тегов измеряются здесь один раз; при отрисовке их размер не меняется, как бы ни приблизили карту. */
+/** Тексты тегов измеряются здесь один раз, во всех размерах; отрисовка только выбирает готовый. */
 @Composable
 internal fun rememberCaptureMapPainter(layout: GlobalMapLayout): CaptureMapPainter {
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val base = MaterialTheme.typography.titleLarge
-    val tagColor = MaterialTheme.colorScheme.onSurface.copy(alpha = TagAlpha)
+    val tagColor = MaterialTheme.colorScheme.onSurface
     val noColor = MaterialTheme.colorScheme.primary
     val noOwner = MaterialTheme.colorScheme.onSurfaceVariant
-    val fontScale = LocalDensity.current.fontScale
-    val shrink = fontScale.coerceAtMost(MaxTagFontScale) / fontScale
-    return remember(layout, measurer, base, tagColor, noColor, noOwner, shrink) {
+    val density = LocalDensity.current
+    val fontShrink = density.fontScale.coerceAtMost(MaxTagFontScale) / density.fontScale
+    return remember(layout, measurer, base, tagColor, noColor, noOwner, density) {
         val looks = layout.territories.map { territory ->
             val clan = territory.clan
             val color = if (clan == null) noOwner else parseHexColor(clan.color) ?: noColor
-            val size = ((MinTagSize + territory.radius * TagSizePerRadius) * shrink).sp
+            val fullSize = MinTagSize + territory.radius * TagSizePerRadius
             TerritoryLook(
                 territory = territory,
                 color = visibleOnDark(color).toArgb(),
-                tag = clan?.let {
-                    val style = base.copy(
-                        color = tagColor,
-                        fontSize = size,
-                        lineHeight = size,
-                        fontWeight = FontWeight.Black,
-                        shadow = Shadow(color = Color.Black, blurRadius = TagShadowBlur),
-                    )
-                    measurer.measure(text = it.tag, style = style, maxLines = 1, softWrap = false)
+                tags = if (clan == null) {
+                    emptyList()
+                } else {
+                    TagShrinks.map { (fullSize * it).coerceAtLeast(MinTagSize) }.distinct().map { value ->
+                        val size = (value * fontShrink).sp
+                        val style = base.copy(
+                            color = tagColor,
+                            fontSize = size,
+                            lineHeight = size,
+                            fontWeight = FontWeight.Black,
+                        )
+                        measurer.measure(text = clan.tag, style = style, maxLines = 1, softWrap = false)
+                    }
                 },
             )
         }
-        CaptureMapPainter(layout, looks)
+        val outline = Stroke(width = with(density) { TagOutlineWidth.toPx() }, join = StrokeJoin.Round)
+        CaptureMapPainter(layout, looks, outline)
     }
 }
 
 /**
  * Рисует карту захватов. Кадр обходится без новых объектов: видимые точки каждого вида складываются в один и тот же
- * буфер и уходят на холст одним вызовом. `drawPoints` из Compose рисует точки по одной, поэтому холст системный.
+ * буфер и уходят на холст одним вызовом. `drawPoints` из Compose вызывает холст отдельно на каждую точку, поэтому холст
+ * системный. Экономятся вызовы и запись кадра; сколько операций сделает из них GPU, решает система.
  */
-internal class CaptureMapPainter(private val layout: GlobalMapLayout, private val looks: List<TerritoryLook>) {
+internal class CaptureMapPainter(
+    layout: GlobalMapLayout,
+    private val looks: List<TerritoryLook>,
+    private val tagOutline: Stroke,
+) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
     private val buffer = FloatArray(looks.maxOfOrNull { look -> look.territory.dots.maxOf { it.xy.size } } ?: 0)
 
-    /** Края уже нарисованных тегов подряд: левый, верхний, правый, нижний. */
-    private val taken = FloatArray(looks.size * RectSize)
-    private var takenCount = 0
+    private val tags = TagPlacer(
+        layout = layout,
+        sizes = looks.map { look ->
+            look.tags.takeIf { it.isNotEmpty() }?.let { tags ->
+                TagSizes(
+                    widths = FloatArray(tags.size) { tags[it].size.width.toFloat() },
+                    heights = FloatArray(tags.size) { tags[it].size.height.toFloat() },
+                )
+            }
+        },
+    )
 
-    /** Вызывать только в фазе отрисовки: [buffer] и [taken] общие для всех кадров. */
+    /** Вызывать только в фазе отрисовки: [buffer] и [tags] общие для всех кадров. */
     fun draw(scope: DrawScope, viewport: MapViewport, camera: MapCamera) {
         for (i in looks.indices) drawDots(scope, looks[i], viewport, camera)
-        // От крупных кланов к мелким: тег, которому не хватило места, появится, когда карту приблизят.
-        takenCount = 0
-        for (i in looks.indices) drawTag(scope, looks[i], viewport, camera)
+        tags.place(viewport, camera)
+        for (i in looks.indices) drawTag(scope, i)
     }
 
     private fun drawDots(scope: DrawScope, look: TerritoryLook, viewport: MapViewport, camera: MapCamera) {
@@ -155,56 +171,13 @@ internal class CaptureMapPainter(private val layout: GlobalMapLayout, private va
         return count
     }
 
-    private fun drawTag(scope: DrawScope, look: TerritoryLook, viewport: MapViewport, camera: MapCamera) {
-        val tag = look.tag ?: return
-        val territory = look.territory
-        val left = viewport.screenX(camera, territory.x) - tag.size.width / 2f
-        val middle = viewport.screenY(camera, territory.y)
-        val isUnder = territory.radius < TagInsideMinRadius
-        val top = if (isUnder) {
-            middle + territory.radius * viewport.scale(camera)
-        } else {
-            middle - tag.size.height / 2f
-        }
-        val right = left + tag.size.width
-        val bottom = top + tag.size.height
-        val hasRoom = viewport.sees(left, top, right, bottom) &&
-            !overlapsTaken(left, top, right, bottom) &&
-            !(isUnder && coversNeighbour(territory, left, top, right, bottom, viewport, camera))
-        if (!hasRoom) return
-        val at = takenCount * RectSize
-        taken[at] = left
-        taken[at + 1] = top
-        taken[at + 2] = right
-        taken[at + LastEdge] = bottom
-        takenCount++
-        scope.drawText(tag, topLeft = Offset(left, top))
-    }
-
-    @Suppress("LongParameterList") // Края тега отдельными числами: прямоугольник создавал бы объект на каждый кадр.
-    private fun coversNeighbour(
-        own: MapTerritory,
-        left: Float,
-        top: Float,
-        right: Float,
-        bottom: Float,
-        viewport: MapViewport,
-        camera: MapCamera,
-    ): Boolean = layout.touchesOtherTerritory(
-        own = own,
-        left = viewport.mapX(camera, left),
-        top = viewport.mapY(camera, top),
-        right = viewport.mapX(camera, right),
-        bottom = viewport.mapY(camera, bottom),
-    )
-
-    private fun overlapsTaken(left: Float, top: Float, right: Float, bottom: Float): Boolean {
-        for (i in 0 until takenCount) {
-            val at = i * RectSize
-            val apart = right < taken[at] || left > taken[at + 2] ||
-                bottom < taken[at + 1] || top > taken[at + LastEdge]
-            if (!apart) return true
-        }
-        return false
+    private fun drawTag(scope: DrawScope, index: Int) {
+        val level = tags.levelOf(index)
+        if (level == TagPlacer.Hidden) return
+        val tag = looks[index].tags[level]
+        val topLeft = Offset(tags.leftOf(index), tags.topOf(index))
+        scope.drawText(tag, color = Color.Black, topLeft = topLeft, drawStyle = tagOutline)
+        // Fill указан явно: без него краска текста помнит обводку с предыдущего вызова.
+        scope.drawText(tag, topLeft = topLeft, drawStyle = Fill)
     }
 }
