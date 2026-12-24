@@ -267,7 +267,13 @@ private fun PlayerSlot(
             )
             Text(
                 text = if (player != null) {
-                    stringResource(R.string.compare_rank_value, formatCount(player.rank, currentLocale()))
+                    // У игроков без PP сервер отдаёт место 0: вместо него тире.
+                    val rank = if (player.rank > 0) {
+                        formatCount(player.rank, currentLocale())
+                    } else {
+                        stringResource(R.string.compare_no_value)
+                    }
+                    stringResource(R.string.compare_rank_value, rank)
                 } else {
                     stringResource(R.string.compare_slot_choose)
                 },

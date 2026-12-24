@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.LayoutDirection
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
@@ -121,6 +122,16 @@ class PlayerSlotsTest {
     private fun turns(): Float {
         val node = composeRule.onNodeWithTag(CompareSwapTag).fetchSemanticsNode()
         return node.config.getOrNull(SwapIconDegreesKey)!!.invoke()
+    }
+
+    @Test
+    fun `a player without a rank gets a dash`() {
+        val unranked = selected("1").let { it.copy(player = it.player?.copy(rank = 0)) }
+        change { slotA.value = unranked }
+        composeRule.mainClock.advanceTimeByFrame()
+
+        composeRule.onNodeWithText("#—", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("#10", useUnmergedTree = true).assertExists()
     }
 
     @Test

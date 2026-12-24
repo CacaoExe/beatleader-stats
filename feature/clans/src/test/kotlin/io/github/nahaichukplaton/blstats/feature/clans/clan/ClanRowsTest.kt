@@ -78,6 +78,13 @@ class ClanRowsTest {
     }
 
     @Test
+    fun `a member without a rank gets a dash`() {
+        show(ClanTab.Members, width = 393.dp, fontScale = 1f)
+
+        composeRule.onNodeWithText("#— · 0.00pp", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
     fun `stars of a clan map move to their own line on 320dp at font scale 2`() {
         show(ClanTab.Maps, width = 320.dp, fontScale = 2f)
 
