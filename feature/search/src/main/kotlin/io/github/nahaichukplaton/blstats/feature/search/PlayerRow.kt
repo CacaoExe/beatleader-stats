@@ -85,7 +85,7 @@ internal fun PlayerRow(
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PlayerSummary(player: Player, countryRank: Boolean) {
+internal fun PlayerSummary(player: Player, countryRank: Boolean) {
     val locale = currentLocale()
     val style = MaterialTheme.typography.bodyMedium.tabularNumbers()
     val color = MaterialTheme.colorScheme.onSurfaceVariant
