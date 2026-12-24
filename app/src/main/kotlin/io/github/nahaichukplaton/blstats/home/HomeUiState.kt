@@ -7,4 +7,6 @@ data class PinnedComparisonLabel(val nameA: String, val nameB: String)
 data class HomeUiState(
     /** Имена закреплённой пары; `null`, если пара не закреплена или имя игрока ещё неизвестно. */
     val pinnedComparison: PinnedComparisonLabel? = null,
+    /** Показывать карточку «Find your profile»: профиль не закреплён. Пока хранилище не прочитано — `false`. */
+    val showFindProfile: Boolean = false,
 )

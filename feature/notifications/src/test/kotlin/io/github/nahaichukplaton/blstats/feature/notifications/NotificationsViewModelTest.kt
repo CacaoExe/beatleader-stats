@@ -7,10 +7,11 @@ import io.github.nahaichukplaton.blstats.core.testing.repository.FakeNotificatio
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -26,6 +27,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
+
+private const val HiddenMillis = 60_000L
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class NotificationsViewModelTest {
@@ -47,15 +50,17 @@ class NotificationsViewModelTest {
         history: FakeNotificationHistoryRepository,
         settings: NotificationSettings = NotificationSettings(enabled = true),
         savedState: SavedStateHandle = SavedStateHandle(),
+        settingsRepository: FakeNotificationSettingsRepository = FakeNotificationSettingsRepository(settings),
     ) = NotificationsViewModel(
         history,
-        FakeNotificationSettingsRepository(settings),
+        settingsRepository,
         clock,
         savedState,
     ) { zone }
 
+    /** Подписывается сразу: `advanceUntilIdle` не ждёт фоновых задач, и обычная подписка могла бы не начаться. */
     private fun TestScope.collect(viewModel: NotificationsViewModel) =
-        viewModel.uiState.onEach { }.launchIn(backgroundScope)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
 
     @Test
     fun `opening marks the history seen`() = runTest(dispatcher) {
@@ -136,6 +141,29 @@ class NotificationsViewModelTest {
         advanceUntilIdle()
 
         assertFalse(viewModel.uiState.value.notificationsEnabled)
+    }
+
+    /** «Open settings» → включить → «Назад»: истории всё это время нет на экране, и это дольше 5 секунд. */
+    @Test
+    fun `notifications enabled while the screen is hidden are known before it is shown again`() = runTest(dispatcher) {
+        val settings = FakeNotificationSettingsRepository(NotificationSettings(enabled = false))
+        val history = FakeNotificationHistoryRepository()
+        val viewModel = viewModel(history, settingsRepository = settings)
+        val screen = collect(viewModel)
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.notificationsEnabled)
+
+        viewModel.onEvent(NotificationsEvent.Stopped)
+        screen.cancel()
+        advanceTimeBy(HiddenMillis)
+        val marksWhileHidden = history.seenMarks.size
+        settings.setEnabled(true)
+        history.records.value = listOf(newer)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.notificationsEnabled)
+        // Сбор за кадром не отмечает новое просмотренным: точка на колокольчике должна загореться.
+        assertEquals(marksWhileHidden, history.seenMarks.size)
     }
 
     @Test

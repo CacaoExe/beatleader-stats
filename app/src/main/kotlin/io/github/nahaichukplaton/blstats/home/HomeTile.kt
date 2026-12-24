@@ -152,16 +152,23 @@ internal fun tileColumns(availableWidth: Dp): Int {
 
 /**
  * Плитки с минимальной высотой: на крупном шрифте растут, ряд выравнивается по самой высокой.
- * Число колонок зависит от ширины, прокрутка нужна только на совсем маленьких экранах.
+ * Число колонок зависит от ширины. На маленьком экране, с крупным шрифтом или с [header] сетка прокручивается.
+ *
+ * @param header блок над плитками: прокручивается вместе с ними.
  */
 @Composable
-internal fun HomeTileGrid(tiles: List<HomeTileItem>, modifier: Modifier = Modifier) {
+internal fun HomeTileGrid(
+    tiles: List<HomeTileItem>,
+    modifier: Modifier = Modifier,
+    header: (@Composable () -> Unit)? = null,
+) {
     BoxWithConstraints(modifier = modifier) {
         val columns = tileColumns(maxWidth)
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()).padding(GridPadding),
             verticalArrangement = Arrangement.spacedBy(TileGap),
         ) {
+            header?.invoke()
             tileRowsOf(tiles, columns).forEach { row ->
                 Row(
                     modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
