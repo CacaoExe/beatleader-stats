@@ -49,7 +49,7 @@
 | Сравнение | `CompareDestination` | `:feature:compare`, граф в `:app` `navigation/CompareNavigation.kt` | `ComparePlayersUseCase` поверх `PlayerRepository` и `ScoreRepository`; `PinnedComparisonRepository`, `MyProfileRepository`, `ListPreferencesRepository` |
 | Выбор игрока для сравнения | `ComparePickDestination` | `SearchRoute` из `:feature:search`, граф в `CompareNavigation.kt` | как у поиска |
 | Рейтинг кланов | `ClanRankingDestination` | `:feature:clans` `ranking/` | `ClanRepository`, `ListPreferencesRepository` |
-| Клан | `ClanDestination` | `:feature:clans` `clan/` | `ClanRepository` |
+| Клан | `ClanDestination` | `:feature:clans` `clan/` | `ClanRepository`, `ListPreferencesRepository` |
 | Карта захватов | `GlobalMapDestination` | `:feature:clans` `globalmap/` | `ClanRepository` |
 | История уведомлений | `NotificationsDestination` | `:feature:notifications` | `NotificationHistoryRepository`, `NotificationSettingsRepository` |
 | Настройки | `SettingsDestination` | `:feature:settings` | `ThemeRepository`, `CacheRepository`, `MediaCacheStore`, `NotificationSettingsRepository`, `WidgetPinner`, `BackgroundCheckStatus` (два последних реализованы в `:app`) |

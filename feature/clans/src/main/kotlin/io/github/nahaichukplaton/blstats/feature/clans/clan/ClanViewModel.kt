@@ -7,6 +7,7 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.nahaichukplaton.blstats.core.data.repository.ClanRepository
+import io.github.nahaichukplaton.blstats.core.data.repository.ListPreferencesRepository
 import io.github.nahaichukplaton.blstats.core.model.ClanDetails
 import io.github.nahaichukplaton.blstats.core.model.ClanHistoryPoint
 import io.github.nahaichukplaton.blstats.core.model.ClanMap
@@ -18,12 +19,14 @@ import io.github.nahaichukplaton.blstats.core.model.Player
 import io.github.nahaichukplaton.blstats.core.model.getOrNull
 import io.github.nahaichukplaton.blstats.feature.clans.navigation.ClanDestination
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /** Ключ выбранной вкладки в `SavedStateHandle`. */
@@ -47,6 +50,7 @@ sealed interface ClanHeader {
 /**
  * @property history точки истории от старых к новым; `null`, пока они грузятся. Пустой список — показывать нечего:
  * истории нет или она не загрузилась.
+ * @property historyExpanded раскрыта ли карточка истории; выбор один на все кланы и переживает перезапуск.
  */
 data class ClanUiState(
     val tag: String,
@@ -54,6 +58,7 @@ data class ClanUiState(
     val tab: ClanTab = ClanTab.Members,
     val history: List<ClanHistoryPoint>? = null,
     val historyMode: ClanHistoryMode = ClanHistoryMode.Captured,
+    val historyExpanded: Boolean = false,
     val memberSort: ClanMemberSort = ClanMemberSort.Pp,
     val mapSort: ClanMapSort = ClanMapSort.CapturedFirst,
 )
@@ -62,6 +67,8 @@ sealed interface ClanEvent {
     data class TabSelected(val tab: ClanTab) : ClanEvent
 
     data class HistoryModeSelected(val mode: ClanHistoryMode) : ClanEvent
+
+    data class HistoryExpandedChanged(val expanded: Boolean) : ClanEvent
 
     data class MemberSortSelected(val sort: ClanMemberSort) : ClanEvent
 
@@ -84,6 +91,7 @@ sealed interface ClanEvent {
 class ClanViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val clans: ClanRepository,
+    private val listPreferences: ListPreferencesRepository,
 ) : ViewModel() {
     private val tag: String = checkNotNull(savedStateHandle[ClanDestination.ARG_TAG]) {
         "ClanDestination.tag is missing"
@@ -102,8 +110,17 @@ class ClanViewModel @Inject constructor(
 
     private var headerJob: Job? = null
 
+    /** Карточку истории уже нажимали на этой странице: сохранённое значение её больше не меняет. */
+    private var isHistoryChosen = false
+
     init {
         loadHeader()
+        viewModelScope.launch {
+            // Не только первое значение: страница под другой страницей клана подхватывает выбор, сделанный там.
+            listPreferences.clanHistoryExpanded.collect { saved ->
+                if (!isHistoryChosen) _uiState.update { it.copy(historyExpanded = saved ?: false) }
+            }
+        }
     }
 
     /** Участники в порядке [sort]; на один порядок всегда один и тот же поток. */
@@ -121,10 +138,20 @@ class ClanViewModel @Inject constructor(
                 _uiState.update { it.copy(tab = event.tab) }
             }
             is ClanEvent.HistoryModeSelected -> _uiState.update { it.copy(historyMode = event.mode) }
+            is ClanEvent.HistoryExpandedChanged -> changeHistoryExpanded(event.expanded)
             is ClanEvent.MemberSortSelected -> _uiState.update { it.copy(memberSort = event.sort) }
             is ClanEvent.MapSortSelected -> _uiState.update { it.copy(mapSort = event.sort) }
             ClanEvent.Retry -> loadHeader()
             is ClanEvent.OpenPlayer, is ClanEvent.OpenMap, is ClanEvent.OpenLink -> Unit
+        }
+    }
+
+    private fun changeHistoryExpanded(expanded: Boolean) {
+        isHistoryChosen = true
+        _uiState.update { it.copy(historyExpanded = expanded) }
+        viewModelScope.launch {
+            // Запись доводим до конца, даже если экран закрыли сразу. Сбой записи глотает сам репозиторий.
+            withContext(NonCancellable) { listPreferences.setClanHistoryExpanded(expanded) }
         }
     }
 

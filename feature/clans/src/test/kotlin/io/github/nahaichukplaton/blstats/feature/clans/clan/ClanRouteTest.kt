@@ -7,6 +7,7 @@ import androidx.lifecycle.SavedStateHandle
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import io.github.nahaichukplaton.blstats.core.model.ClanMapSort
 import io.github.nahaichukplaton.blstats.core.model.ClanMemberSort
+import io.github.nahaichukplaton.blstats.core.testing.repository.FakeListPreferencesRepository
 import io.github.nahaichukplaton.blstats.feature.clans.DrainMainLooper
 import io.github.nahaichukplaton.blstats.feature.clans.FakeClanRepository
 import io.github.nahaichukplaton.blstats.feature.clans.SampleClans
@@ -34,7 +35,11 @@ class ClanRouteTest {
             members = SampleClans.members,
             maps = SampleClans.maps,
         )
-        val viewModel = ClanViewModel(SavedStateHandle(mapOf(ClanDestination.ARG_TAG to "UKR")), repository)
+        val viewModel = ClanViewModel(
+            SavedStateHandle(mapOf(ClanDestination.ARG_TAG to "UKR")),
+            repository,
+            FakeListPreferencesRepository(),
+        )
         composeRule.setContent {
             BlStatsTheme {
                 ClanRoute(onOpenPlayer = {}, onOpenMapLeaderboard = {}, viewModel = viewModel)
