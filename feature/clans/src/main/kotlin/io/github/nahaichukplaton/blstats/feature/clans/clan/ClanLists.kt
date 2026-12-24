@@ -2,13 +2,11 @@ package io.github.nahaichukplaton.blstats.feature.clans.clan
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -32,8 +30,6 @@ import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsCard
 import io.github.nahaichukplaton.blstats.core.designsystem.component.DifficultyBadge
 import io.github.nahaichukplaton.blstats.core.designsystem.component.MapCover
 import io.github.nahaichukplaton.blstats.core.designsystem.component.PlayerAvatar
-import io.github.nahaichukplaton.blstats.core.designsystem.component.ScoreCardSkeleton
-import io.github.nahaichukplaton.blstats.core.designsystem.component.ScorePlateSkeleton
 import io.github.nahaichukplaton.blstats.core.designsystem.format.countryFlagEmoji
 import io.github.nahaichukplaton.blstats.core.designsystem.format.currentLocale
 import io.github.nahaichukplaton.blstats.core.designsystem.format.formatAccuracy
@@ -59,7 +55,7 @@ internal fun LazyListScope.memberRows(members: LazyPagingItems<Player>, onEvent:
         key = { it.id },
         emptyTitle = { stringResource(R.string.clan_members_empty_title) },
         emptyDescription = { stringResource(R.string.clan_members_empty_description) },
-        skeleton = { shimmer -> ScoreCardSkeleton(shimmer = shimmer) },
+        skeleton = { shimmer -> MemberRowSkeleton(shimmer) },
         row = { player -> MemberRow(player = player, onClick = { onEvent(ClanEvent.OpenPlayer(player.id)) }) },
     )
     loadingRoom(members, prefix = "members")
@@ -93,7 +89,7 @@ internal fun LazyListScope.mapRows(
                 },
             )
         },
-        skeleton = { shimmer -> ScorePlateSkeleton(shimmer = shimmer) },
+        skeleton = { shimmer -> MapRowSkeleton(shimmer) },
         row = { map -> ClanMapRow(map = map, onClick = { onEvent(ClanEvent.OpenMap(map.leaderboardId)) }) },
     )
     loadingRoom(maps, prefix = "maps")
@@ -115,13 +111,11 @@ private fun LazyListScope.loadingRoom(items: LazyPagingItems<*>, prefix: String)
 private fun MemberRow(player: Player, onClick: () -> Unit) {
     val locale = currentLocale()
     BlStatsCard(onClick = onClick, glow = true) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            PlayerAvatar(avatarUrl = player.avatarUrl, name = player.name, size = 48.dp, decorative = true)
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        RowContent(
+            image = {
+                PlayerAvatar(avatarUrl = player.avatarUrl, name = player.name, size = AvatarSize, decorative = true)
+            },
+            lines = {
                 val flag = countryFlagEmoji(player.country)
                 Text(
                     text = if (flag.isEmpty()) player.name else "$flag ${player.name}",
@@ -138,8 +132,8 @@ private fun MemberRow(player: Player, onClick: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            }
-        }
+            },
+        )
     }
 }
 
@@ -148,13 +142,11 @@ private fun ClanMapRow(map: ClanMap, onClick: () -> Unit) {
     val locale = currentLocale()
     val numbers = MaterialTheme.typography.labelMedium.tabularNumbers()
     BlStatsCard(onClick = onClick) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            MapCover(coverUrl = map.map.coverUrl, mapName = map.map.name, size = 56.dp, decorative = true)
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        RowContent(
+            image = {
+                MapCover(coverUrl = map.map.coverUrl, mapName = map.map.name, size = CoverSize, decorative = true)
+            },
+            lines = {
                 Text(
                     text = map.map.name,
                     style = MaterialTheme.typography.titleSmall,
@@ -177,8 +169,8 @@ private fun ClanMapRow(map: ClanMap, onClick: () -> Unit) {
                     MapPp(pp = map.pp, style = numbers)
                     Text(text = formatAccuracy(map.averageAccuracy, locale), style = numbers, softWrap = false)
                 }
-            }
-        }
+            },
+        )
     }
 }
 

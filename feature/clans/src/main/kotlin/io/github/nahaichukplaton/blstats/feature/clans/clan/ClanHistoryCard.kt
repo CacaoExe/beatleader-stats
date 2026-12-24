@@ -1,7 +1,6 @@
 package io.github.nahaichukplaton.blstats.feature.clans.clan
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -16,7 +15,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -47,7 +45,6 @@ import com.patrykandpatrick.vico.compose.common.vicoTheme
 import com.patrykandpatrick.vico.compose.m3.common.rememberM3VicoTheme
 import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsCard
 import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsSegmentedSwitch
-import io.github.nahaichukplaton.blstats.core.designsystem.component.ShimmerBox
 import io.github.nahaichukplaton.blstats.core.designsystem.component.rememberShimmer
 import io.github.nahaichukplaton.blstats.core.designsystem.format.currentLocale
 import io.github.nahaichukplaton.blstats.core.designsystem.format.formatCount
@@ -78,17 +75,14 @@ internal fun ClanHistoryCard(
 
 /**
  * Заглушка на месте [ClanHistoryCard], пока история грузится. Размер ей даёт невидимая карточка без графика, поэтому
- * высота совпадает при любом размере шрифта и список под ней не сдвигается, когда история приходит.
+ * список под ней не сдвигается, когда история приходит.
  */
 @Composable
 internal fun ClanHistoryPlaceholder(modifier: Modifier = Modifier) {
-    Box(modifier = modifier) {
-        HistoryCardFrame(
-            mode = ClanHistoryMode.Captured,
-            onModeSelected = {},
-            modifier = Modifier.alpha(0f).clearAndSetSemantics {},
-        ) { Spacer(modifier = Modifier.fillMaxWidth().height(ChartHeight)) }
-        ShimmerBox(modifier = Modifier.matchParentSize(), shimmer = rememberShimmer())
+    SizedPlaceholder(shimmer = rememberShimmer(), modifier = modifier) {
+        HistoryCardFrame(mode = ClanHistoryMode.Captured, onModeSelected = {}) {
+            Spacer(modifier = Modifier.fillMaxWidth().height(ChartHeight))
+        }
     }
 }
 

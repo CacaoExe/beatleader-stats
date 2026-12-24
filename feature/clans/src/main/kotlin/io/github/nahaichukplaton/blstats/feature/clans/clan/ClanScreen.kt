@@ -2,11 +2,8 @@ package io.github.nahaichukplaton.blstats.feature.clans.clan
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -20,9 +17,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -30,23 +24,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
-import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsSegmentedSwitch
-import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsSortMenu
 import io.github.nahaichukplaton.blstats.core.designsystem.component.ErrorState
-import io.github.nahaichukplaton.blstats.core.designsystem.component.ShimmerBox
-import io.github.nahaichukplaton.blstats.core.designsystem.component.rememberShimmer
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import io.github.nahaichukplaton.blstats.core.model.ClanMap
-import io.github.nahaichukplaton.blstats.core.model.ClanMapSort
-import io.github.nahaichukplaton.blstats.core.model.ClanMemberSort
 import io.github.nahaichukplaton.blstats.core.model.Player
 import io.github.nahaichukplaton.blstats.feature.clans.R
 import io.github.nahaichukplaton.blstats.feature.clans.SampleClansPreview
 import kotlinx.coroutines.flow.flowOf
-
-private val HeaderPlaceholderHeight = 160.dp
-
-private const val TabsKey = "tabs"
 
 /**
  * Экран клана по тегу.
@@ -118,43 +102,31 @@ fun ClanScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item(key = "header", contentType = "header") {
-            when (header) {
-                is ClanHeader.Loaded -> ClanHeaderBlock(
-                    details = header.details,
-                    onOpenLink = { onEvent(ClanEvent.OpenLink(it)) },
-                )
-                else -> {
-                    val shimmer = rememberShimmer()
-                    val description = stringResource(R.string.clan_loading)
-                    ShimmerBox(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(HeaderPlaceholderHeight)
-                            .clearAndSetSemantics { contentDescription = description },
-                        shimmer = shimmer,
+            if (header is ClanHeader.Loaded) {
+                ClanHeaderBlock(details = header.details, onOpenLink = { onEvent(ClanEvent.OpenLink(it)) })
+            } else {
+                ClanHeaderPlaceholder()
+            }
+        }
+        if (showsHistory) {
+            item(key = "history", contentType = "history") {
+                if (historyPoints == null) {
+                    ClanHistoryPlaceholder()
+                } else {
+                    ClanHistoryCard(
+                        points = historyPoints,
+                        mode = state.historyMode,
+                        onModeSelected = { onEvent(ClanEvent.HistoryModeSelected(it)) },
                     )
                 }
             }
         }
         if (header is ClanHeader.Loaded) {
-            if (showsHistory) {
-                item(key = "history", contentType = "history") {
-                    if (historyPoints == null) {
-                        ClanHistoryPlaceholder()
-                    } else {
-                        ClanHistoryCard(
-                            points = historyPoints,
-                            mode = state.historyMode,
-                            onModeSelected = { onEvent(ClanEvent.HistoryModeSelected(it)) },
-                        )
-                    }
-                }
-            }
             item(key = TabsKey, contentType = TabsKey) { ClanTabs(state = state, onEvent = onEvent) }
-            when (state.tab) {
-                ClanTab.Members -> if (members != null) memberRows(members, onEvent)
-                ClanTab.Maps -> if (maps != null) mapRows(maps, state.mapSort, onEvent)
-            }
+            if (members != null) memberRows(members, onEvent)
+            if (maps != null) mapRows(maps, state.mapSort, onEvent)
+        } else {
+            tabsPlaceholder(state)
         }
     }
 }
@@ -191,56 +163,6 @@ private fun KeepRowsWithoutHistory(listState: LazyListState, showsHistory: Boole
     }
 }
 
-/** Переключатель вкладок и меню сортировки открытой вкладки. */
-@Composable
-private fun ClanTabs(state: ClanUiState, onEvent: (ClanEvent) -> Unit) {
-    Column {
-        BlStatsSegmentedSwitch(
-            options = ClanTab.entries,
-            selected = state.tab,
-            label = {
-                stringResource(
-                    when (it) {
-                        ClanTab.Members -> R.string.clan_tab_members
-                        ClanTab.Maps -> R.string.clan_tab_maps
-                    },
-                )
-            },
-            onSelect = { onEvent(ClanEvent.TabSelected(it)) },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        when (state.tab) {
-            ClanTab.Members -> BlStatsSortMenu(
-                options = ClanMemberSort.entries,
-                selected = state.memberSort,
-                label = {
-                    stringResource(
-                        when (it) {
-                            ClanMemberSort.Pp -> R.string.clan_member_sort_pp
-                            ClanMemberSort.Accuracy -> R.string.clan_member_sort_accuracy
-                        },
-                    )
-                },
-                onSelect = { onEvent(ClanEvent.MemberSortSelected(it)) },
-            )
-            ClanTab.Maps -> BlStatsSortMenu(
-                options = ClanMapSort.entries,
-                selected = state.mapSort,
-                label = {
-                    stringResource(
-                        when (it) {
-                            ClanMapSort.CapturedFirst -> R.string.clan_map_sort_captured_first
-                            ClanMapSort.EasiestToLose -> R.string.clan_map_sort_easiest_to_lose
-                            ClanMapSort.EasiestToCapture -> R.string.clan_map_sort_easiest_to_capture
-                        },
-                    )
-                },
-                onSelect = { onEvent(ClanEvent.MapSortSelected(it)) },
-            )
-        }
-    }
-}
-
 @Preview(widthDp = 360, heightDp = 780)
 @Composable
 private fun ClanScreenPreview() {
@@ -257,6 +179,14 @@ private fun ClanScreenPreview() {
                 onEvent = {},
             )
         }
+    }
+}
+
+@Preview(widthDp = 360, heightDp = 780)
+@Composable
+private fun ClanScreenLoadingPreview() {
+    BlStatsTheme {
+        Surface { ClanScreen(state = ClanUiState(tag = "UKR"), members = null, maps = null, onEvent = {}) }
     }
 }
 
