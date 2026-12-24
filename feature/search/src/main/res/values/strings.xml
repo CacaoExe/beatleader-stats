@@ -7,6 +7,8 @@
 
     <!-- Ранг и PP: #1,234 · 12,345.67pp -->
     <string name="search_player_summary" translatable="false">#%1$s · %2$spp</string>
+    <!-- То же, когда в одну строку не помещается -->
+    <string name="search_player_summary_two_lines" translatable="false">#%1$s\n%2$spp</string>
     <!-- Мировое место рядом с местом в стране: Global #1,234 -->
     <string name="search_player_global_rank" translatable="false">Global #%1$s</string>
     <!-- Места нет в данных: #— · 12,345.67pp, Global #— -->
