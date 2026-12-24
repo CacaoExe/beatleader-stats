@@ -2,6 +2,7 @@ package io.github.nahaichukplaton.blstats.core.data.repository
 
 import io.github.nahaichukplaton.blstats.core.model.ClanSort
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 /** Список, для которого запоминается сортировка. */
@@ -44,5 +45,6 @@ interface ListPreferencesRepository {
 /** Сохранённая сортировка рейтинга кланов. Ничего не сохранено или имя неизвестно — [ClanSort.Captured]. */
 fun ListPreferencesRepository.clanSort(): Flow<ClanSort> = sortName(SortScope.ClanRanking)
     .map { name -> ClanSort.entries.firstOrNull { it.name == name } ?: ClanSort.Captured }
+    .distinctUntilChanged()
 
 suspend fun ListPreferencesRepository.setClanSort(sort: ClanSort) = setSortName(SortScope.ClanRanking, sort.name)

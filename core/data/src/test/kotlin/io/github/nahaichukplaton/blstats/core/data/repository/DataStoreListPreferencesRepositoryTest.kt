@@ -3,6 +3,7 @@ package io.github.nahaichukplaton.blstats.core.data.repository
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import app.cash.turbine.test
 import io.github.nahaichukplaton.blstats.core.model.ClanSort
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -53,6 +54,20 @@ class DataStoreListPreferencesRepositoryTest {
         val restarted = DataStoreListPreferencesRepository(dataStore, RecordingDataLog())
         assertEquals(ClanSort.AverageRank, restarted.clanSort().first())
         assertNull(repository.sortName(SortScope.Scores).first())
+    }
+
+    @Test
+    fun `choosing captured on empty storage does not emit the sort again`() = runTest {
+        repository.clanSort().test {
+            assertEquals(ClanSort.Captured, awaitItem())
+
+            repository.setClanSort(ClanSort.Captured)
+            expectNoEvents()
+
+            repository.setClanSort(ClanSort.Pp)
+            assertEquals(ClanSort.Pp, awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test
