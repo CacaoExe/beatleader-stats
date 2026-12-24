@@ -3,6 +3,9 @@ package io.github.nahaichukplaton.blstats.feature.profile
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
@@ -13,6 +16,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -243,6 +247,39 @@ class ProfileScreenTest {
         composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("scores-probe"))
 
         composeRule.onNodeWithText("scores-probe").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h2000dp")
+    fun `scores move up when the history is collapsed and the card itself stays in place`() {
+        val history = SampleData.rankHistory(SampleData.alice.id).sortedBy { it.timestamp }
+        var state by mutableStateOf(
+            ProfileUiState(playerId = SampleData.alice.id, player = SampleData.alice, history = history),
+        )
+        composeRule.setContent {
+            BlStatsTheme {
+                ProfileScreen(
+                    state = state,
+                    onEvent = {
+                        if (it is ProfileEvent.HistoryExpandedChanged) state = state.copy(historyExpanded = it.expanded)
+                    },
+                    scores = section,
+                )
+            }
+        }
+        composeRule.onNodeWithTag(HISTORY_CHART_TAG).assertDoesNotExist()
+        val titleTop = boundsOf("History").top
+        val collapsed = boundsOf("scores-probe").top
+
+        composeRule.onNodeWithText("History").performClick()
+        composeRule.onNodeWithTag(HISTORY_CHART_TAG).assertIsDisplayed()
+        val shift = (boundsOf("scores-probe").top - collapsed) / composeRule.density.density
+        assertTrue("the chart must push the scores down, was ${shift}dp", shift > 220f)
+        assertEquals(titleTop, boundsOf("History").top, 0f)
+
+        composeRule.onNodeWithText("History").performClick()
+        assertEquals(collapsed, boundsOf("scores-probe").top, 0f)
+        assertEquals(titleTop, boundsOf("History").top, 0f)
     }
 
     @Test
