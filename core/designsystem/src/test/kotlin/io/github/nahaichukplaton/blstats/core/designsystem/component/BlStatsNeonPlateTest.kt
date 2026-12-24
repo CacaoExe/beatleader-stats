@@ -4,8 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
@@ -43,19 +45,21 @@ class BlStatsNeonPlateTest {
 
     private val palette = SaberPalette
 
-    /** Плитки всех форм на чёрной подложке с полем [Margin]; на каждую по снимку подложки. */
-    private fun capture(): List<PixelMap> {
+    /** Плитки всех форм на подложке цвета [backdrop] с полем [Margin]; на каждую по снимку подложки. */
+    private fun capture(backdrop: Color = Color.Black, content: @Composable () -> Unit = {}): List<PixelMap> {
         composeRule.setContent {
             Column {
                 AllShapes.indices.chunked(2).forEach { row ->
                     Row {
                         row.forEach { index ->
-                            Box(Modifier.testTag("backdrop$index").background(Color.Black).padding(Margin)) {
+                            Box(Modifier.testTag("backdrop$index").background(backdrop).padding(Margin)) {
                                 Box(
                                     Modifier
                                         .size(TileWidth, TileHeight)
                                         .blStatsNeonPlate(palette, AllShapes[index].tileShape),
-                                )
+                                ) {
+                                    content()
+                                }
                             }
                         }
                     }
@@ -132,17 +136,64 @@ class BlStatsNeonPlateTest {
         }
     }
 
+    @Test
+    fun `glow of the accent colour reaches no further than 5 dp`() {
+        val middle = TileHeight.value / 2
+        capture().forEachIndexed { index, pixels ->
+            listOf(
+                palette.accentStart to { distance: Float -> -distance },
+                palette.accentEnd to { distance: Float -> TileWidth.value + distance },
+            ).forEach { (accent, x) ->
+                val glow = pixels.at(x(InsideGlow), middle)
+                assertTrue("shape $index: no glow outside: $glow", glow != Color.Black)
+                assertClose("shape $index: glow hue", accent.hue(), glow.hue(), HueTolerance)
+                assertEquals("shape $index: glow goes too far", Color.Black, pixels.at(x(PastGlow), middle))
+            }
+        }
+    }
+
+    @Test
+    fun `shadow under the tile fades out monotonically`() {
+        capture(backdrop = Color.White).forEachIndexed { index, pixels ->
+            val below = ShadowDistances.map { pixels.at(TileWidth.value / 2, TileHeight.value + it).luminance() }
+            assertTrue("shape $index: no shadow: $below", below.first() < ShadowedLuminance)
+            below.zipWithNext().forEach { (nearer, farther) ->
+                assertTrue("shape $index: lighter near the tile than further out: $below", nearer <= farther)
+            }
+        }
+    }
+
+    @Test
+    fun `frame is drawn over the content`() {
+        val middle = TileHeight.value / 2
+        capture(content = { Box(Modifier.fillMaxSize().background(Color.White)) }).forEachIndexed { index, pixels ->
+            val frame = pixels.at(NeonDepth, middle)
+            assertClose("shape $index: neon over content", palette.accentStart, frame, NeonTolerance)
+            assertEquals("shape $index: content past the frame", Color.White, pixels.at(PastFrame, middle))
+        }
+    }
+
+    private fun Color.hue(): Color {
+        val max = maxOf(red, green, blue)
+        return Color(red / max, green / max, blue / max)
+    }
+
     private companion object {
         val Margin = 10.dp
         val TileWidth = 174.dp
         val TileHeight = 150.dp
         const val OuterRimDepth = 1f
         const val NeonDepth = 2.4f
-        const val InnerRimDepth = 4f
+        const val InnerRimDepth = 4.4f
         const val PastFrame = 10f
         const val NeonTolerance = 0.17f
         const val FillTolerance = 0.03f
         const val DarkerRatio = 0.6f
         const val MinRimLuminance = 0.02f
+        const val InsideGlow = 2f
+        const val PastGlow = 6f
+        const val HueTolerance = 0.15f
+        val ShadowDistances = listOf(0.5f, 1.5f, 2.5f, 3.5f, 4.5f)
+        const val ShadowedLuminance = 0.7f
     }
 }

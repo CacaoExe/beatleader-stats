@@ -42,11 +42,14 @@ private val HighlightDepth = 0.5.dp
 private val OuterGlowDepths = listOf(5.dp, 4.3.dp, 3.6.dp, 2.9.dp, 2.2.dp, 1.5.dp, 0.8.dp)
 private val InnerGlowDepths = listOf(8.dp, 6.8.dp, 5.8.dp)
 
-/** Тень под плиткой: смещение вниз и ступени; вместе не дальше 5 dp. */
-private val ShadowOffset = 2.dp
-private val ShadowDepths = listOf(3.dp, 2.dp, 1.dp)
+/**
+ * Тень под плиткой: смещение вниз и ступени; вместе не дальше 5 dp. Каждая ступень не мельче смещения, иначе
+ * у самого края под плиткой ложится меньше штрихов, чем чуть дальше, и там остаётся светлая полоса.
+ */
+private val ShadowOffset = 1.dp
+private val ShadowDepths = listOf(4.dp, 3.dp, 2.dp, 1.dp)
 
-private const val ShadowAlpha = 0.12f
+private const val ShadowAlpha = 0.09f
 private const val OuterGlowAlpha = 0.035f
 private const val InnerGlowAlpha = 0.05f
 private const val HighlightAlpha = 0.22f
@@ -65,7 +68,8 @@ private const val NeonWhite = 0.12f
 /**
  * Объёмная рамка «неон» плиток «Главной»: тёмный металлический кант толщиной 4,8 dp, внутри него светящаяся
  * линия градиентом `accentStart` → `accentEnd`, вокруг мягкое свечение и тень снизу.
- * Заливка та же, что у [blStatsPlate].
+ * Заливка та же, что у [blStatsPlate]. Кант и неон рисуются поверх содержимого и ripple, заливка и внутреннее
+ * свечение — под ними.
  *
  * Полосы параллельны краю при любой форме: это штрихи самого контура шириной вдвое больше нужной глубины,
  * внутренняя половина которых остаётся после обрезки по форме. Уменьшать форму нельзя: у неё не меняется
@@ -113,8 +117,9 @@ fun Modifier.blStatsNeonPlate(palette: BlStatsPalette, shape: Shape): Modifier =
             end = Offset(size.width, size.height),
         )
         val highlightStroke = bandStroke(HighlightDepth)
-        onDrawBehind {
+        onDrawWithContent {
             glow.forEach { drawPath(path, accent, InnerGlowAlpha, it) }
+            drawContent()
             bands.forEach { (brush, stroke) -> drawPath(path, brush, style = stroke) }
             drawPath(path, highlight, style = highlightStroke)
         }
