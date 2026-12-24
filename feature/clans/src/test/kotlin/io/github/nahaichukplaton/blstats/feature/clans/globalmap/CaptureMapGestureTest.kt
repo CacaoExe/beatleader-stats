@@ -158,6 +158,24 @@ class CaptureMapGestureTest {
     }
 
     @Test
+    fun `finger stops the zoom that is under way`() {
+        val map = MapUnderTest(composeRule, SampleGlobalMap.full)
+        map.zoomInFirstFrameAfterTap(map.onScreen("LUCK-1000"))
+        repeat(3) { composeRule.mainClock.advanceTimeByFrame() }
+
+        map.node.performTouchInput {
+            down(center)
+            moveBy(Offset(100f, 0f))
+        }
+        val stopped = map.camera.value.zoom
+        composeRule.mainClock.advanceTimeBy(AfterDoubleTapTimeout)
+
+        assertTrue("$stopped of ${map.openZoom}", stopped > 1f && stopped < map.openZoom * 0.9f)
+        assertEquals(stopped, map.camera.value.zoom)
+        map.node.performTouchInput { up() }
+    }
+
+    @Test
     fun `few maps are large enough to open at once`() {
         val map = MapUnderTest(composeRule, SampleGlobalMap.tiny)
 
