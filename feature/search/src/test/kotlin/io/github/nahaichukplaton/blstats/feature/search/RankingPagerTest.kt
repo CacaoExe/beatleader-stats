@@ -9,7 +9,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assert
@@ -27,6 +26,7 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
@@ -253,25 +253,68 @@ class GoToPageDialogTest {
     fun `a tap on the arrow next to the label opens the dialog`() {
         composeRule.setContent { Screen() }
 
-        val label = composeRule.onNodeWithText("Page 2 of 6,687")
-        val text = composeRule.onNodeWithText("Page 2 of 6,687", useUnmergedTree = true).getUnclippedBoundsInRoot()
-        assertTrue("no room for the arrow", label.getUnclippedBoundsInRoot().right - text.right >= 18.dp)
-        label.performTouchInput { click(Offset(width - 9.dp.toPx(), centerY)) }
+        val button = composeRule.onNodeWithText("Page 2 of 6,687")
+        val arrow = composeRule.onNodeWithTag(PageArrowTag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val origin = button.fetchSemanticsNode().boundsInRoot.topLeft
+        button.performTouchInput { click(arrow.center - origin) }
 
         composeRule.onNodeWithText("From 1 to 6,687").assertIsDisplayed()
     }
 
-    @Test
-    fun `a wrong number keeps the dialog open and names the range`() {
+    /** Каждый неверный номер проверяется в новом окне: ошибка от прошлого не засчитывается. */
+    private fun assertRejected(input: String) {
         composeRule.setContent { Screen() }
         composeRule.onNodeWithText("Page 2 of 6,687").performClick()
+        if (input.isNotEmpty()) numberField().performTextInput(input)
+        assertEquals(0, count("Enter a page number"))
 
-        listOf("", "0", "6688", "99999999999", "1.5").forEach { wrong ->
-            numberField().performTextReplacement(wrong)
-            composeRule.onNodeWithText("Go").performClick()
-            composeRule.onNodeWithText("Enter a page number from 1 to 6,687").assertIsDisplayed()
-        }
-        assertTrue(events.isEmpty())
+        composeRule.onNodeWithText("Go").performClick()
+
+        composeRule.onNodeWithText("Enter a page number from 1 to 6,687").assertIsDisplayed()
+        assertEquals(emptyList<SearchEvent>(), events)
+    }
+
+    private fun assertAccepted(input: String, page: Int) {
+        composeRule.setContent { Screen() }
+        composeRule.onNodeWithText("Page 2 of 6,687").performClick()
+        numberField().performTextInput(input)
+        composeRule.onNodeWithText("Go").performClick()
+
+        assertEquals(listOf<SearchEvent>(SearchEvent.PageSelected(page)), events)
+        assertEquals(0, count("Go to page"))
+    }
+
+    @Test
+    fun `an empty number is an error`() = assertRejected("")
+
+    @Test
+    fun `page zero is an error`() = assertRejected("0")
+
+    @Test
+    fun `a page past the last one is an error`() = assertRejected("6688")
+
+    @Test
+    fun `a number that is too big is an error`() = assertRejected("99999999999999")
+
+    @Test
+    fun `a long number is not cut to another page`() = assertRejected("0000000000120")
+
+    @Test
+    fun `a separator out of its place is an error`() = assertRejected("1,5")
+
+    @Test
+    fun `the first page is accepted`() = assertAccepted("1", page = 1)
+
+    @Test
+    fun `the last page is accepted`() = assertAccepted("6687", page = 6_687)
+
+    @Test
+    fun `a corrected number clears the error and the keyboard action opens the page`() {
+        composeRule.setContent { Screen() }
+        composeRule.onNodeWithText("Page 2 of 6,687").performClick()
+        numberField().performTextInput("0")
+        composeRule.onNodeWithText("Go").performClick()
+        composeRule.onNodeWithText("Enter a page number from 1 to 6,687").assertIsDisplayed()
 
         numberField().performTextReplacement("12")
         assertEquals(0, count("Enter a page number"))
@@ -298,8 +341,15 @@ class GoToPageDialogTest {
     fun `the page number is read with the separator of the locale`() {
         assertEquals(6_687, parsePage("6,687", 6_687, Locale.US))
         assertEquals(6_687, parsePage(" 6.687", 6_687, Locale.GERMANY))
-        assertNull(parsePage("6.687", 6_687, Locale.US))
-        assertNull(parsePage("-1", 6_687, Locale.US))
+        assertEquals("a plain space works as the narrow one", 6_687, parsePage("6 687", 6_687, Locale.FRANCE))
+        assertEquals(1_234_567, parsePage("1,234,567", 2_000_000, Locale.US))
+    }
+
+    @Test
+    fun `a number that can be read in two ways is not a page`() {
+        val separators = listOf("6.687", "1,5", "1.5", "66,87", "6687,", ",687", "0,120", "1234,567")
+        val others = listOf("-1", "+1", "1 20", "1            20")
+        (separators + others).forEach { assertNull("'$it'", parsePage(it, 6_687_000, Locale.US)) }
     }
 }
 
@@ -308,7 +358,10 @@ class GoToPageDialogTest {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w900dp-h900dp")
 class RankingPagerLayoutTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val drainMainLooper = DrainMainLooper()
+
+    @get:Rule(order = 1)
     val composeRule = createComposeRule()
 
     private fun show(size: DpSize, fontScale: Float, shapes: BlStatsShapes = SkewedShapes, page: Int = 1) {
@@ -341,11 +394,18 @@ class RankingPagerLayoutTest {
         val previous = composeRule.onNodeWithContentDescription(Previous).getUnclippedBoundsInRoot()
         val next = composeRule.onNodeWithContentDescription(Next).getUnclippedBoundsInRoot()
         assertTrue("the buttons overlap", previous.right <= next.left)
-        // Подпись вместе со стрелкой: сама стрелка — 18 dp справа от текста.
         val labelText = composeRule.onNodeWithText(label, useUnmergedTree = true).getUnclippedBoundsInRoot()
         val labelButton = composeRule.onNodeWithText(label).getUnclippedBoundsInRoot()
-        assertTrue("the arrow is squeezed", labelButton.right - labelText.right >= 18.dp)
-        assertTrue("the arrow leaves the screen", labelButton.left >= 0.dp && labelButton.right <= size.width)
+        val arrow = composeRule.onNodeWithTag(PageArrowTag, useUnmergedTree = true)
+            .assertIsDisplayed()
+            .getUnclippedBoundsInRoot()
+        assertEquals("the arrow is squeezed", 18f, (arrow.right - arrow.left).value, 0.5f)
+        assertTrue("the arrow is not right after the text", arrow.left >= labelText.right - 0.5.dp)
+        assertTrue("the arrow leaves its button", arrow.right <= labelButton.right + 0.5.dp)
+        assertTrue("the arrow leaves the screen", labelButton.left >= 0.dp && arrow.right <= size.width)
+        val textCenter = (labelText.top + labelText.bottom) / 2
+        val arrowCenter = (arrow.top + arrow.bottom) / 2
+        assertEquals("the arrow is not level with the text", textCenter.value, arrowCenter.value, 1f)
     }
 
     @Test
@@ -378,14 +438,16 @@ class RankingPagerLayoutTest {
     fun `touch targets are at least 48dp`() {
         show(DpSize(360.dp, 600.dp), fontScale = 1f)
 
-        val density = composeRule.density
         listOf(
             composeRule.onNodeWithContentDescription(Previous),
             composeRule.onNodeWithContentDescription(Next),
             composeRule.onNodeWithText("Page 1 of 6,687"),
         ).forEach { node ->
-            val touch = node.fetchSemanticsNode().touchBoundsInRoot
-            with(density) { assertTrue("$touch", touch.height.toDp() >= 48.dp && touch.width.toDp() >= 48.dp) }
+            // Место узла в раскладке: touchBoundsInRoot сам дотягивает до 48 dp и ничего не проверил бы.
+            val layout = node.fetchSemanticsNode().layoutInfo
+            with(composeRule.density) {
+                assertTrue("${layout.width}x${layout.height}", minOf(layout.width, layout.height).toDp() >= 48.dp)
+            }
         }
     }
 
@@ -401,5 +463,31 @@ class RankingPagerLayoutTest {
         composeRule.onNodeWithText("Global").assertIsDisplayed()
         composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(1)
         composeRule.onNodeWithText("Player 1").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the switch stays visible on a low screen when the first answer comes`() {
+        val loading = leaderboard(page = 1, pageCount = null, topPlayers = TopPlayers.Loading)
+        var state by mutableStateOf(loading.copy(myCountry = null, rankingPending = true))
+        // Блик заглушек бесконечный: часы двигаем сами.
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            BlStatsTheme {
+                Box(Modifier.size(DpSize(800.dp, 225.dp))) { SearchScreen(state, onEvent = {}, onPlayerClick = {}) }
+            }
+        }
+        composeRule.mainClock.advanceTimeByFrame()
+
+        listOf(
+            loading,
+            leaderboard(page = 1),
+            loading,
+            leaderboard(page = 1, pageCount = null, topPlayers = TopPlayers.Failed(DataError.Network)),
+        ).forEach { next ->
+            state = next
+            composeRule.waitForIdle()
+            composeRule.mainClock.advanceTimeBy(ShortWaitMillis)
+            composeRule.onNodeWithText("Global").assertIsDisplayed()
+        }
     }
 }

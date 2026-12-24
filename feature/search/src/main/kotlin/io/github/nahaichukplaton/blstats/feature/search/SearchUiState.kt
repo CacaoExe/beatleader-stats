@@ -35,6 +35,9 @@ data class SearchUiState(
     /** Показан рейтинг страны [myCountry], а не мировой. */
     val countryRanking: Boolean get() = myCountry != null && rankingScope == RankingScope.Country
 
+    /** Экран открыт как лидерборд, а не для выбора игрока: подписок на нём нет. */
+    val leaderboard: Boolean get() = following == FollowingSuggestions.Hidden
+
     /** Полоса страниц под списком: только у рейтинга (не у результатов поиска), в котором больше одной страницы. */
     val showsPager: Boolean
         get() {

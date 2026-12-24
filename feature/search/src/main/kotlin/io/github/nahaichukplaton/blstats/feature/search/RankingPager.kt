@@ -13,6 +13,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -42,6 +43,8 @@ private val LabelPadding = PaddingValues(start = 2.dp)
 
 /** Как у стрелки в меню сортировки. */
 private val ArrowSize = 18.dp
+
+internal const val PageArrowTag = "page-arrow"
 
 /**
  * Полоса страниц рейтинга: «Previous», «Page 2 of 6,687 ▾» и «Next».
@@ -93,7 +96,9 @@ internal fun RankingPager(
                 Icon(
                     painter = painterResource(DsR.drawable.ds_ic_arrow_drop_down),
                     contentDescription = null,
-                    modifier = Modifier.size(ArrowSize),
+                    modifier = Modifier
+                        .size(ArrowSize)
+                        .testTag(PageArrowTag),
                 )
             }
             // Не рисуется: по нему меряется самая широкая подпись, с местом под стрелку.

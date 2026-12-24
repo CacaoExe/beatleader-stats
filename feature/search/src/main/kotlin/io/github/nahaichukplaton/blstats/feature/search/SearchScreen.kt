@@ -123,8 +123,9 @@ fun SearchScreen(
 /**
  * Запрос пустой: переключатель рейтинга, подсказки (см. [Suggestions]) и под ними полоса страниц рейтинга.
  *
- * Полоса видна всегда, поэтому на низком экране (альбомная ориентация) переключатель уходит в список и
- * прокручивается с ним: иначе списку почти не остаётся места.
+ * Полоса видна всегда, поэтому на низком экране (альбомная ориентация) переключатель лидерборда стоит в списке и
+ * прокручивается с ним: иначе списку почти не остаётся места. Решает только высота, а не то, известно ли число
+ * страниц: вставленный позже переключатель оказался бы выше видимой части списка.
  */
 @Composable
 private fun IdleContent(
@@ -136,7 +137,7 @@ private fun IdleContent(
     var choosingPage by rememberSaveable { mutableStateOf(false) }
     val pageCount = state.pageCount
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val scrollSwitch = state.showsPager && maxHeight < MinHeightForFixedSwitch
+        val scrollSwitch = state.leaderboard && maxHeight < MinHeightForFixedSwitch
         Column {
             if (!scrollSwitch) {
                 RankingSwitch(
@@ -195,8 +196,9 @@ private fun Suggestions(
     // место не сбрасывают.
     val listState = rememberSaveable(state.page, state.countryRanking, saver = LazyListState.Saver) { LazyListState() }
     val followingUnavailable = following is FollowingSuggestions.Failed || following == FollowingSuggestions.Hidden
-    // С полосой страниц места меньше, поэтому ошибка страницы стоит в списке, где её можно прокрутить.
-    if (followingUnavailable && topPlayers is TopPlayers.Failed && !state.showsPager) {
+    // С полосой страниц и на низком экране места меньше, поэтому ошибка стоит в списке, где её можно прокрутить.
+    val errorInList = state.showsPager || scrollSwitch
+    if (followingUnavailable && topPlayers is TopPlayers.Failed && !errorInList) {
         ErrorState(error = topPlayers.error, onRetry = onRetry)
         return
     }

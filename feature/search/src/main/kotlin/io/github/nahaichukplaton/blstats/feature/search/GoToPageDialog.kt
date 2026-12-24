@@ -35,8 +35,11 @@ import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import java.text.DecimalFormatSymbols
 import java.util.Locale
 
-/** Длиннее номера страницы не бывают: лишнее при вводе и вставке отбрасывается. */
+/** Длиннее номера страницы не бывают: такой ввод — ошибка. */
 private const val MaxPageInput = 12
+
+/** Сколько цифр между разделителями тысяч. */
+private const val GroupSize = 3
 
 /** Выбор страницы рейтинга по номеру от 1 до [pageCount]. Неверный номер не закрывает диалог, а показывает ошибку. */
 @Composable
@@ -63,7 +66,8 @@ internal fun GoToPageDialog(
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 PageField(
                     input = input,
-                    onInputChange = { input = it.take(MaxPageInput) },
+                    // Один лишний символ остаётся, чтобы слишком длинный ввод дал ошибку, а не стал другим номером.
+                    onInputChange = { input = it.take(MaxPageInput + 1) },
                     lastPage = formatCount(pageCount, locale),
                     showError = showError,
                     onSubmit = submit,
@@ -117,10 +121,29 @@ private fun PageField(
     )
 }
 
-/** Номер страницы из ввода: «6687» или «6,687» с разделителем тысяч локали; `null`, если он не от 1 до [pageCount]. */
+/**
+ * Номер страницы из ввода: «6687» или «6,687» с разделителем тысяч локали на своём месте.
+ *
+ * `null`, если номер не от 1 до [pageCount] или его можно прочитать по-разному («1,5»): лучше ошибка, чем чужая
+ * страница.
+ */
 internal fun parsePage(input: String, pageCount: Int, locale: Locale): Int? {
-    val grouping = DecimalFormatSymbols.getInstance(locale).groupingSeparator
-    return input.filterNot { it == grouping || it.isWhitespace() }.toIntOrNull()?.takeIf { it in 1..pageCount }
+    if (input.length > MaxPageInput) return null
+    val separator = DecimalFormatSymbols.getInstance(locale).groupingSeparator
+    // Во многих локалях разделитель — неразрывный пробел, а с клавиатуры вводят обычный.
+    val typed = input.trim()
+    val groups = (if (separator.isWhitespace()) typed.replace(' ', separator) else typed).split(separator)
+    return groups.joinToString("")
+        .takeIf { digits -> groupedRight(groups) && digits.all(Char::isDigit) }
+        ?.toIntOrNull()
+        ?.takeIf { it in 1..pageCount }
+}
+
+/** Число без разделителей или с группами по три цифры: «1,234,567». */
+private fun groupedRight(groups: List<String>): Boolean {
+    val first = groups.first()
+    val firstFits = first.length in 1..GroupSize && first.first() != '0'
+    return groups.size == 1 || (firstFits && groups.drop(1).all { it.length == GroupSize })
 }
 
 @Preview
