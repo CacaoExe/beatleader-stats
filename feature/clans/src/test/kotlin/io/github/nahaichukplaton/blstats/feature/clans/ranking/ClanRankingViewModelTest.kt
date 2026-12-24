@@ -220,8 +220,8 @@ class ClanRankingViewModelTest {
     }
 
     @Test
-    fun `retry loads my clans again`() {
-        // Клан, который не загрузился, репозиторий пропускает и сам не повторяет.
+    fun `retry loads missing my clans and leaves the shown ones alone`() {
+        // Третий ответ не нужен: показанный блок не перезагружается, и новый сбой сети его не уберёт.
         val answers = listOf(emptyList(), listOf(SampleClans.ukr), SampleClans.summaries)
         var requests = 0
         val flaky = object : ClanRepository by repository {
@@ -239,7 +239,8 @@ class ClanRankingViewModelTest {
 
             viewModel.onEvent(ClanRankingEvent.Retry)
             runCurrent()
-            assertEquals(SampleClans.summaries, viewModel.uiState.value.myClans)
+            assertEquals(listOf(SampleClans.ukr), viewModel.uiState.value.myClans)
+            assertEquals(2, requests)
         }
     }
 }

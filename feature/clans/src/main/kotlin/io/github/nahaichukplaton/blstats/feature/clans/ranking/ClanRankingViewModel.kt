@@ -63,7 +63,10 @@ sealed interface ClanRankingEvent {
     /** «Search» на клавиатуре: ищем сразу, без задержки. */
     data object SearchSubmitted : ClanRankingEvent
 
-    /** Повтор после ошибки рейтинга; сам список повторяет `LazyPagingItems.retry`. */
+    /**
+     * Повтор после ошибки рейтинга; сам список повторяет `LazyPagingItems.retry`. «My clans» загружаются заново, только
+     * если их на экране нет: показанный блок новый сбой сети не убирает, но и пропущенный в нём клан не догружается.
+     */
     data object Retry : ClanRankingEvent
 }
 
@@ -83,7 +86,7 @@ class ClanRankingViewModel @Inject constructor(
     private var requestedSearch = ""
     private var searchJob: Job? = null
 
-    /** Счётчик повторов: каждый загружает «My clans» заново, сам репозиторий после сбоя сети этого не делает. */
+    /** Счётчик повторов: каждый загружает «My clans» заново, сам репозиторий после сбоя этого не делает. */
     private val myClansRetries = MutableStateFlow(0)
 
     /** Рейтинг для текущих сортировки и поиска; `null`, пока не прочитана сохранённая сортировка. */
@@ -126,7 +129,7 @@ class ClanRankingViewModel @Inject constructor(
             }
             is ClanRankingEvent.QueryChanged -> changeQuery(event.query)
             ClanRankingEvent.SearchSubmitted -> search(_uiState.value.query.trim(), debounce = false)
-            ClanRankingEvent.Retry -> myClansRetries.update { it + 1 }
+            ClanRankingEvent.Retry -> if (_uiState.value.myClans.isEmpty()) myClansRetries.update { it + 1 }
         }
     }
 
