@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -40,7 +41,7 @@ class GlobalMapNavigationTest {
     private lateinit var navController: NavHostController
 
     private fun start() {
-        val ranking = ClanRankingViewModel(repository, FakeListPreferencesRepository())
+        val ranking = ClanRankingViewModel(SavedStateHandle(), repository, FakeListPreferencesRepository())
         val map = GlobalMapViewModel(repository, Dispatchers.Unconfined)
         composeRule.setContent {
             navController = rememberNavController()

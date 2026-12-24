@@ -1,5 +1,6 @@
 package io.github.nahaichukplaton.blstats.feature.clans.ranking
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.paging.testing.asSnapshot
 import io.github.nahaichukplaton.blstats.core.data.repository.ClanRepository
@@ -46,10 +47,11 @@ class ClanRankingViewModelTest {
     private fun rankingTest(
         preferences: ListPreferencesRepository = FakeListPreferencesRepository(),
         clans: ClanRepository = repository,
+        handle: SavedStateHandle = SavedStateHandle(),
         body: suspend TestScope.(ClanRankingViewModel) -> Unit,
     ) = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-        val viewModel = ClanRankingViewModel(clans, preferences)
+        val viewModel = ClanRankingViewModel(handle, clans, preferences)
         runCurrent()
         body(viewModel)
         viewModel.viewModelScope.cancel()
@@ -215,7 +217,7 @@ class ClanRankingViewModelTest {
         rankingTest(preferences = savedSort(ClanSort.Accuracy), clans = silent) { viewModel ->
             assertEquals(ClanSort.Accuracy, viewModel.uiState.value.sort)
             assertEquals(SampleClans.summaries, viewModel.ranking.value?.clans?.asSnapshot())
-            assertEquals(emptyList<ClanSummary>(), viewModel.uiState.value.myClans)
+            assertNull(viewModel.uiState.value.myClans)
         }
     }
 
@@ -242,5 +244,103 @@ class ClanRankingViewModelTest {
             assertEquals(listOf(SampleClans.ukr), viewModel.uiState.value.myClans)
             assertEquals(2, requests)
         }
+    }
+
+    @Test
+    fun `my clans are loading until the repository answers, also on retry`() {
+        val answers = List(2) { CompletableDeferred<List<ClanSummary>>() }
+        var requests = 0
+        val slow = object : ClanRepository by repository {
+            override fun observeMyClans(): Flow<List<ClanSummary>> = flow {
+                emit(answers[requests++].await())
+                awaitCancellation()
+            }
+        }
+        rankingTest(clans = slow) { viewModel ->
+            assertNull(viewModel.uiState.value.myClans)
+            // Загрузка и так идёт: повтор её не обрывает.
+            viewModel.onEvent(ClanRankingEvent.Retry)
+            runCurrent()
+            assertEquals(1, requests)
+
+            answers[0].complete(emptyList())
+            runCurrent()
+            assertEquals(emptyList<ClanSummary>(), viewModel.uiState.value.myClans)
+
+            viewModel.onEvent(ClanRankingEvent.Retry)
+            runCurrent()
+            assertNull(viewModel.uiState.value.myClans)
+
+            answers[1].complete(listOf(SampleClans.catt))
+            runCurrent()
+            assertEquals(listOf(SampleClans.catt), viewModel.uiState.value.myClans)
+            assertEquals(2, requests)
+        }
+    }
+
+    @Test
+    fun `new screen opens on all clans`() = rankingTest { viewModel ->
+        assertEquals(ClanRankingTab.All, viewModel.uiState.value.tab)
+    }
+
+    @Test
+    fun `chosen tab outlives the process`() {
+        val handle = SavedStateHandle()
+        rankingTest(handle = handle) { viewModel ->
+            viewModel.onEvent(ClanRankingEvent.TabSelected(ClanRankingTab.Mine))
+            assertEquals(ClanRankingTab.Mine, viewModel.uiState.value.tab)
+        }
+        rankingTest(handle = handle) { viewModel ->
+            assertEquals(ClanRankingTab.Mine, viewModel.uiState.value.tab)
+        }
+    }
+
+    @Test
+    fun `unknown saved tab opens all clans`() =
+        rankingTest(handle = SavedStateHandle(mapOf("tab" to "Gone"))) { viewModel ->
+            assertEquals(ClanRankingTab.All, viewModel.uiState.value.tab)
+        }
+
+    @Test
+    fun `typing on my clans searches all of them`() {
+        val handle = SavedStateHandle()
+        rankingTest(handle = handle) { viewModel ->
+            viewModel.onEvent(ClanRankingEvent.TabSelected(ClanRankingTab.Mine))
+            viewModel.onEvent(ClanRankingEvent.QueryChanged(" "))
+            assertEquals(ClanRankingTab.Mine, viewModel.uiState.value.tab)
+
+            viewModel.onEvent(ClanRankingEvent.QueryChanged(" c"))
+            assertEquals(ClanRankingTab.All, viewModel.uiState.value.tab)
+            assertEquals(" c", viewModel.uiState.value.query)
+            advanceTimeBy(Debounce + 1)
+
+            assertEquals(ClanRankingQuery(ClanSort.Captured, "c"), viewModel.ranking.value?.query)
+        }
+        rankingTest(handle = handle) { viewModel ->
+            assertEquals(ClanRankingTab.All, viewModel.uiState.value.tab)
+        }
+    }
+
+    @Test
+    fun `my clans clear the search`() = rankingTest { viewModel ->
+        viewModel.onEvent(ClanRankingEvent.QueryChanged("cat"))
+        advanceTimeBy(Debounce + 1)
+        assertEquals("cat", viewModel.ranking.value?.query?.search)
+
+        viewModel.onEvent(ClanRankingEvent.TabSelected(ClanRankingTab.Mine))
+        runCurrent()
+
+        assertEquals("", viewModel.uiState.value.query)
+        assertEquals(ClanRankingQuery(ClanSort.Captured), viewModel.ranking.value?.query)
+    }
+
+    @Test
+    fun `my clans cancel a search that has not started yet`() = rankingTest { viewModel ->
+        viewModel.onEvent(ClanRankingEvent.QueryChanged("cat"))
+        viewModel.onEvent(ClanRankingEvent.TabSelected(ClanRankingTab.Mine))
+        advanceTimeBy(Debounce * 2)
+
+        assertEquals("", viewModel.uiState.value.query)
+        assertEquals(listOf(ClanSort.Captured to ""), repository.rankingQueries)
     }
 }

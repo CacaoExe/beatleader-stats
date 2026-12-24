@@ -58,7 +58,7 @@ internal fun rememberNumberWidth(): Dp {
  *
  * @param number место в списке; `null` — номера нет.
  * @param numberWidth ширина столбца номера, см. [rememberNumberWidth]; без номера он остаётся пустым, чтобы значки
- * всех строк экрана стояли на одной вертикали. `null` — столбца нет: номеров нет ни у одной строки.
+ * всех строк списка стояли на одной вертикали. `null` — столбца нет: номеров нет ни у одной строки.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

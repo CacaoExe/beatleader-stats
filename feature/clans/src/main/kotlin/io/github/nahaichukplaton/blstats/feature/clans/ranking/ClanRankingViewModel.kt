@@ -1,5 +1,6 @@
 package io.github.nahaichukplaton.blstats.feature.clans.ranking
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
@@ -26,7 +27,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
@@ -34,15 +37,23 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
+/** Ключ выбранной вкладки в `SavedStateHandle`. */
+private const val KEY_TAB = "tab"
+
+/** Вкладки рейтинга: все кланы или кланы закреплённого профиля. */
+enum class ClanRankingTab { All, Mine }
+
 /**
  * @property sort выбранная сортировка; `null`, пока не прочитана сохранённая.
  * @property query текст в поле поиска как его ввёл пользователь, до обрезки и задержки.
- * @property myClans кланы закреплённого профиля; пусто, если их нет или они не загрузились.
+ * @property myClans кланы закреплённого профиля в его порядке; `null`, пока они грузятся. Пустой список — профиля нет,
+ * кланов у него нет или они не загрузились, различить это нельзя.
  */
 data class ClanRankingUiState(
     val sort: ClanSort? = null,
     val query: String = "",
-    val myClans: List<ClanSummary> = emptyList(),
+    val tab: ClanRankingTab = ClanRankingTab.All,
+    val myClans: List<ClanSummary>? = null,
 )
 
 /** С какой сортировкой и каким поиском загружен список. Пустой [search] — весь рейтинг. */
@@ -57,6 +68,7 @@ class ClanRanking(val query: ClanRankingQuery, val clans: Flow<PagingData<ClanSu
 sealed interface ClanRankingEvent {
     /** Нажата строка клана; обрабатывается навигацией. */
     data class OpenClan(val tag: String) : ClanRankingEvent
+    data class TabSelected(val tab: ClanRankingTab) : ClanRankingEvent
     data class SortSelected(val sort: ClanSort) : ClanRankingEvent
     data class QueryChanged(val query: String) : ClanRankingEvent
 
@@ -64,8 +76,9 @@ sealed interface ClanRankingEvent {
     data object SearchSubmitted : ClanRankingEvent
 
     /**
-     * Повтор после ошибки рейтинга; сам список повторяет `LazyPagingItems.retry`. «My clans» загружаются заново, только
-     * если их на экране нет: показанный блок новый сбой сети не убирает, но и пропущенный в нём клан не догружается.
+     * Повтор с любой вкладки; сам список рейтинга повторяет `LazyPagingItems.retry`. «My clans» загружаются заново,
+     * только если их список пуст: показанные кланы новый сбой сети не убирает, но и пропущенный среди них клан не
+     * догружается.
      */
     data object Retry : ClanRankingEvent
 }
@@ -73,10 +86,11 @@ sealed interface ClanRankingEvent {
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class ClanRankingViewModel @Inject constructor(
+    private val savedStateHandle: SavedStateHandle,
     private val clanRepository: ClanRepository,
     private val listPreferences: ListPreferencesRepository,
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(ClanRankingUiState())
+    private val _uiState = MutableStateFlow(ClanRankingUiState(tab = savedTab()))
     val uiState: StateFlow<ClanRankingUiState> = _uiState.asStateFlow()
 
     /** Поиск, по которому загружен список: без пробелов по краям и после задержки. */
@@ -112,7 +126,9 @@ class ClanRankingViewModel @Inject constructor(
         // Отдельно от рейтинга: этот поток молчит, пока не ответит сеть.
         viewModelScope.launch {
             myClansRetries
-                .flatMapLatest { clanRepository.observeMyClans() }
+                .flatMapLatest {
+                    clanRepository.observeMyClans().map<_, List<ClanSummary>?> { it }.onStart { emit(null) }
+                }
                 .collect { clans -> _uiState.update { it.copy(myClans = clans) } }
         }
     }
@@ -120,6 +136,7 @@ class ClanRankingViewModel @Inject constructor(
     fun onEvent(event: ClanRankingEvent) {
         when (event) {
             is ClanRankingEvent.OpenClan -> Unit
+            is ClanRankingEvent.TabSelected -> selectTab(event.tab)
             is ClanRankingEvent.SortSelected -> {
                 _uiState.update { it.copy(sort = event.sort) }
                 // Запись доводим до конца, даже если экран закрыли сразу после выбора.
@@ -129,12 +146,25 @@ class ClanRankingViewModel @Inject constructor(
             }
             is ClanRankingEvent.QueryChanged -> changeQuery(event.query)
             ClanRankingEvent.SearchSubmitted -> search(_uiState.value.query.trim(), debounce = false)
-            ClanRankingEvent.Retry -> if (_uiState.value.myClans.isEmpty()) myClansRetries.update { it + 1 }
+            ClanRankingEvent.Retry -> if (_uiState.value.myClans?.isEmpty() == true) myClansRetries.update { it + 1 }
         }
+    }
+
+    /** Вкладка лежит в `SavedStateHandle` и переживает смерть процесса; неизвестное имя даёт [ClanRankingTab.All]. */
+    private fun savedTab(): ClanRankingTab =
+        savedStateHandle.get<String>(KEY_TAB)?.let { name -> ClanRankingTab.entries.firstOrNull { it.name == name } }
+            ?: ClanRankingTab.All
+
+    private fun selectTab(tab: ClanRankingTab) {
+        // Поиск идёт только по всем кланам, поэтому на «My clans» его нет.
+        if (tab == ClanRankingTab.Mine) changeQuery("")
+        savedStateHandle[KEY_TAB] = tab.name
+        _uiState.update { it.copy(tab = tab) }
     }
 
     private fun changeQuery(input: String) {
         val query = limitQuery(input)
+        if (query.isNotBlank() && _uiState.value.tab == ClanRankingTab.Mine) selectTab(ClanRankingTab.All)
         _uiState.update { it.copy(query = query) }
         val trimmed = query.trim()
         // Очищенное поле возвращает весь список сразу.
