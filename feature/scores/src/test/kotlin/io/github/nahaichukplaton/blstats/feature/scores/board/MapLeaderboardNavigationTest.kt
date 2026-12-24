@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -63,10 +64,10 @@ class MapLeaderboardNavigationTest {
         )
     }
 
+    private val openedPlayers = mutableListOf<String>()
     private lateinit var navController: NavHostController
 
-    @Test
-    fun `back from a score returns to the same place of the leaderboard`() {
+    private fun start() {
         val viewModel = MapLeaderboardViewModel(
             SavedStateHandle(mapOf(MapLeaderboardDestination.ARG_LEADERBOARD_ID to board.id)),
             FakeMapLeaderboardRepository(board, entries),
@@ -80,7 +81,7 @@ class MapLeaderboardNavigationTest {
                 NavHost(navController, startDestination = MapLeaderboardDestination(board.id)) {
                     composable<MapLeaderboardDestination> {
                         MapLeaderboardRoute(
-                            onOpenPlayer = {},
+                            onOpenPlayer = openedPlayers::add,
                             onOpenScore = { navController.navigateToScoreDetails(it) },
                             viewModel = viewModel,
                         )
@@ -89,6 +90,20 @@ class MapLeaderboardNavigationTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun `avatar leads to the player`() {
+        start()
+
+        composeRule.onNodeWithContentDescription("Open profile of Player 1").performClick()
+
+        assertEquals(listOf("player-1"), openedPlayers)
+    }
+
+    @Test
+    fun `back from a score returns to the same place of the leaderboard`() {
+        start()
         composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Player 40"))
         val before = topOf("Player 40")
 

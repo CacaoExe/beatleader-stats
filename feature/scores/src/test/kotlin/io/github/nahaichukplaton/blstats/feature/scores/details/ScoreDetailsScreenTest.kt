@@ -34,6 +34,7 @@ import io.github.nahaichukplaton.blstats.core.model.MapInfo
 import io.github.nahaichukplaton.blstats.core.model.Score
 import io.github.nahaichukplaton.blstats.core.model.ScoreStats
 import io.github.nahaichukplaton.blstats.core.testing.data.SampleData
+import io.github.nahaichukplaton.blstats.feature.scores.DrainMainLooper
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -48,7 +49,10 @@ import kotlin.time.Duration.Companion.seconds
 
 @RunWith(RobolectricTestRunner::class)
 class ScoreDetailsScreenTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val drainMainLooper = DrainMainLooper()
+
+    @get:Rule(order = 1)
     val composeRule = createComposeRule()
 
     private val ranked = Score(
@@ -139,11 +143,11 @@ class ScoreDetailsScreenTest {
         }
     }
 
-    private fun showState(state: ScoreDetailsUiState) {
+    private fun showState(state: ScoreDetailsUiState, onEvent: (ScoreDetailsEvent) -> Unit = {}) {
         // Индикаторы крутятся бесконечно: без остановки часов тест не дождался бы покоя.
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
-            BlStatsTheme(palette = SaberPalette) { ScoreDetailsScreen(state = state, onEvent = {}) }
+            BlStatsTheme(palette = SaberPalette) { ScoreDetailsScreen(state = state, onEvent = onEvent) }
         }
         composeRule.mainClock.advanceTimeByFrame()
     }
@@ -454,9 +458,17 @@ class ScoreDetailsScreenTest {
     @Test
     fun `share text has no name until the player loads`() {
         val events = mutableListOf<ScoreDetailsEvent>()
-        show(ranked, player = PlayerState.Unavailable, onEvent = events::add)
+        showState(
+            ScoreDetailsUiState(
+                score = ScoreState.Loaded(ranked),
+                stats = StatsState.Unavailable,
+                player = PlayerState.Loading,
+            ),
+            onEvent = events::add,
+        )
 
         composeRule.onNode(hasContentDescription("Share score")).performClick()
+        composeRule.mainClock.advanceTimeByFrame()
 
         assertTrue((events.single() as ScoreDetailsEvent.Share).text.startsWith("Empires [Expert+]"))
     }

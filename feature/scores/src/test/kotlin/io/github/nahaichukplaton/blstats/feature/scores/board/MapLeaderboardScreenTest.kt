@@ -42,7 +42,7 @@ import io.github.nahaichukplaton.blstats.core.model.MapDifficulty
 import io.github.nahaichukplaton.blstats.core.model.MapLeaderboard
 import io.github.nahaichukplaton.blstats.core.model.Player
 import io.github.nahaichukplaton.blstats.core.testing.data.SampleData
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -99,13 +99,15 @@ class MapLeaderboardScreenTest {
         fontScale: Float = 1f,
         onEvent: (MapLeaderboardEvent) -> Unit = {},
     ) {
+        // Не flowOf: в GraphicsMode NATIVE строки из него могут не успеть появиться.
+        val rows = MutableStateFlow(data)
         composeRule.setContent {
             val density = LocalDensity.current.density
             CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) {
                 BlStatsTheme(palette = SaberPalette) {
                     MapLeaderboardScreen(
                         state = state,
-                        entries = flowOf(data).collectAsLazyPagingItems(),
+                        entries = rows.collectAsLazyPagingItems(),
                         onEvent = onEvent,
                     )
                 }
