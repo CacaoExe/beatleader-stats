@@ -19,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -80,6 +81,7 @@ fun ClanRankingScreen(
 ) {
     // Новая сортировка или поиск — новый список с начала; поворот и возврат на экран место сохраняют.
     val listState = rememberSaveable(shown, saver = LazyListState.Saver) { LazyListState() }
+    val numberWidth = rememberNumberWidth()
     val onRetry = {
         clans?.retry()
         onEvent(ClanRankingEvent.Retry)
@@ -116,8 +118,8 @@ fun ClanRankingScreen(
             }
             if (shown != null && clans != null) {
                 val myClansVisible = state.myClans.isNotEmpty() && state.query.isBlank()
-                if (myClansVisible) myClans(clans = state.myClans, sort = shown.sort, onEvent = onEvent)
-                ranking(query = shown, clans = clans, onRetry = onRetry, onEvent = onEvent)
+                if (myClansVisible) myClans(state.myClans, shown.sort, numberWidth, onEvent)
+                ranking(shown, clans, numberWidth, onRetry, onEvent)
             }
         }
     }
@@ -155,7 +157,12 @@ private fun ClanSort.labelRes(): Int = when (this) {
 private val ClanSort.leavesOutSmallClans: Boolean
     get() = this == ClanSort.Accuracy || this == ClanSort.AverageRank
 
-private fun LazyListScope.myClans(clans: List<ClanSummary>, sort: ClanSort, onEvent: (ClanRankingEvent) -> Unit) {
+private fun LazyListScope.myClans(
+    clans: List<ClanSummary>,
+    sort: ClanSort,
+    numberWidth: Dp,
+    onEvent: (ClanRankingEvent) -> Unit,
+) {
     item(key = "my-header", contentType = HeaderType) {
         BlStatsSectionHeader(text = stringResource(R.string.clans_my_title))
     }
@@ -164,6 +171,7 @@ private fun LazyListScope.myClans(clans: List<ClanSummary>, sort: ClanSort, onEv
             clan = clan,
             sort = sort,
             number = clan.officialPlace(sort),
+            numberWidth = numberWidth,
             onClick = { onEvent(ClanRankingEvent.OpenClan(clan.tag)) },
         )
     }
@@ -176,6 +184,7 @@ private fun LazyListScope.myClans(clans: List<ClanSummary>, sort: ClanSort, onEv
 private fun LazyListScope.ranking(
     query: ClanRankingQuery,
     clans: LazyPagingItems<ClanSummary>,
+    numberWidth: Dp,
     onRetry: () -> Unit,
     onEvent: (ClanRankingEvent) -> Unit,
 ) {
@@ -202,6 +211,7 @@ private fun LazyListScope.ranking(
                 clan = clan,
                 sort = query.sort,
                 number = if (searching) clan.officialPlace(query.sort) else index + 1,
+                numberWidth = numberWidth,
                 onClick = { onEvent(ClanRankingEvent.OpenClan(clan.tag)) },
             )
         },

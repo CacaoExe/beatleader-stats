@@ -373,9 +373,31 @@ class ClanRankingScreenTest {
     }
 
     @Test
-    fun `values fit a narrow row at the largest font`() {
+    fun `icons line up for short and long numbers`() = assertRowsLineUp(fontScale = 1f)
+
+    @Test
+    fun `icons line up at a larger font`() = assertRowsLineUp(fontScale = 1.3f)
+
+    /** Значок не виден тестам, но тег стоит от него на постоянном расстоянии. */
+    private fun assertRowsLineUp(fontScale: Float) {
+        show(myClans = listOf(cats.copy(tag = "FAR", rank = 1235)), fontScale = fontScale)
+
+        val lefts = listOf("FAR", "UKR", "CATT").map {
+            composeRule.onNodeWithText(it, useUnmergedTree = true).getUnclippedBoundsInRoot().left.value
+        }
+
+        lefts.forEach { assertEquals("$lefts", lefts.first(), it, 0.1f) }
+    }
+
+    @Test
+    fun `values fit a narrow row at a larger font`() = assertValuesFit(fontScale = 1.3f)
+
+    @Test
+    fun `values fit a narrow row at the largest font`() = assertValuesFit(fontScale = 2f)
+
+    private fun assertValuesFit(fontScale: Float) {
         val big = SampleClans.ukr.copy(rank = 1234, pp = 3483219.66, playersCount = 12345)
-        show(myClans = listOf(big), data = page(listOf(big)), fontScale = 2f)
+        show(myClans = listOf(big), data = page(listOf(big)), fontScale = fontScale)
         ClanSort.entries.forEach { sort ->
             ranking = rankingOf(sort, data = page(listOf(big)))
             composeRule.waitForIdle()
