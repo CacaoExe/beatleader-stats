@@ -23,7 +23,6 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -45,7 +44,9 @@ import io.github.nahaichukplaton.blstats.core.model.ClanMemberSort
 import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.core.testing.data.SampleData
 import io.github.nahaichukplaton.blstats.feature.clans.SampleClans
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -73,10 +74,14 @@ class ClanScreenTest {
     )
     private val mapsTab = loaded.copy(tab = ClanTab.Maps)
 
-    /** Состояния загрузки заданы явно: без них пустой список считался бы ещё не загруженным. */
-    private fun <T : Any> loadedPage(items: List<T>): PagingData<T> {
+    /**
+     * Загруженный список. Состояния загрузки заданы явно: без них пустой список считался бы ещё не загруженным.
+     * `StateFlow`, а не `flowOf`: Paging берёт из него строки уже на первом кадре. Иначе сначала мерцают заглушки, и
+     * в режиме NATIVE строки могут не дойти за время теста.
+     */
+    private fun <T : Any> loadedPage(items: List<T>): Flow<PagingData<T>> {
         val idle = LoadState.NotLoading(endOfPaginationReached = true)
-        return PagingData.from(items, sourceLoadStates = LoadStates(idle, idle, idle))
+        return MutableStateFlow(PagingData.from(items, sourceLoadStates = LoadStates(idle, idle, idle)))
     }
 
     private fun show(
@@ -90,12 +95,12 @@ class ClanScreenTest {
             CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) {
                 BlStatsTheme {
                     val membersItems = if (state.tab == ClanTab.Members) {
-                        remember { flowOf(loadedPage(SampleClans.members)) }.collectAsLazyPagingItems()
+                        remember { loadedPage(SampleClans.members) }.collectAsLazyPagingItems()
                     } else {
                         null
                     }
                     val mapsItems = if (state.tab == ClanTab.Maps) {
-                        remember { flowOf(loadedPage(maps)) }.collectAsLazyPagingItems()
+                        remember { loadedPage(maps) }.collectAsLazyPagingItems()
                     } else {
                         null
                     }
@@ -216,9 +221,6 @@ class ClanScreenTest {
             maps = listOf(SampleClans.maps[0].copy(pp = ClanMapPp.Lead(1234.56))),
         )
         composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(1)
-        composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.onAllNodesWithText("Falling Stars").fetchSemanticsNodes().isNotEmpty()
-        }
 
         val row = hasAnyAncestor(hasClickAction())
         listOf("Captured", "+1,234.56pp ahead", "93.21%").forEach { text ->
@@ -234,7 +236,7 @@ class ClanScreenTest {
                 ClanScreen(
                     state = mapsTab.copy(mapSort = sort),
                     members = null,
-                    maps = remember { flowOf(loadedPage(emptyList<ClanMap>())) }.collectAsLazyPagingItems(),
+                    maps = remember { loadedPage(emptyList<ClanMap>()) }.collectAsLazyPagingItems(),
                     onEvent = {},
                 )
             }
@@ -275,13 +277,18 @@ class ClanScreenTest {
 
     @Test
     fun `changing the sort keeps the scroll position while the new list loads`() {
-        val pending = MutableSharedFlow<PagingData<ClanMap>>(replay = 1)
+        var isLoading by mutableStateOf(true)
         var state by mutableStateOf(mapsTab)
         composeRule.setContent {
             BlStatsTheme {
-                val first = remember { flowOf(loadedPage(manyMaps)) }.collectAsLazyPagingItems()
-                val second = pending.collectAsLazyPagingItems()
-                val maps = if (state.mapSort == ClanMapSort.CapturedFirst) first else second
+                val first = remember { loadedPage(manyMaps) }.collectAsLazyPagingItems()
+                val loading = remember { emptyFlow<PagingData<ClanMap>>() }.collectAsLazyPagingItems()
+                val second = remember { loadedPage(manyMaps.takeLast(30)) }.collectAsLazyPagingItems()
+                val maps = when {
+                    state.mapSort == ClanMapSort.CapturedFirst -> first
+                    isLoading -> loading
+                    else -> second
+                }
                 ClanScreen(state = state, members = null, maps = maps, onEvent = {})
             }
         }
@@ -291,19 +298,19 @@ class ClanScreenTest {
 
         // Заглушки мерцают бесконечно: дальше кадры идут вручную.
         composeRule.mainClock.autoAdvance = false
-        composeRule.runOnUiThread {
-            state = state.copy(mapSort = ClanMapSort.EasiestToLose)
-            Snapshot.sendApplyNotifications()
+        fun change(action: () -> Unit) {
+            composeRule.runOnUiThread {
+                action()
+                Snapshot.sendApplyNotifications()
+            }
+            repeat(FRAMES) { composeRule.mainClock.advanceTimeByFrame() }
         }
-        repeat(FRAMES) { composeRule.mainClock.advanceTimeByFrame() }
+        change { state = state.copy(mapSort = ClanMapSort.EasiestToLose) }
         composeRule.onNode(hasContentDescription("Loading")).assertExists()
         assertEquals(before, tabsTop(), 0.5f)
 
-        pending.tryEmit(loadedPage(manyMaps.takeLast(30)))
-        composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.mainClock.advanceTimeByFrame()
-            composeRule.onAllNodesWithText("Map 31").fetchSemanticsNodes().isNotEmpty()
-        }
+        change { isLoading = false }
+        composeRule.onNodeWithText("Map 31").assertExists()
         assertEquals(before, tabsTop(), 0.5f)
     }
 

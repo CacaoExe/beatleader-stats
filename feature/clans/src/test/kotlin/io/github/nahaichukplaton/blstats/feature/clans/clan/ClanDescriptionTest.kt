@@ -172,7 +172,8 @@ class ClanDescriptionTest {
         val start = System.nanoTime()
         plainDescription(raw)
         val millis = (System.nanoTime() - start) / 1_000_000
-        assertTrue(millis < 2_000, "took $millis ms")
+        // Обычно около 0,2 с, но на холодной JVM под нагрузкой доходило до 2,4 с.
+        assertTrue(millis < 5_000, "took $millis ms")
     }
 
     @Test
