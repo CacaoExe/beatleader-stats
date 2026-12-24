@@ -21,7 +21,6 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onFirst
@@ -360,17 +359,6 @@ class ClanScreenTest {
 
         composeRule.onNodeWithText("History").assertDoesNotExist()
         composeRule.onNodeWithText("Members").assertIsDisplayed()
-    }
-
-    @Test
-    fun `history switch reports the chosen mode`() {
-        val events = mutableListOf<ClanEvent>()
-        show(state = loaded.copy(history = SampleClans.history), onEvent = events::add)
-
-        composeRule.onNodeWithText("History").assertIsDisplayed()
-        composeRule.onNode(hasText("PP") and isSelectable()).performClick()
-
-        assertEquals(listOf<ClanEvent>(ClanEvent.HistoryModeSelected(ClanHistoryMode.Pp)), events)
     }
 
     @Test

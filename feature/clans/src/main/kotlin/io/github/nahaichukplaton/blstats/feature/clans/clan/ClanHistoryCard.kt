@@ -1,9 +1,11 @@
 package io.github.nahaichukplaton.blstats.feature.clans.clan
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -14,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -44,6 +47,8 @@ import com.patrykandpatrick.vico.compose.common.vicoTheme
 import com.patrykandpatrick.vico.compose.m3.common.rememberM3VicoTheme
 import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsCard
 import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsSegmentedSwitch
+import io.github.nahaichukplaton.blstats.core.designsystem.component.ShimmerBox
+import io.github.nahaichukplaton.blstats.core.designsystem.component.rememberShimmer
 import io.github.nahaichukplaton.blstats.core.designsystem.format.currentLocale
 import io.github.nahaichukplaton.blstats.core.designsystem.format.formatCount
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.tabularNumbers
@@ -59,13 +64,42 @@ private val ChartHeight = 200.dp
  * История клана: число захваченных карт или PP по дням. График того же вида, что в профиле игрока, но проще: ось X
  * идёт по датам, линия появляется сразу. [points] — не меньше [MinHistoryPoints].
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ClanHistoryCard(
     points: List<ClanChartPoint>,
     mode: ClanHistoryMode,
     onModeSelected: (ClanHistoryMode) -> Unit,
     modifier: Modifier = Modifier,
+) {
+    HistoryCardFrame(mode = mode, onModeSelected = onModeSelected, modifier = modifier) { axisTitle ->
+        HistoryChart(points = points, mode = mode, axisTitle = axisTitle)
+    }
+}
+
+/**
+ * Заглушка на месте [ClanHistoryCard], пока история грузится. Размер ей даёт невидимая карточка без графика, поэтому
+ * высота совпадает при любом размере шрифта и список под ней не сдвигается, когда история приходит.
+ */
+@Composable
+internal fun ClanHistoryPlaceholder(modifier: Modifier = Modifier) {
+    Box(modifier = modifier) {
+        HistoryCardFrame(
+            mode = ClanHistoryMode.Captured,
+            onModeSelected = {},
+            modifier = Modifier.alpha(0f).clearAndSetSemantics {},
+        ) { Spacer(modifier = Modifier.fillMaxWidth().height(ChartHeight)) }
+        ShimmerBox(modifier = Modifier.matchParentSize(), shimmer = rememberShimmer())
+    }
+}
+
+/** Карточка с заголовком, переключателем и подписью оси Y; [chart] получает эту подпись для своего описания. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HistoryCardFrame(
+    mode: ClanHistoryMode,
+    onModeSelected: (ClanHistoryMode) -> Unit,
+    modifier: Modifier = Modifier,
+    chart: @Composable (axisTitle: String) -> Unit,
 ) {
     BlStatsCard(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -108,7 +142,7 @@ internal fun ClanHistoryCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.clearAndSetSemantics {},
             )
-            HistoryChart(points = points, mode = mode, axisTitle = axisTitle)
+            chart(axisTitle)
         }
     }
 }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,8 +46,7 @@ import kotlinx.coroutines.flow.flowOf
 
 private val HeaderPlaceholderHeight = 160.dp
 
-/** Примерная высота карточки истории: пока история грузится, место под неё уже занято, и список не прыгает. */
-private val HistoryPlaceholderHeight = 308.dp
+private const val TabsKey = "tabs"
 
 /**
  * Экран клана по тегу.
@@ -101,6 +101,7 @@ fun ClanScreen(
     val showsHistory = historyPoints == null || historyPoints.size >= MinHistoryPoints
     val tabsIndex = if (showsHistory) 2 else 1
     ScrollToTabsOnChange(listState = listState, tab = state.tab, tabsIndex = tabsIndex)
+    KeepRowsWithoutHistory(listState = listState, showsHistory = showsHistory)
     val header = state.header
     if (header is ClanHeader.Failed) {
         ErrorState(
@@ -139,10 +140,7 @@ fun ClanScreen(
             if (showsHistory) {
                 item(key = "history", contentType = "history") {
                     if (historyPoints == null) {
-                        ShimmerBox(
-                            modifier = Modifier.fillMaxWidth().height(HistoryPlaceholderHeight),
-                            shimmer = rememberShimmer(),
-                        )
+                        ClanHistoryPlaceholder()
                     } else {
                         ClanHistoryCard(
                             points = historyPoints,
@@ -152,7 +150,7 @@ fun ClanScreen(
                     }
                 }
             }
-            item(key = "tabs", contentType = "tabs") { ClanTabs(state = state, onEvent = onEvent) }
+            item(key = TabsKey, contentType = TabsKey) { ClanTabs(state = state, onEvent = onEvent) }
             when (state.tab) {
                 ClanTab.Members -> if (members != null) memberRows(members, onEvent)
                 ClanTab.Maps -> if (maps != null) mapRows(maps, state.mapSort, onEvent)
@@ -173,6 +171,23 @@ private fun ScrollToTabsOnChange(listState: LazyListState, tab: ClanTab, tabsInd
         val isChanged = shownTab != tab
         shownTab = tab
         if (isChanged && listState.firstVisibleItemIndex > tabsIndex) listState.scrollToItem(tabsIndex)
+    }
+}
+
+/**
+ * История не пришла, и заглушка над вкладками пропадает: строки, до которых уже прокрутили, остаются на месте, а сверху
+ * выезжает шапка. Наверху экрана сдвигать нечего, там список просто поднимается.
+ */
+@Composable
+private fun KeepRowsWithoutHistory(listState: LazyListState, showsHistory: Boolean) {
+    var showedHistory by remember { mutableStateOf(showsHistory) }
+    // Эффект срабатывает до измерения списка, поэтому кадра со сдвигом нет, а `layoutInfo` ещё прежний.
+    SideEffect {
+        if (showedHistory && !showsHistory) {
+            val tabs = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == TabsKey }
+            if (tabs != null) listState.requestScrollToItem(index = 1, scrollOffset = -tabs.offset)
+        }
+        showedHistory = showsHistory
     }
 }
 
