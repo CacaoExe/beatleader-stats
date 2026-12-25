@@ -1,5 +1,6 @@
 package io.github.nahaichukplaton.blstats.feature.compare
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import io.github.nahaichukplaton.blstats.core.data.repository.ListPreferencesRepository
 import io.github.nahaichukplaton.blstats.core.data.repository.PinnedComparison
@@ -86,11 +87,13 @@ class CompareViewModelTest {
         pinned: PinnedComparison? = null,
         settle: Boolean = true,
         prefs: ListPreferencesRepository = FakeListPreferencesRepository(),
+        handle: SavedStateHandle = SavedStateHandle(),
     ): CompareViewModel {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         listPrefs = prefs
         pins = FakePinnedComparisonRepository(pinned)
         val viewModel = CompareViewModel(
+            handle,
             countingPlayers,
             FakeMyProfileRepository(myPlayerId),
             pins,
@@ -750,6 +753,95 @@ class CompareViewModelTest {
 
         assertNull(pins.pinned.first())
     }
+
+    @Test
+    fun `a saved pair is restored and compared instead of the pinned one`() = runTest {
+        val handle = SavedStateHandle()
+        viewModel(handle = handle).onEvent(CompareEvent.OpenPair(bob.id, carol().id))
+
+        val state = viewModel(pinned = PinnedComparison(alice.id, bob.id), handle = handle).uiState.value
+
+        assertEquals(bob.id to carol().id, state.pair())
+        assertTrue(state.comparison is ComparisonState.Loaded)
+        assertEquals(PinState.CanPin, state.pin)
+    }
+
+    @Test
+    fun `a pair is restored in the order left by a swap`() = runTest {
+        val handle = SavedStateHandle()
+        val pinned = PinnedComparison(alice.id, bob.id)
+        viewModel(pinned = pinned, handle = handle).onEvent(CompareEvent.SwapPlayers)
+
+        val state = viewModel(pinned = pinned, handle = handle).uiState.value
+
+        assertEquals(bob.id to alice.id, state.pair())
+        assertEquals(bob, (state.comparison as ComparisonState.Loaded).result.playerA)
+    }
+
+    @Test
+    fun `a pair is restored with the replaced player`() = runTest {
+        val handle = SavedStateHandle()
+        val pinned = PinnedComparison(alice.id, bob.id)
+        pick(viewModel(pinned = pinned, handle = handle), CompareSlot.B, carol().id)
+
+        val state = viewModel(pinned = pinned, handle = handle).uiState.value
+
+        assertEquals(alice.id to carol().id, state.pair())
+        assertTrue(state.comparison is ComparisonState.Loaded)
+    }
+
+    @Test
+    fun `only the second slot saved keeps the first one empty`() = runTest {
+        val handle = SavedStateHandle()
+        viewModel(myPlayerId = alice.id, handle = handle).onEvent(CompareEvent.SwapPlayers)
+
+        val state = viewModel(myPlayerId = alice.id, handle = handle).uiState.value
+
+        assertEquals(SlotState.Empty, state.playerA)
+        assertEquals(SlotState.Selected(alice.id, alice), state.playerB)
+        assertEquals(ComparisonState.Idle, state.comparison)
+    }
+
+    @Test
+    fun `a single restored player is loaded when the database does not have it`() = runTest {
+        val handle = SavedStateHandle()
+        players.error = DataError.Network
+        pick(viewModel(handle = handle), CompareSlot.B, bob.id)
+        players.error = null
+
+        val state = viewModel(handle = handle).uiState.value
+
+        assertEquals(SlotState.Selected(bob.id, bob), state.playerB)
+    }
+
+    @Test
+    fun `a player picked right after restoring joins the saved one`() = runTest {
+        val handle = SavedStateHandle()
+        pick(viewModel(handle = handle), CompareSlot.A, bob.id)
+
+        // Процесс умер на экране выбора: игрок приходит сразу после создания модели.
+        val restored = viewModel(pinned = PinnedComparison(alice.id, bob.id), settle = false, handle = handle)
+        pick(restored, CompareSlot.B, carol().id)
+
+        assertEquals(bob.id to carol().id, restored.uiState.value.pair())
+        assertTrue(restored.uiState.value.comparison is ComparisonState.Loaded)
+    }
+
+    @Test
+    fun `route arguments in the same handle are not a saved choice`() = runTest {
+        val handle = SavedStateHandle(mapOf("playerA" to bob.id, "playerB" to carol().id))
+
+        val state = viewModel(pinned = PinnedComparison(alice.id, bob.id), handle = handle).uiState.value
+
+        assertEquals(alice.id to bob.id, state.pair())
+        assertEquals(bob.id, handle.get<String>("playerA"))
+        assertEquals(carol().id, handle.get<String>("playerB"))
+    }
+
+    private fun carol() = alice.copy(id = "76561190000000003", name = "Carol").also(players::setRemotePlayer)
+
+    private fun CompareUiState.pair() =
+        (playerA as? SlotState.Selected)?.playerId to (playerB as? SlotState.Selected)?.playerId
 }
 
 private const val WRITE_DELAY_MILLIS = 1_000L
