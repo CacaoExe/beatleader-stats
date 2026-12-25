@@ -21,7 +21,10 @@ import javax.inject.Singleton
 /**
  * Напоминание закрепить профиль: уведомления включены, но без профиля их не от кого ждать. Первое приходит через
  * сутки после того, как проверка увидела, что профиля нет, дальше не чаще раза в сутки и не больше [MAX_REMINDERS]
- * подряд, только с [FROM_HOUR] до [TO_HOUR] часов по местному времени. Закреплённый профиль начинает счёт заново.
+ * подряд, только с [FROM_HOUR] до [TO_HOUR] часов по местному времени.
+ *
+ * Счёт сбрасывает только закреплённый профиль. Выключенные уведомления убирают напоминание и начинают ожидание суток
+ * заново, но счёт сохраняют: иначе переключатель обходил бы предел.
  *
  * Сбой хранилища только пишется в лог и напоминание не показывает: без отметки оно повторялось бы каждый час.
  */
@@ -51,11 +54,20 @@ class ProfileReminder internal constructor(
         when {
             myProfile.myPlayerId.first() != null -> clear()
             notificationsActive -> remindIfDue()
+            else -> stopWaiting()
         }
     }
 
     /** Профиль закреплён: убирает напоминание из шторки и обнуляет счёт. */
     suspend fun reset() = guarded("Could not reset the profile reminder") { clear() }
+
+    /** Уведомления выключены: убирает напоминание, сутки до следующего пойдут заново после включения. */
+    suspend fun pause() = guarded("Could not pause the profile reminder") { stopWaiting() }
+
+    private suspend fun stopWaiting() {
+        notifier.cancelProfileReminder()
+        dataStore.edit { it.remove(WaitSinceKey) }
+    }
 
     private suspend fun clear() {
         // Сначала шторка: она не должна зависеть от сбоя записи.
@@ -71,8 +83,9 @@ class ProfileReminder internal constructor(
         val saved = dataStore.data.first()
         val waitSince = saved[WaitSinceKey]?.let(Instant::ofEpochMilli)
         val count = saved[CountKey] ?: 0
-        if (waitSince == null) {
-            mark(now, count = 0)
+        // Отметка из будущего: часы перевели назад, ждать до неё можно было бы сколько угодно.
+        if (waitSince == null || waitSince > now) {
+            mark(now, count)
         } else if (isDue(now, waitSince, count) && notifier.canShowProfileReminder()) {
             // Отметка до показа: если она не сохранится, напоминания не будет.
             mark(now, count + 1)

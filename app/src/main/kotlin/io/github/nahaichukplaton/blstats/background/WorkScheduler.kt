@@ -64,7 +64,12 @@ class WorkScheduler @Inject constructor(
     fun startSyncing() {
         subscribe(notificationSettings.settings.map { it.hasActiveTypes }) { active ->
             // Каналы создаём только когда уведомления нужны: на Android 13+ это связано с запросом разрешения.
-            if (active) logFailure(TAG, "creating the channels") { notifier.ensureChannels() }
+            if (active) {
+                logFailure(TAG, "creating the channels") { notifier.ensureChannels() }
+            } else {
+                // Без виджета проверки сейчас снимутся, и убрать напоминание будет некому.
+                profileReminder.pause()
+            }
             sync()
         }
         // Первое значение — то, что виджет уже показывает; перерисовываем только изменения.

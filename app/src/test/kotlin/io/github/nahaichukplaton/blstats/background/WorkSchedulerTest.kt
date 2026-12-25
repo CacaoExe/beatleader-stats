@@ -275,6 +275,26 @@ class WorkSchedulerTest {
         assertEquals(1, notifier.remindersShown)
     }
 
+    /** Без виджета периодическая работа снимается, и проверка уже не придёт. */
+    @Test
+    fun `switching notifications off takes the reminder away and starts its day again`() = runBlocking {
+        settings.setEnabled(true)
+        scheduler.startSyncing()
+        reminder.check(notificationsActive = true)
+        clock.now = clock.now.plus(Duration.ofDays(1))
+        reminder.check(notificationsActive = true)
+        assertTrue(notifier.reminderVisible)
+
+        settings.setEnabled(false)
+
+        assertFalse(notifier.reminderVisible)
+
+        clock.now = clock.now.plus(Duration.ofDays(5))
+        settings.setEnabled(true)
+        reminder.check(notificationsActive = true)
+        assertEquals(1, notifier.remindersShown)
+    }
+
     @Test
     fun `without a widget a new profile does not trigger a check`() = runBlocking {
         scheduler.startSyncing()

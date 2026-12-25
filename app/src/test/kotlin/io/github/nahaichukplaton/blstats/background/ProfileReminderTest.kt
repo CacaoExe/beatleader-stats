@@ -5,6 +5,11 @@ import androidx.datastore.preferences.core.Preferences
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakeMyProfileRepository
 import io.github.nahaichukplaton.blstats.widget.InMemoryPreferences
 import io.github.nahaichukplaton.blstats.widget.MutableTestClock
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -15,6 +20,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ProfileReminderTest {
     private val start = Instant.parse("2026-12-01T12:00:00Z")
     private val clock = MutableTestClock(start)
@@ -138,6 +144,61 @@ class ProfileReminderTest {
     }
 
     @Test
+    fun `switching notifications off starts the day again but keeps the count`() = runTest {
+        val reminder = reminder()
+        reminder.checkAt(start)
+        reminder.checkAt(start.plus(Duration.ofDays(1)))
+        assertEquals(1, notifier.remindersShown)
+
+        reminder.check(notificationsActive = false)
+        assertFalse(notifier.reminderVisible)
+
+        val enabledAgain = start.plus(Duration.ofDays(5))
+        reminder.checkAt(enabledAgain)
+        assertEquals(1, notifier.remindersShown)
+        reminder.checkAt(enabledAgain.plus(Duration.ofDays(1)))
+        assertEquals(2, notifier.remindersShown)
+
+        for (day in 2L..6) reminder.checkAt(enabledAgain.plus(Duration.ofDays(day)))
+        assertEquals(3, notifier.remindersShown)
+    }
+
+    @Test
+    fun `a clock moved back starts the day again but keeps the count`() = runTest {
+        val reminder = reminder()
+        reminder.checkAt(start)
+        reminder.checkAt(start.plus(Duration.ofDays(1)))
+
+        val movedBack = start.minus(Duration.ofDays(30))
+        reminder.checkAt(movedBack)
+        assertEquals(1, notifier.remindersShown)
+        for (day in 1L..6) reminder.checkAt(movedBack.plus(Duration.ofDays(day)))
+
+        assertEquals(3, notifier.remindersShown)
+    }
+
+    /** Закрепление ждёт конца проверки: иначе она показала бы напоминание уже после того, как его убрали. */
+    @Test
+    fun `a profile pinned while the check stores its mark leaves no reminder`() = runTest {
+        val reminder = reminder()
+        reminder.checkAt(start)
+        val gate = CompletableDeferred<Unit>()
+        storage.gate = gate
+        clock.now = start.plus(Duration.ofDays(1))
+        launch { reminder.check(notificationsActive = true) }
+        runCurrent()
+
+        myProfile.setMyPlayerId("1")
+        launch { reminder.reset() }
+        runCurrent()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(1, notifier.remindersShown)
+        assertFalse(notifier.reminderVisible)
+    }
+
+    @Test
     fun `nothing is stored while notifications are off`() = runTest {
         val reminder = reminder()
         clock.now = start
@@ -155,7 +216,11 @@ private class FlakyPreferences(
 ) : DataStore<Preferences> by delegate {
     var failWrites = false
 
+    /** Пока не завершён, запись ждёт. */
+    var gate: CompletableDeferred<Unit>? = null
+
     override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
+        gate?.await()
         if (failWrites) throw IOException("no space left on device")
         return delegate.updateData(transform)
     }
