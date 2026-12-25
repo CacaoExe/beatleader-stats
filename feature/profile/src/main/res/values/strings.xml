@@ -23,6 +23,7 @@
     <string name="profile_chart_description">Chart, %1$s: from %2$s to %3$s</string>
 
     <string name="profile_open_clan">Open clan</string>
+    <string name="profile_compare_with_me">Compare with me</string>
     <string name="profile_pin_my_profile">Pin as my profile</string>
     <string name="profile_unpin_my_profile">Unpin my profile</string>
     <string name="profile_unpinned_message">Profile unpinned</string>

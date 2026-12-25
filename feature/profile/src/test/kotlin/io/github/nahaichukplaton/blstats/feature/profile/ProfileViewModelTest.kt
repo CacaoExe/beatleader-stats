@@ -197,6 +197,29 @@ class ProfileViewModelTest {
     }
 
     @Test
+    fun `nobody to compare with when nothing is pinned or this profile is mine`() = runTest {
+        viewModel().uiState.test { assertNull(awaitIdle().compareWithId) }
+        myProfileRepository.setMyPlayerId(alice.id)
+        viewModel().uiState.test { assertNull(awaitIdle().compareWithId) }
+    }
+
+    @Test
+    fun `another pinned player can be compared with this one until this one is pinned`() = runTest {
+        myProfileRepository.setMyPlayerId(SampleData.bob.id)
+        val viewModel = viewModel()
+
+        viewModel.uiState.test {
+            assertEquals(SampleData.bob.id, awaitIdle().compareWithId)
+
+            viewModel.onEvent(ProfileEvent.ToggleMyProfile)
+
+            val state = awaitItem()
+            assertTrue(state.isMyProfile)
+            assertNull(state.compareWithId)
+        }
+    }
+
+    @Test
     fun `toggling pins the profile and toggling again unpins it`() = runTest {
         val viewModel = viewModel()
         viewModel.uiState.test {

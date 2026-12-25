@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -17,6 +18,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -25,6 +28,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -68,6 +73,7 @@ internal fun ProfileContent(
                 player = player,
                 pinned = state.isMyProfile,
                 onTogglePin = onTogglePin,
+                onCompare = state.compareWithId?.let { myId -> { onEvent(ProfileEvent.CompareWithMe(myId)) } },
                 onOpenClan = { onEvent(ProfileEvent.OpenClan(it)) },
                 modifier = BlockModifier,
             )
@@ -103,6 +109,15 @@ internal fun ProfileContent(
 
 private val ClanTapTarget = 48.dp
 
+private val AvatarSize = 72.dp
+private val HeaderSpacing = 16.dp
+
+/** Место значка в шапке: цель нажатия Material. */
+private val HeaderActionSize = 48.dp
+
+/** Нику нужно не меньше стольких высот его шрифта в ширину, иначе значки встают столбиком. */
+private const val MinNameWidthInFontSizes = 5
+
 /** Блок профиля: 16dp от краёв и 16dp до следующего блока. */
 private val BlockModifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
 
@@ -122,59 +137,96 @@ private fun CachedDataBanner(error: DataError, modifier: Modifier = Modifier) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * Шапка: аватар, ник со страной и кланами, справа значки. [onCompare] — `null`, когда сравнивать не с кем: значка
+ * сравнения тогда нет.
+ */
 @Composable
 private fun ProfileHeader(
     player: Player,
     pinned: Boolean,
     onTogglePin: () -> Unit,
+    onCompare: (() -> Unit)?,
     onOpenClan: (tag: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        AsyncImage(
-            model = player.avatarUrl,
-            contentDescription = stringResource(DsR.string.ds_avatar_description, player.name),
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .size(72.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-        )
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = player.name,
-                style = MaterialTheme.typography.headlineSmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val nameWidth = maxWidth - AvatarSize - HeaderSpacing * 2 - HeaderActionSize * 2
+        // Зависит только от ширины и шрифта, а не от того, виден ли значок сравнения: иначе закрепление меняло бы
+        // раскладку посреди анимации булавки.
+        // Размер берём у шрифта ника: Android увеличивает крупный текст слабее мелкого, свой порог в sp ошибся бы.
+        val nameFontSize = with(LocalDensity.current) { MaterialTheme.typography.headlineSmall.fontSize.toDp() }
+        val stacked = nameWidth < nameFontSize * MinNameWidthInFontSizes
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(HeaderSpacing),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AsyncImage(
+                model = player.avatarUrl,
+                contentDescription = stringResource(DsR.string.ds_avatar_description, player.name),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(AvatarSize)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
             )
-            if (player.country.isNotEmpty()) {
-                Text(
-                    text = "${countryFlagEmoji(player.country)} ${player.country}".trim(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (player.clans.isNotEmpty()) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    val openClanLabel = stringResource(R.string.profile_open_clan)
-                    player.clans.forEach { clan ->
-                        // Плашка ~20dp, а цель нажатия не меньше 48dp: плашка по центру, вид не меняется.
-                        Box(
-                            modifier = Modifier
-                                .heightIn(min = ClanTapTarget)
-                                .widthIn(min = ClanTapTarget)
-                                .clickable(role = Role.Button, onClickLabel = openClanLabel) { onOpenClan(clan.tag) },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            ClanTag(tag = clan.tag, color = parseHexColor(clan.color))
-                        }
+            PlayerIdentity(player = player, onOpenClan = onOpenClan, modifier = Modifier.weight(1f))
+            HeaderActions(pinned = pinned, stacked = stacked, onTogglePin = onTogglePin, onCompare = onCompare)
+        }
+    }
+}
+
+/** Ник, страна и теги кланов. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PlayerIdentity(player: Player, onOpenClan: (tag: String) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = player.name,
+            style = MaterialTheme.typography.headlineSmall,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (player.country.isNotEmpty()) {
+            Text(
+                text = "${countryFlagEmoji(player.country)} ${player.country}".trim(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (player.clans.isNotEmpty()) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                val openClanLabel = stringResource(R.string.profile_open_clan)
+                player.clans.forEach { clan ->
+                    // Плашка ~20dp, а цель нажатия не меньше 48dp: плашка по центру, вид не меняется.
+                    Box(
+                        modifier = Modifier
+                            .heightIn(min = ClanTapTarget)
+                            .widthIn(min = ClanTapTarget)
+                            .clickable(role = Role.Button, onClickLabel = openClanLabel) { onOpenClan(clan.tag) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        ClanTag(tag = clan.tag, color = parseHexColor(clan.color))
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Сравнение и булавка: рядом, а если [stacked] — столбиком. Булавка в одном месте кода, иначе теряла бы анимацию. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HeaderActions(pinned: Boolean, stacked: Boolean, onTogglePin: () -> Unit, onCompare: (() -> Unit)?) {
+    FlowRow(maxItemsInEachRow = if (stacked) 1 else 2) {
+        if (onCompare != null) {
+            IconButton(onClick = onCompare) {
+                Icon(
+                    painter = painterResource(DsR.drawable.ds_ic_compare),
+                    contentDescription = stringResource(R.string.profile_compare_with_me),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
         PinToggleButton(
