@@ -35,14 +35,16 @@ fun NavController.navigateToProfile(playerId: String, navOptions: NavOptions? = 
  * Добавляет экран профиля в граф навигации.
  *
  * @param onOpenClan открыть клан с этим тегом.
+ * @param onCompare открыть сравнение: мой закреплённый игрок и игрок этого профиля.
  * @param scoresSection собирает список скоров под статистикой. Вызывается внутри destination,
  * поэтому её ViewModel получает аргументы этого экрана.
  */
 fun NavGraphBuilder.profileScreen(
     onOpenClan: (tag: String) -> Unit,
+    onCompare: (myPlayerId: String, playerId: String) -> Unit,
     scoresSection: @Composable () -> ProfileSection,
 ) {
     composable<ProfileDestination> {
-        ProfileRoute(onOpenClan = onOpenClan, scoresSection = scoresSection)
+        ProfileRoute(onOpenClan = onOpenClan, onCompare = onCompare, scoresSection = scoresSection)
     }
 }

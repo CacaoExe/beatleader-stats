@@ -66,6 +66,17 @@ private fun ProfileScreenContentPreview() {
 
 @Preview(showBackground = true)
 @Composable
+private fun ProfileScreenComparePreview() {
+    MaterialTheme {
+        ProfileScreen(
+            state = ProfileUiState(playerId = previewPlayer.id, player = previewPlayer, compareWithId = "2"),
+            onEvent = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
 private fun ProfileScreenCachedPreview() {
     MaterialTheme {
         ProfileScreen(

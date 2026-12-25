@@ -14,6 +14,7 @@ import io.github.nahaichukplaton.blstats.core.model.RankHistoryPoint
  * @property error ошибка последнего обновления; `null`, если оно прошло успешно или ещё идёт.
  * @property historyExpanded раскрыта ли карточка истории; выбор один на все профили и переживает перезапуск.
  * @property isMyProfile этот игрок закреплён как «мой профиль».
+ * @property compareWithId мой закреплённый игрок, если это не он; `null` — сравнивать не с кем.
  * @property awards значки и достижения из кэша; их обновление не показывает ошибок.
  */
 data class ProfileUiState(
@@ -25,6 +26,7 @@ data class ProfileUiState(
     val chartMode: ChartMode = ChartMode.Rank,
     val historyExpanded: Boolean = false,
     val isMyProfile: Boolean = false,
+    val compareWithId: String? = null,
     val awards: PlayerAwards = PlayerAwards(),
 ) {
     /** Что показывать на экране. */
@@ -60,4 +62,7 @@ sealed interface ProfileEvent {
 
     /** Нажат тег клана в шапке; обрабатывается навигацией, ViewModel его не видит. */
     data class OpenClan(val tag: String) : ProfileEvent
+
+    /** Сравнить этого игрока с моим закреплённым [myPlayerId]; тоже обрабатывается навигацией. */
+    data class CompareWithMe(val myPlayerId: String) : ProfileEvent
 }

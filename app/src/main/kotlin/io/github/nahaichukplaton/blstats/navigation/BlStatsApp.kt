@@ -182,6 +182,9 @@ fun BlStatsApp(
                 // Общие экраны: открываются и с «Главной» (через лидерборд), и из «Моего профиля».
                 profileScreen(
                     onOpenClan = { tag -> navController.navigateToClan(tag) },
+                    onCompare = { myPlayerId, playerId ->
+                        navController.navigateToCompare(playerAId = myPlayerId, playerBId = playerId)
+                    },
                     scoresSection = {
                         // rememberScoresSection кэширует секцию по обработчику, поэтому он запоминается.
                         val onScoreClick = remember(navController) {

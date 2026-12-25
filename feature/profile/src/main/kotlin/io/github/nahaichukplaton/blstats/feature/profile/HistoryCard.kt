@@ -40,10 +40,10 @@ import com.patrykandpatrick.vico.compose.common.ProvideVicoTheme
 import com.patrykandpatrick.vico.compose.m3.common.rememberM3VicoTheme
 import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsCard
 import io.github.nahaichukplaton.blstats.core.designsystem.format.formatCount
+import io.github.nahaichukplaton.blstats.core.designsystem.format.formatMonthDay
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.tabularNumbers
 import io.github.nahaichukplaton.blstats.core.model.RankHistoryPoint
 import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -57,9 +57,6 @@ private const val MIN_CHART_POINTS = 2
 
 /** Отступ внутри карточки истории, он же между заголовком и графиком. */
 internal val HistoryCardPadding = 12.dp
-
-/** Подпись даты на оси X; `DateTimeFormatter` неизменяем и потокобезопасен, один на все графики. */
-private val ChartDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM").withZone(ZoneOffset.UTC)
 
 /**
  * История ранга и PP. Свёрнутая карточка — одна строка [HistoryHeader], раскрытая — ещё переключатель в этой строке
@@ -142,6 +139,10 @@ internal fun List<RankHistoryPoint>.chartPoints(mode: ChartMode): List<RankHisto
     ChartMode.Pp -> this
 }
 
+/** Дата точки под осью X: день по UTC, как его считает сервер. */
+internal fun RankHistoryPoint.dateLabel(locale: Locale): String =
+    formatMonthDay(timestamp.atOffset(ZoneOffset.UTC).toLocalDate(), locale)
+
 /** Значение точки так, как оно подписано на оси: ранг с решёткой, PP целым числом. */
 internal fun RankHistoryPoint.chartLabel(mode: ChartMode, locale: Locale): String = when (mode) {
     ChartMode.Rank -> ProfileFormat.rank(rank, locale)
@@ -208,10 +209,10 @@ private fun HistoryChart(
         points.first().chartLabel(mode, locale),
         points.last().chartLabel(mode, locale),
     )
-    val dateFormatter = remember(points) {
+    val dateFormatter = remember(points, locale) {
         // Форматтер Vico не должен возвращать пустую строку.
         CartesianValueFormatter { _, x, _ ->
-            points.getOrNull(x.roundToInt())?.let { ChartDateFormatter.format(it.timestamp) } ?: " "
+            points.getOrNull(x.roundToInt())?.dateLabel(locale) ?: " "
         }
     }
 
