@@ -8,6 +8,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import io.github.nahaichukplaton.blstats.R
 import io.github.nahaichukplaton.blstats.core.designsystem.component.BlStatsBackground
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
+import io.github.nahaichukplaton.blstats.core.designsystem.R as DsR
 
 /**
  * Вкладка «Главная»: плитки, которые открывают функции приложения.
@@ -40,7 +41,7 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeEvent) -> Unit, modifier: Modif
         ),
         HomeTileItem(
             title = stringResource(R.string.home_compare),
-            iconRes = R.drawable.ic_home_compare,
+            iconRes = DsR.drawable.ds_ic_compare,
             subtitle = compareSubtitle,
             onClick = { onEvent(HomeEvent.OpenCompare) },
             wide = true,
