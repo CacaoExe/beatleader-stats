@@ -30,7 +30,7 @@ import org.robolectric.annotation.GraphicsMode
 private const val CardTitle = "Find your profile"
 private const val CardText = "Pin it to see your follows, their new scores and your clans."
 private const val CardButton = "Find a player"
-private val TileTitles = listOf("Leaderboard", "Clans", "Following and followers", "Followed Activity", "Compare")
+private val TileTitles = listOf("Leaderboard", "Clans", "Following and followers", "Followed activity", "Compare")
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w393dp-h852dp")

@@ -400,7 +400,7 @@ class ScoreDetailsScreenTest {
         val events = mutableListOf<ScoreDetailsEvent>()
         show(ranked, onEvent = events::add)
 
-        composeRule.onNode(hasText("Map Leaderboard")).performClick()
+        composeRule.onNode(hasText("Map leaderboard")).performClick()
 
         assertEquals(listOf<ScoreDetailsEvent>(ScoreDetailsEvent.OpenMapLeaderboard("1a0b691")), events)
     }
@@ -424,7 +424,7 @@ class ScoreDetailsScreenTest {
         show(ranked.copy(hasReplay = true))
 
         val row = composeRule.onNodeWithTag(ScorePlayerTag).fetchSemanticsNode().boundsInRoot
-        val leaderboard = composeRule.onNode(hasText("Map Leaderboard")).fetchSemanticsNode().boundsInRoot
+        val leaderboard = composeRule.onNode(hasText("Map leaderboard")).fetchSemanticsNode().boundsInRoot
         val highlight = composeRule.onNode(hasText("Watch highlight")).fetchSemanticsNode().boundsInRoot
         assertTrue("the row must be under the map", row.top >= leaderboard.bottom)
         assertTrue("the row must be above the highlight button", row.bottom <= highlight.top)
@@ -557,7 +557,7 @@ class ScoreDetailsScreenTest {
         title.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
         val layout = results.first()
         assertTrue("title must wrap, not be cut", layout.lineCount >= 2 && !layout.hasVisualOverflow)
-        val buttons = listOf(hasText("Map Leaderboard"), hasContentDescription("Share score")).map { matcher ->
+        val buttons = listOf(hasText("Map leaderboard"), hasContentDescription("Share score")).map { matcher ->
             composeRule.onNode(matcher).assertIsDisplayed()
             composeRule.onNode(matcher).fetchSemanticsNode().boundsInRoot
         }

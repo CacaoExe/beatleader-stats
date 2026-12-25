@@ -98,7 +98,7 @@ class HomeScreenTest {
         val clans = composeRule.onNodeWithText("Clans").getBoundsInRoot()
         val compare = composeRule.onNodeWithText("Compare").getBoundsInRoot()
         val follows = composeRule.onNodeWithText("Following and followers").getBoundsInRoot()
-        val activity = composeRule.onNodeWithText("Followed Activity").getBoundsInRoot()
+        val activity = composeRule.onNodeWithText("Followed activity").getBoundsInRoot()
         val rowWidth = 360f - 32f
         val half = (rowWidth - 12f) / 2f
         assertEquals(leaderboard.top.value, clans.top.value, 1f)
@@ -138,7 +138,7 @@ class HomeScreenTest {
     fun followedActivityTileSendsEvent() {
         val events = mutableListOf<HomeEvent>()
         composeRule.setContent { BlStatsTheme { HomeScreen(HomeUiState(), { events += it }) } }
-        composeRule.onNodeWithText("Followed Activity").performClick()
+        composeRule.onNodeWithText("Followed activity").performClick()
         assertEquals(listOf<HomeEvent>(HomeEvent.OpenFollowedActivity), events)
     }
 

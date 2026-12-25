@@ -53,7 +53,7 @@
     <string name="score_played_at">Played: %1$s</string>
 
     <string name="score_highlight">Watch highlight</string>
-    <string name="score_map_leaderboard">Map Leaderboard</string>
+    <string name="score_map_leaderboard">Map leaderboard</string>
     <string name="score_open_profile">Open profile</string>
     <string name="score_view_profile">View profile</string>
     <string name="score_player_loading">Loading player</string>

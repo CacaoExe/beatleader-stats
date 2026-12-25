@@ -4,7 +4,7 @@
     <string name="compare_slot_b">Player B</string>
     <string name="compare_slot_choose">Tap to choose</string>
     <string name="compare_swap">Swap players</string>
-    <string name="compare_view_profile">View Profile</string>
+    <string name="compare_view_profile">View profile</string>
     <string name="compare_pin">Pin comparison</string>
     <string name="compare_unpin">Unpin comparison</string>
     <string name="compare_add_widget">Add widget</string>
