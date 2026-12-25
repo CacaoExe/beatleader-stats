@@ -46,7 +46,7 @@
 | Детали скора | `ScoreDetailsDestination` | `:feature:scores` `details/` | `ScoreRepository`, `PlayerRepository` (строка игрока, она открывает профиль, и ник для «Поделиться») |
 | Лидерборд карты (строка открывает скор, аватар — профиль) | `MapLeaderboardDestination` | `:feature:scores` `board/` | `MapLeaderboardRepository`; «Your place» и страна — `ScoreRepository`, `PlayerRepository`, `MyProfileRepository` |
 | Хайлайт и реплей | `HighlightDestination` | `:feature:highlights`, реплей в WebView | `PreviewRepository`, `replay.beatleader.com` |
-| Сравнение | `CompareDestination` | `:feature:compare`, граф в `:app` `navigation/CompareNavigation.kt` | `ComparePlayersUseCase` поверх `PlayerRepository` и `ScoreRepository`; `PinnedComparisonRepository`, `MyProfileRepository`, `ListPreferencesRepository` |
+| Сравнение | `CompareDestination` | `:feature:compare`, граф в `:app` `navigation/CompareNavigation.kt`; с парой в маршруте (виджет, «Compare with me») оно временное: новая запись стека поверх обычного, после «Назад» забывается | `ComparePlayersUseCase` поверх `PlayerRepository` и `ScoreRepository`; `PinnedComparisonRepository`, `MyProfileRepository`, `ListPreferencesRepository` |
 | Выбор игрока для сравнения | `ComparePickDestination` | `SearchRoute` из `:feature:search`, граф в `CompareNavigation.kt` | как у поиска, но рейтинг без страниц: только первые 50 игроков |
 | Рейтинг кланов | `ClanRankingDestination` | `:feature:clans` `ranking/`; вкладка «My clans» без закреплённого профиля ведёт в лидерборд | `ClanRepository`, `MyProfileRepository`, `ListPreferencesRepository` |
 | Клан | `ClanDestination` | `:feature:clans` `clan/` | `ClanRepository`, `ListPreferencesRepository` |

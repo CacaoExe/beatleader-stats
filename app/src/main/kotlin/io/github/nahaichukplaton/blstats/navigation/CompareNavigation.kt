@@ -30,11 +30,8 @@ fun NavGraphBuilder.compareScreens(navController: NavController) {
         val pickedB by handle.getStateFlow<String?>(pickedPlayerKey(CompareSlot.B.name), null)
             .collectAsStateWithLifecycle()
 
-        val route = entry.toRoute<CompareDestination>()
-        val a = route.playerA
-        val b = route.playerB
         CompareRoute(
-            initialPair = if (a != null && b != null) a to b else null,
+            initialPair = entry.toRoute<CompareDestination>().pair,
             pickedPlayers = buildMap {
                 pickedA?.let { put(CompareSlot.A, it) }
                 pickedB?.let { put(CompareSlot.B, it) }
@@ -66,9 +63,18 @@ internal fun NavController.finishPlayerPick(slot: String, playerId: String) {
 }
 
 /**
- * Открывает сравнение пары [playerAId] и [playerBId] (по ссылке виджета или из чужого профиля), даже если другое
- * сравнение уже открыто.
+ * Открывает временное сравнение пары [playerAId] и [playerBId] (виджет или «Compare with me» в чужом профиле).
+ *
+ * Каждый раз это новая запись стека: экран берёт пару из маршрута один раз, и смена аргументов открытой записи
+ * (`launchSingleTop`) оставила бы на нём прежнюю пару. Временное сравнение на экране заменяется, чтобы стек не рос,
+ * а обычное остаётся под новым со своим выбором.
  */
 fun NavController.navigateToCompare(playerAId: String, playerBId: String) {
-    navigate(CompareDestination(playerAId, playerBId)) { launchSingleTop = true }
+    val top = currentBackStackEntry
+    val replacesTop = top?.destination?.hasRoute<CompareDestination>() == true &&
+        top.toRoute<CompareDestination>().pair != null
+    navigate(CompareDestination(playerAId, playerBId)) {
+        // Снимается только верхняя запись: обычное сравнение под временным не трогаем.
+        if (replacesTop) popUpTo<CompareDestination> { inclusive = true }
+    }
 }
