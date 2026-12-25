@@ -12,6 +12,8 @@ import io.github.nahaichukplaton.blstats.core.model.Player
  * пустой ([SearchResults.Idle]).
  * @property topPlayers рейтинг игроков: на лидерборде страница [page], при выборе игрока верх мирового. Показывается
  * под подписками, тоже только при пустом запросе.
+ * @property myPlayerId ID закреплённого профиля: его строка в рейтинге помечена «You». `null` — профиль не закреплён;
+ * при выборе игрока для сравнения не заполняется.
  * @property myCountry код страны закреплённого профиля (`FR`); `null` — профиль не закреплён или страна неизвестна:
  * переключатель «мировой / страна» скрыт. Заполняется только на лидерборде.
  * @property rankingScope выбранный рейтинг. Страна действует, лишь пока известна [myCountry]: см. [countryRanking].
@@ -26,6 +28,7 @@ data class SearchUiState(
     val results: SearchResults = SearchResults.Idle,
     val following: FollowingSuggestions = FollowingSuggestions.Loading,
     val topPlayers: TopPlayers = TopPlayers.Loading,
+    val myPlayerId: String? = null,
     val myCountry: String? = null,
     val rankingScope: RankingScope = RankingScope.Global,
     val rankingPending: Boolean = false,

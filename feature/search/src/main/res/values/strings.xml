@@ -42,8 +42,8 @@
     <string name="follows_no_profile_description">Follows are taken from your pinned profile. Open your profile and tap the pin icon.</string>
     <!-- Кнопка пустого экрана без профиля: подписки и активность -->
     <string name="follows_find_player">Find a player</string>
-    <string name="follows_empty_following">The pinned player does not follow anyone yet</string>
-    <string name="follows_empty_followers">The pinned player has no followers yet</string>
+    <string name="follows_empty_following">You do not follow anyone yet</string>
+    <string name="follows_empty_followers">You have no followers yet</string>
 
     <string name="followed_tab_scores">Scores</string>
     <string name="followed_tab_ranking">Ranking</string>

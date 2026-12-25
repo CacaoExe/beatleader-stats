@@ -42,11 +42,13 @@ import io.github.nahaichukplaton.blstats.core.designsystem.R as DsR
  * Экран профиля с подключённой ViewModel.
  *
  * @param onOpenClan открыть клан с этим тегом: нажат тег клана в шапке.
+ * @param onCompare открыть сравнение моего закреплённого игрока с игроком этого профиля.
  * @param scoresSection собирает список скоров под статистикой.
  */
 @Composable
 fun ProfileRoute(
     onOpenClan: (tag: String) -> Unit,
+    onCompare: (myPlayerId: String, playerId: String) -> Unit,
     scoresSection: @Composable () -> ProfileSection,
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = hiltViewModel(),
@@ -57,6 +59,7 @@ fun ProfileRoute(
         onEvent = { event ->
             when (event) {
                 is ProfileEvent.OpenClan -> onOpenClan(event.tag)
+                is ProfileEvent.CompareWithMe -> onCompare(event.myPlayerId, state.playerId)
                 else -> viewModel.onEvent(event)
             }
         },

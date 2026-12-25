@@ -194,7 +194,11 @@ private fun Suggestions(
     val following = state.following
     val topPlayers = state.topPlayers
     val onRetry = { onEvent(SearchEvent.RetrySuggestions) }
-    val ranking = RankingSection(title = rankingTitle(state), countryRanking = state.countryRanking)
+    val ranking = RankingSection(
+        title = rankingTitle(state),
+        countryRanking = state.countryRanking,
+        myPlayerId = state.myPlayerId,
+    )
     // У каждой страницы рейтинга своя прокрутка: новая страница начинается сверху, а возврат из профиля и поворот
     // место не сбрасывают.
     val listState = rememberSaveable(state.page, state.countryRanking, saver = LazyListState.Saver) { LazyListState() }
@@ -301,6 +305,7 @@ private fun LazyListScope.topPlayersSection(
                     onClick = { onPlayerClick(player.id) },
                     modifier = Modifier.fillMaxWidth(),
                     countryRank = ranking.countryRanking,
+                    isMe = player.id == ranking.myPlayerId,
                 )
             }
         }
@@ -343,8 +348,8 @@ private fun LoadingList() {
     }
 }
 
-/** Заголовок раздела рейтинга и то, показывать ли в строках место в стране. */
-private data class RankingSection(val title: String?, val countryRanking: Boolean)
+/** Заголовок раздела рейтинга, показывать ли в строках место в стране и чья строка помечена «You». */
+private data class RankingSection(val title: String?, val countryRanking: Boolean, val myPlayerId: String?)
 
 /** Название раздела с рейтингом: «Global ranking» или «France ranking»; `null`, пока рейтинг не определён. */
 @Composable

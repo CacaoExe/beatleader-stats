@@ -65,7 +65,10 @@ internal fun NavController.finishPlayerPick(slot: String, playerId: String) {
     popBackStack()
 }
 
-/** Открывает сравнение пары [playerAId] и [playerBId] (по ссылке виджета), даже если другое сравнение уже открыто. */
+/**
+ * Открывает сравнение пары [playerAId] и [playerBId] (по ссылке виджета или из чужого профиля), даже если другое
+ * сравнение уже открыто.
+ */
 fun NavController.navigateToCompare(playerAId: String, playerBId: String) {
     navigate(CompareDestination(playerAId, playerBId)) { launchSingleTop = true }
 }

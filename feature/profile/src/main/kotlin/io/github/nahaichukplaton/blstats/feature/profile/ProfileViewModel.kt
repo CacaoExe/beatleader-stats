@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -58,8 +57,8 @@ class ProfileViewModel @Inject constructor(
         playerRepository.observeRankHistory(playerId),
         refreshState,
         combine(chartMode, historyExpanded, awardsRepository.observeAwards(playerId), ::Triple),
-        myProfileRepository.myPlayerId.map { it == playerId },
-    ) { player, history, refresh, (mode, expanded, awards), isMyProfile ->
+        myProfileRepository.myPlayerId,
+    ) { player, history, refresh, (mode, expanded, awards), myPlayerId ->
         ProfileUiState(
             playerId = playerId,
             player = player,
@@ -68,7 +67,8 @@ class ProfileViewModel @Inject constructor(
             error = refresh.error,
             chartMode = mode,
             historyExpanded = expanded,
-            isMyProfile = isMyProfile,
+            isMyProfile = myPlayerId == playerId,
+            compareWithId = myPlayerId?.takeIf { it != playerId },
             awards = awards,
         )
     }.stateIn(
@@ -93,7 +93,7 @@ class ProfileViewModel @Inject constructor(
             is ProfileEvent.ChartModeSelected -> chartMode.value = event.mode
             is ProfileEvent.HistoryExpandedChanged -> changeHistoryExpanded(event.expanded)
             ProfileEvent.ToggleMyProfile -> toggleMyProfile()
-            is ProfileEvent.OpenClan -> Unit
+            is ProfileEvent.OpenClan, is ProfileEvent.CompareWithMe -> Unit
         }
     }
 

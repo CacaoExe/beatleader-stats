@@ -36,11 +36,13 @@ internal val SearchDebounce = 400.milliseconds
 
 /**
  * @property sort выбранная сортировка.
+ * @property sortPending сохранённая сортировка ещё не прочитана: [sort] пока не настоящая, её подпись не показывается.
  * @property query текст в поле поиска как его ввёл пользователь, до обрезки и задержки.
  */
 data class ScoresUiState(
-    val sort: ScoreSort = ScoreSort.Top,
+    val sort: ScoreSort = ScoreSort.Recent,
     val query: String = "",
+    val sortPending: Boolean = false,
 )
 
 sealed interface ScoresEvent {
@@ -58,20 +60,15 @@ class ScoresViewModel @Inject constructor(
         "playerId is missing"
     }
 
-    private val _uiState = MutableStateFlow(ScoresUiState())
+    private val _uiState = MutableStateFlow(ScoresUiState(sortPending = true))
     val uiState: StateFlow<ScoresUiState> = _uiState.asStateFlow()
-
-    /** Пока `false`, список не запрашивается: ждём сохранённую сортировку, чтобы не грузить дважды. */
-    private val sortRestored = MutableStateFlow(false)
-    private var sortChosenByUser = false
 
     init {
         viewModelScope.launch {
             val name = listPreferences.sortName(SortScope.Scores).first()
-            val saved = ScoreSort.entries.firstOrNull { it.name == name } ?: ScoreSort.Top
+            val saved = ScoreSort.entries.firstOrNull { it.name == name } ?: ScoreSort.Recent
             // Выбор пользователя, сделанный до чтения, важнее сохранённого.
-            if (!sortChosenByUser) _uiState.update { it.copy(sort = saved) }
-            sortRestored.value = true
+            _uiState.update { if (it.sortPending) it.copy(sort = saved, sortPending = false) else it }
         }
     }
 
@@ -87,7 +84,8 @@ class ScoresViewModel @Inject constructor(
             .map { it.query.trim().ifEmpty { null } }
             .distinctUntilChanged()
             .debounce { if (it == null) 0 else SearchDebounce.inWholeMilliseconds },
-        sortRestored.filter { it }.flatMapLatest { _uiState.map { state -> state.sort } }.distinctUntilChanged(),
+        // Ждём сохранённую сортировку, чтобы не грузить список дважды.
+        _uiState.filter { !it.sortPending }.map { it.sort }.distinctUntilChanged(),
     ) { search, sort -> sort to search }
         .distinctUntilChanged()
         .flatMapLatest { (sort, search) -> scoreRepository.observeScores(playerId, sort, search) }
@@ -96,8 +94,7 @@ class ScoresViewModel @Inject constructor(
     fun onEvent(event: ScoresEvent) {
         when (event) {
             is ScoresEvent.SortSelected -> {
-                sortChosenByUser = true
-                _uiState.update { it.copy(sort = event.sort) }
+                _uiState.update { it.copy(sort = event.sort, sortPending = false) }
                 // Запись доводим до конца, даже если экран закрыли сразу после выбора.
                 viewModelScope.launch {
                     withContext(NonCancellable) { listPreferences.setSortName(SortScope.Scores, event.sort.name) }

@@ -4,6 +4,7 @@ import io.github.nahaichukplaton.blstats.core.model.ClanHistoryPoint
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.time.Instant
+import java.util.Locale
 
 class ClanHistoryPointsTest {
     private fun point(time: String, captured: Int = 1) = ClanHistoryPoint(
@@ -39,7 +40,7 @@ class ClanHistoryPointsTest {
         listOf("2026-12-19T23:58:00Z", "2026-12-20T00:02:00Z").forEach { first ->
             val points = listOf(point(first), point("2026-12-22T00:01:00Z")).chartPoints()
 
-            assertEquals(listOf("20.12", "22.12"), points.map { points.dateLabel(it.day) }, first)
+            assertEquals(listOf("Dec 20", "Dec 22"), points.map { points.dateLabel(it.day, Locale.ENGLISH) }, first)
         }
     }
 

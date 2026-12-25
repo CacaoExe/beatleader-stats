@@ -42,6 +42,13 @@ class HistoryChartPointsTest {
     }
 
     @Test
+    fun `date label is the month and the day in UTC`() {
+        val lateEvening = point(day = 0, rank = 1, pp = 1.0).copy(timestamp = Instant.parse("2026-11-07T23:59:00Z"))
+
+        assertEquals("Nov 7", lateEvening.dateLabel(Locale.ENGLISH))
+    }
+
+    @Test
     fun `spoken chart values match the axis labels`() {
         val point = point(day = 2, rank = 54_000, pp = 1200.4)
 

@@ -12,7 +12,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -116,7 +118,7 @@ internal fun LazyListScope.scoresSectionItems(
             selected = state.sort,
             label = { stringResource(it.labelRes()) },
             onSelect = { onEvent(ScoresEvent.SortSelected(it)) },
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier = Modifier.padding(horizontal = 16.dp).hiddenWhile(state.sortPending),
         )
     }
     val refresh = scores.loadState.refresh
@@ -143,6 +145,20 @@ internal fun LazyListScope.scoresSectionItems(
         ScoresSectionKind.List -> scoreItems(scores = scores, sort = state.sort, onScoreClick = onScoreClick)
     }
 }
+
+/**
+ * Держит место под содержимое, но не размещает его: оно не рисуется, не озвучивается и не нажимается. Подпись не
+ * мигает, а список не прыгает.
+ */
+private fun Modifier.hiddenWhile(pending: Boolean): Modifier =
+    if (pending) {
+        clearAndSetSemantics { }.layout { measurable, constraints ->
+            val placeable = measurable.measure(constraints)
+            layout(placeable.width, placeable.height) { }
+        }
+    } else {
+        this
+    }
 
 private fun LazyListScope.scoreItems(
     scores: LazyPagingItems<Score>,
