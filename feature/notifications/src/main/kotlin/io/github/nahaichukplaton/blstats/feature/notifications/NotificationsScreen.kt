@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -60,6 +61,8 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import io.github.nahaichukplaton.blstats.core.designsystem.R as DsR
+
+internal const val NewDotTag = "new-notification-dot"
 
 /**
  * История уведомлений.
@@ -260,8 +263,23 @@ private fun NotificationCard(row: NotificationRow, onClick: () -> Unit) {
                 )
                 Stats(row.record, onGlow = row.isNew)
             }
+            if (row.isNew) NewDot(Modifier.align(Alignment.Top))
         }
     }
+}
+
+/**
+ * Точка у нового уведомления. Только для глаз: TalkBack читает «New» из состояния карточки. Стоит в ряду последней,
+ * поэтому текст под неё не заходит. `primary` на правом крае свечения даёт больше 3:1 во всех темах.
+ */
+@Composable
+private fun NewDot(modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .size(8.dp)
+            .background(MaterialTheme.colorScheme.primary, CircleShape)
+            .testTag(NewDotTag),
+    )
 }
 
 @Composable
