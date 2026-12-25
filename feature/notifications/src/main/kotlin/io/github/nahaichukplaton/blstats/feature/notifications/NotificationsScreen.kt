@@ -394,7 +394,7 @@ private fun NotificationsNoProfilePreview() {
     BlStatsTheme {
         BlStatsBackground {
             NotificationsScreen(
-                state = NotificationsUiState(isLoading = false, profilePinned = false),
+                state = NotificationsUiState(isLoading = false, showPinHint = true),
                 onEvent = {},
             )
         }

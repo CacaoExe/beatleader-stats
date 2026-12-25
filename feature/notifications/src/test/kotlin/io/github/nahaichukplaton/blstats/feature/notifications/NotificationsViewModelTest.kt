@@ -202,6 +202,22 @@ class NotificationsViewModelTest {
         assertFalse(viewModel.uiState.value.showPinHint)
     }
 
+    /** Все виды выключены: закреплённый профиль ничего бы не дал. */
+    @Test
+    fun `there is no pin hint while every type is off`() = runTest(dispatcher) {
+        val viewModel = viewModel(
+            FakeNotificationHistoryRepository(),
+            NotificationSettings(enabled = true, types = emptySet()),
+            myProfile = FakeMyProfileRepository(null),
+        )
+        collect(viewModel)
+
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.showPinHint)
+        assertTrue(viewModel.uiState.value.notificationsEnabled)
+    }
+
     @Test
     fun `it is loading and shows no hint until the profile is read`() = runTest(dispatcher) {
         val myProfile = SlowMyProfile()

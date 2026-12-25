@@ -57,18 +57,20 @@ class NotificationsViewModel internal constructor(
      */
     val uiState: StateFlow<NotificationsUiState> = combine(
         history.observe(),
-        combine(settings.settings, myProfile.myPlayerId) { current, myId -> current.enabled to (myId != null) },
+        combine(settings.settings, myProfile.myPlayerId) { current, myId ->
+            current.enabled to (current.hasActiveTypes && myId == null)
+        },
         previousSeen,
         confirmingClear,
         clockTick,
-    ) { records, (notificationsEnabled, profilePinned), capture, confirming, _ ->
+    ) { records, (notificationsEnabled, showPinHint), capture, confirming, _ ->
         val zoneNow = zone()
         NotificationsUiState(
             isLoading = capture == null,
             today = clock.instant().atZone(zoneNow).toLocalDate(),
             days = groupByDay(records, capture?.seenAt, zoneNow),
             notificationsEnabled = notificationsEnabled,
-            profilePinned = profilePinned,
+            showPinHint = showPinHint,
             confirmingClear = confirming,
         )
     }.stateIn(viewModelScope, SharingStarted.Lazily, NotificationsUiState())

@@ -209,13 +209,12 @@ class NotificationsScreenTest {
         "Find a player",
     )
 
-    private fun withoutProfile(days: List<DayGroup> = emptyList(), notificationsEnabled: Boolean = true) =
+    private fun withoutProfile(days: List<DayGroup> = emptyList()) =
         NotificationsUiState(
             isLoading = false,
             today = today,
             days = days,
-            notificationsEnabled = notificationsEnabled,
-            profilePinned = false,
+            showPinHint = true,
         )
 
     @Test
@@ -242,14 +241,6 @@ class NotificationsScreenTest {
         composeRule.onNodeWithText("Find a player").performClick()
 
         assertEquals(listOf<NotificationsEvent>(NotificationsEvent.FindPlayer), events)
-    }
-
-    @Test
-    fun `with notifications off a missing profile changes nothing`() {
-        show(withoutProfile(notificationsEnabled = false))
-
-        composeRule.onNodeWithText("Open settings").assertIsDisplayed()
-        pinTexts.forEach { composeRule.onNodeWithText(it).assertDoesNotExist() }
     }
 
     @Test
