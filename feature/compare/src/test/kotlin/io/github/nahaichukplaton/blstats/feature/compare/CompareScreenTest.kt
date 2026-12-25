@@ -239,7 +239,7 @@ class CompareScreenTest {
     }
 
     @Test
-    fun `View Profile button sits inside its own player card`() {
+    fun `View profile button sits inside its own player card`() {
         show(loadedState())
 
         listOf(CompareSlotATag, CompareSlotBTag).forEach { tag ->
@@ -248,7 +248,7 @@ class CompareScreenTest {
                 useUnmergedTree = true,
             ).assertExists()
             composeRule.onNode(
-                hasText("View Profile") and hasAnyAncestor(hasTestTag(tag)),
+                hasText("View profile") and hasAnyAncestor(hasTestTag(tag)),
                 useUnmergedTree = true,
             ).assertExists()
         }
@@ -272,10 +272,10 @@ class CompareScreenTest {
     }
 
     @Test
-    fun `no View Profile buttons while the comparison is loading`() {
+    fun `no View profile buttons while the comparison is loading`() {
         show(loadedState().copy(comparison = ComparisonState.Loading))
 
-        composeRule.onAllNodesWithText("View Profile").assertCountEquals(0)
+        composeRule.onAllNodesWithText("View profile").assertCountEquals(0)
         composeRule.onAllNodesWithTag(CardActionDividerTag, useUnmergedTree = true).assertCountEquals(0)
     }
 
@@ -310,20 +310,20 @@ class CompareScreenTest {
     }
 
     @Test
-    fun `an empty slot has no View Profile button`() {
+    fun `an empty slot has no View profile button`() {
         val state = loadedState().copy(playerB = SlotState.Empty)
         show(state)
 
-        composeRule.onAllNodesWithText("View Profile").assertCountEquals(1)
+        composeRule.onAllNodesWithText("View profile").assertCountEquals(1)
         composeRule.onAllNodesWithTag(CardActionDividerTag, useUnmergedTree = true).assertCountEquals(1)
     }
 
     @Test
-    fun `View Profile buttons open the profile of their own player`() {
+    fun `View profile buttons open the profile of their own player`() {
         show(loadedState())
 
-        composeRule.onAllNodesWithText("View Profile")[0].performClick()
-        composeRule.onAllNodesWithText("View Profile")[1].performClick()
+        composeRule.onAllNodesWithText("View profile")[0].performClick()
+        composeRule.onAllNodesWithText("View profile")[1].performClick()
 
         assertEquals(listOf<CompareEvent>(CompareEvent.OpenProfile("1"), CompareEvent.OpenProfile("2")), events)
     }

@@ -143,6 +143,36 @@ class SearchScreenCountryTest {
 
         composeRule.onNodeWithText("#1,234 · 20,000.00pp").assertIsDisplayed()
     }
+
+    @Test
+    fun `my row is marked in the global ranking`() {
+        show(leaderboard().copy(myPlayerId = frenchman.id))
+
+        composeRule.onNodeWithText("You").assertIsDisplayed()
+    }
+
+    @Test
+    fun `my row is marked in the country ranking`() {
+        show(leaderboard(scope = RankingScope.Country).copy(myPlayerId = frenchman.id))
+
+        composeRule.onNodeWithText("France ranking").assertIsDisplayed()
+        composeRule.onNodeWithText("You").assertIsDisplayed()
+    }
+
+    @Test
+    fun `rows of other players are not marked`() {
+        show(leaderboard().copy(myPlayerId = "2"))
+
+        assertEquals(0, texts("You").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun `search results do not mark my row`() {
+        val found = SearchResults.Loaded(listOf(frenchman))
+        show(leaderboard(query = "pie", results = found).copy(myPlayerId = frenchman.id))
+
+        assertEquals(0, texts("You").fetchSemanticsNodes().size)
+    }
 }
 
 /** Ширина текста меряется только в NATIVE: в LEGACY Robolectric меряет текст фиктивно. */

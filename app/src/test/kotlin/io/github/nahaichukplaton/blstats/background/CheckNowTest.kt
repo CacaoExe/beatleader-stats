@@ -69,6 +69,7 @@ class CheckNowTest {
             FakePinnedComparisonRepository(),
             FakeThemeRepository(),
             FakeAlertNotifier(),
+            testProfileReminder(),
             Dispatchers.Unconfined,
         )
     }

@@ -13,10 +13,10 @@ import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -159,8 +159,8 @@ class MapLeaderboardScreenTest {
         show()
 
         composeRule.onAllNodes(hasTestTag(MyEntryTag), useUnmergedTree = true).assertCountEquals(1)
-        val mine = composeRule.onNodeWithTag(MyEntryTag, useUnmergedTree = true)
-        assertTrue(mine.fetchSemanticsNode().config.contains(SemanticsProperties.StateDescription))
+        inside(MyEntryTag, "You").assertCountEquals(1)
+        composeRule.onAllNodes(hasText("You"), useUnmergedTree = true).assertCountEquals(1)
         inside(MyEntryTag, "Alice", substring = true).assertCountEquals(1)
     }
 
@@ -207,6 +207,7 @@ class MapLeaderboardScreenTest {
         composeRule.onNodeWithText("97.12%").assertExists()
     }
 
+    private val aliceText = "\uD83C\uDDFA\uD83C\uDDE6 Alice"
     private val bobText = "\uD83C\uDDEB\uD83C\uDDF7 Bob"
 
     private fun avatarOf(name: String) = composeRule.onNode(hasContentDescription("Open profile of $name"))
@@ -268,8 +269,11 @@ class MapLeaderboardScreenTest {
     fun `my row says it is mine together with its action`() {
         show()
 
-        val mine = composeRule.onNode(hasStateDescription("You")).fetchSemanticsNode().config
+        val mine = composeRule.onNode(hasText("You") and hasClickAction()).fetchSemanticsNode().config
         assertEquals("Open score", mine[SemanticsActions.OnClick].label)
+        // «You» читается один раз: текстом, без повтора в описании состояния.
+        assertEquals(1, mine[SemanticsProperties.Text].count { it.text == "You" })
+        assertFalse(mine.contains(SemanticsProperties.StateDescription))
     }
 
     @Test
@@ -403,5 +407,34 @@ class MapLeaderboardScreenTest {
             assertTrue("$tag must fit the screen: $bounds", bounds.left >= 0f && bounds.right <= root.right)
         }
         assertTrue(composeRule.onAllNodes(hasText("97.12%"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+    }
+
+    private fun boundsOf(text: String) =
+        composeRule.onNodeWithText(text, useUnmergedTree = true).getUnclippedBoundsInRoot()
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `You stands beside my name and does not change the row height`() {
+        show()
+
+        val name = boundsOf(aliceText)
+        val you = boundsOf("You")
+        assertTrue("$you is not beside $name", you.left > name.right && you.top < name.bottom)
+        composeRule.onNode(hasText("You") and hasClickAction()).assertHeightIsEqualTo(56.dp)
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h800dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `You moves under a long name at 320dp with double font`() {
+        val long = alice.copy(name = "A Very Long Player Name That Never Fits")
+        show(data = PagingData.from(listOf(entry(1, long), entry(2, bob))), fontScale = 2f)
+
+        val name = composeRule.onNodeWithText("A Very Long", substring = true, useUnmergedTree = true)
+            .getUnclippedBoundsInRoot()
+        val you = boundsOf("You")
+        assertTrue("$you is not under $name", you.top >= name.bottom)
+        // Карточка кончается в 16 dp от края, внутри ещё 12 dp: ник занимает всё место до них.
+        assertEquals(292f, name.right.value, 3f)
     }
 }

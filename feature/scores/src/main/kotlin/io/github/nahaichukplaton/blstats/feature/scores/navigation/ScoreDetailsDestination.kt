@@ -32,7 +32,7 @@ fun NavController.navigateToScoreDetails(scoreId: Long, navOptions: NavOptions? 
  * Добавляет экран деталей скора в граф навигации.
  *
  * @param onOpenHighlight нажата кнопка «Хайлайт»; аргументы — ID скора и hash его карты.
- * @param onOpenMapLeaderboard нажата кнопка «Map Leaderboard»; аргумент — ID лидерборда.
+ * @param onOpenMapLeaderboard нажата кнопка «Map leaderboard»; аргумент — ID лидерборда.
  * @param onOpenPlayer нажата строка игрока; аргумент — ID автора скора.
  */
 fun NavGraphBuilder.scoreDetailsScreen(

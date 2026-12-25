@@ -68,7 +68,7 @@ sealed interface ScoreDetailsEvent {
     /** Нажата кнопка «Хайлайт» у скора [scoreId] на карте [mapHash]; обрабатывается навигацией. */
     data class OpenHighlight(val scoreId: Long, val mapHash: String) : ScoreDetailsEvent
 
-    /** Нажата кнопка «Map Leaderboard»: лидерборд [leaderboardId]; обрабатывается навигацией. */
+    /** Нажата кнопка «Map leaderboard»: лидерборд [leaderboardId]; обрабатывается навигацией. */
     data class OpenMapLeaderboard(val leaderboardId: String) : ScoreDetailsEvent
 
     /** Нажата строка игрока [playerId]; обрабатывается навигацией. */

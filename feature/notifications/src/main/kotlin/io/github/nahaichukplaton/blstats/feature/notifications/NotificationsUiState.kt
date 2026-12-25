@@ -15,6 +15,7 @@ data class DayGroup(val date: LocalDate, val rows: List<NotificationRow>)
  * @property isLoading пока не прочитана отметка предыдущего просмотра и не пришёл первый список.
  * @property today сегодняшний день: от него зависят подписи «Today» и «Yesterday».
  * @property notificationsEnabled главный переключатель уведомлений в настройках.
+ * @property showPinHint включён хотя бы один вид уведомлений, но они не придут, пока профиль не закреплён.
  * @property confirmingClear открыт диалог подтверждения очистки.
  */
 data class NotificationsUiState(
@@ -22,6 +23,7 @@ data class NotificationsUiState(
     val today: LocalDate = LocalDate.ofEpochDay(0),
     val days: List<DayGroup> = emptyList(),
     val notificationsEnabled: Boolean = true,
+    val showPinHint: Boolean = false,
     val confirmingClear: Boolean = false,
 ) {
     val isEmpty: Boolean get() = days.isEmpty()
@@ -32,6 +34,9 @@ sealed interface NotificationsEvent {
 
     /** Кнопка пустого экрана при выключенных уведомлениях: открыть настройки приложения. */
     data object OpenSettings : NotificationsEvent
+
+    /** Кнопка подсказки без закреплённого профиля: открыть поиск игрока. */
+    data object FindPlayer : NotificationsEvent
 
     data object ClearAllClicked : NotificationsEvent
 

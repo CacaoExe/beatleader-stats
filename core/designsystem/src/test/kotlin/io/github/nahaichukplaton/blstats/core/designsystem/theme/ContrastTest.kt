@@ -3,6 +3,7 @@ package io.github.nahaichukplaton.blstats.core.designsystem.theme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
+import io.github.nahaichukplaton.blstats.core.designsystem.component.GlowStartEnd
 import io.github.nahaichukplaton.blstats.core.designsystem.component.PlateFillAlpha
 import io.github.nahaichukplaton.blstats.core.model.Difficulty
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -14,6 +15,10 @@ import org.junit.jupiter.api.Test
  * `lerp` здесь не годится: он смешивает в Oklab и даёт фон темнее настоящего, контраст выходил завышенным.
  */
 internal fun Color.underBackgroundScrim(): Color = Color.Black.copy(alpha = BackgroundScrimAlpha).compositeOver(this)
+
+/** Начало ника в строке игрока: поле 12 dp, аватар 56 dp, зазор 12 dp. */
+private const val NameStartDp = 80f
+private const val WideCardDp = 900f
 
 class ContrastTest {
     private val palettes = AllPalettes
@@ -114,6 +119,18 @@ class ContrastTest {
                 "$name ($colour) on ${palette.cardGlowEnd}",
             )
         }
+    }
+
+    /**
+     * Ник цвета primary в строке игрока: левее его начала свечение ярче, но там аватар. Чем шире карточка, тем ближе
+     * начало ника к краю, поэтому проверяется широкая (телефон в альбомной ориентации).
+     */
+    @Test
+    fun accentNameIsReadableOnTheCardGlowNextToTheAvatar() = forEachPalette { palette ->
+        val glow = 1f - NameStartDp / WideCardDp / GlowStartEnd
+        val background = palette.cardGlowStart.copy(alpha = glow).compositeOver(PanelBlack)
+        val ratio = contrastRatio(palette.colorScheme.primary, background)
+        assertTrue(ratio >= 4.5f, "primary on $background: $ratio")
     }
 
     /** Значок сложности: цвет сложности как текст на непрозрачной заливке того же цвета. */

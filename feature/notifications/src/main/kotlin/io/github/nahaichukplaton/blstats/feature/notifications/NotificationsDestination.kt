@@ -21,9 +21,14 @@ fun NavController.navigateToNotifications() {
  *
  * @param onOpenScore открыть детали скора с этим ID.
  * @param onOpenSettings открыть настройки приложения.
+ * @param onFindPlayer открыть поиск игрока, чтобы закрепить профиль.
  */
-fun NavGraphBuilder.notificationsScreen(onOpenScore: (scoreId: Long) -> Unit, onOpenSettings: () -> Unit) {
+fun NavGraphBuilder.notificationsScreen(
+    onOpenScore: (scoreId: Long) -> Unit,
+    onOpenSettings: () -> Unit,
+    onFindPlayer: () -> Unit,
+) {
     composable<NotificationsDestination> {
-        NotificationsRoute(onOpenScore = onOpenScore, onOpenSettings = onOpenSettings)
+        NotificationsRoute(onOpenScore = onOpenScore, onOpenSettings = onOpenSettings, onFindPlayer = onFindPlayer)
     }
 }

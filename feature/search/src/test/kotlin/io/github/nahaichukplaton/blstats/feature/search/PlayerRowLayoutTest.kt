@@ -4,9 +4,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -18,6 +20,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
+import io.github.nahaichukplaton.blstats.core.designsystem.theme.SaberPalette
 import io.github.nahaichukplaton.blstats.core.model.Clan
 import io.github.nahaichukplaton.blstats.core.model.Player
 import org.junit.Assert.assertEquals
@@ -51,7 +54,16 @@ class PlayerRowLayoutTest {
         clans = listOf(Clan(1, "BEAT", "#ff8800")),
     )
 
-    private fun show(player: Player, width: Dp = 360.dp, fontScale: Float = 1.3f, countryRank: Boolean = true) {
+    private fun show(player: Player, width: Dp = 360.dp, fontScale: Float = 1.3f, countryRank: Boolean = true) =
+        showRow(player, width, fontScale, countryRank)
+
+    private fun showRow(
+        player: Player,
+        width: Dp,
+        fontScale: Float,
+        countryRank: Boolean = false,
+        isMe: Boolean = false,
+    ) {
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             val density = LocalDensity.current
@@ -63,6 +75,7 @@ class PlayerRowLayoutTest {
                             onClick = {},
                             modifier = Modifier.testTag(RowTag),
                             countryRank = countryRank,
+                            isMe = isMe,
                         )
                     }
                 }
@@ -222,5 +235,60 @@ class PlayerRowLayoutTest {
         show(player.copy(clans = emptyList()), width = 361.dp, fontScale = 1f, countryRank = false)
 
         assertRowHeight(80.dp)
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp")
+    fun `my row says You between the name and the tags and keeps its height`() {
+        showRow(player.copy(clans = threeClans.take(1)), width = 361.dp, fontScale = 1f, isMe = true)
+
+        assertWhole("Pierre", width = 361.dp)
+        assertWhole("You", width = 361.dp)
+        assertEquals(8f, (bounds("You").left - bounds("Pierre").right).value, 1f)
+        assertTrue("the tag must follow You", bounds("BEAT").left > bounds("You").right)
+        assertRowHeight(80.dp)
+    }
+
+    @Test
+    fun `You moves under a long name instead of squeezing it`() {
+        val name = "A Player With A Very Long Nickname"
+        showRow(player.copy(name = name, clans = emptyList()), width = 288.dp, fontScale = 2f, isMe = true)
+
+        assertEquals(276f, bounds(name).right.value, 2f)
+        assertWhole("You", width = 288.dp)
+        assertTrue("You is not under the name", bounds("You").top >= bounds(name).bottom)
+    }
+
+    @Test
+    fun `tags and You move under a long name together`() {
+        showRow(player.copy(name = "Pierre12", clans = threeClans), width = 288.dp, fontScale = 2f, isMe = true)
+
+        assertWhole("Pierre12", width = 288.dp)
+        assertWhole("You", width = 288.dp)
+        assertTagsUnderName("Pierre12", threeClans, width = 288.dp)
+    }
+
+    private fun colorOf(text: String): Color {
+        val layouts = mutableListOf<TextLayoutResult>()
+        composeRule.onNodeWithText(text, useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        return layouts.single().layoutInput.style.color
+    }
+
+    @Test
+    fun `my name and You take the accent color`() {
+        showRow(player, width = 361.dp, fontScale = 1f, isMe = true)
+
+        assertEquals(SaberPalette.colorScheme.primary, colorOf("Pierre"))
+        assertEquals(SaberPalette.colorScheme.primary, colorOf("You"))
+    }
+
+    @Test
+    fun `TalkBack reads You together with the row`() {
+        showRow(player, width = 361.dp, fontScale = 1f, isMe = true)
+
+        val texts = composeRule.onNodeWithTag(RowTag).fetchSemanticsNode().config[SemanticsProperties.Text]
+        assertEquals(1, texts.count { it.text == "You" })
+        assertTrue("Pierre" in texts.map { it.text })
     }
 }

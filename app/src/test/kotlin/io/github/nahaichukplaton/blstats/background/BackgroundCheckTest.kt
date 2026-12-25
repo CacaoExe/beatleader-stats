@@ -64,6 +64,7 @@ class BackgroundCheckTest {
     private val compareConfigs = testCompareConfigStore(clock)
     private val pins = FakePinnedComparisonRepository(PinnedComparison(alice.id, bob.id))
     private val checkLog = DataStoreBackgroundCheckLog(InMemoryPreferences())
+    private val reminder = testProfileReminder(myProfile, notifier, clock)
 
     private fun TestScope.check() = BackgroundCheck(
         myProfile = myProfile,
@@ -78,6 +79,7 @@ class BackgroundCheckTest {
         widget = widget,
         widgetConfigs = configs,
         compareWidgets = CompareWidgetBackground(pins, compareConfigs, players, scores, configs, clock),
+        profileReminder = reminder,
         checkLog = checkLog,
         log = log,
         clock = clock,
@@ -193,9 +195,7 @@ class BackgroundCheckTest {
     fun `history is written before the notification is shown`() = runTest {
         firstRunThenNewScores(count = 1)
         var recordedWhenShown = -1
-        val order = object : AlertNotifier {
-            override fun ensureChannels() = Unit
-
+        val order = object : AlertNotifier by notifier {
             override fun show(alerts: List<NotificationAlert>, overflow: Int) {
                 recordedWhenShown = history.recorded.size
             }
@@ -214,6 +214,7 @@ class BackgroundCheckTest {
             widget = widget,
             widgetConfigs = configs,
             compareWidgets = CompareWidgetBackground(pins, compareConfigs, players, scores, configs, clock),
+            profileReminder = reminder,
             checkLog = checkLog,
             log = log,
             clock = clock,
@@ -294,6 +295,50 @@ class BackgroundCheckTest {
         assertTrue(followed.scoresRefreshRequests.isEmpty())
         assertTrue(players.refreshRequests.isEmpty())
         assertEquals(1, widget.updates)
+    }
+
+    @Test
+    fun `without a pinned profile the check reminds a day later and records nothing in the history`() = runTest {
+        myProfile.setMyPlayerId(null)
+        val check = check()
+        check.run()
+        assertEquals(0, notifier.remindersShown)
+
+        clock.now = clock.now.plusSeconds(DAY)
+        check.run()
+
+        assertEquals(1, notifier.remindersShown)
+        assertTrue(history.recorded.isEmpty())
+    }
+
+    @Test
+    fun `there is no reminder while notifications are off`() = runTest {
+        myProfile.setMyPlayerId(null)
+        settings.setEnabled(false)
+        widget.present = true
+        val check = check()
+        check.run()
+        clock.now = clock.now.plusSeconds(DAY)
+
+        check.run()
+
+        assertEquals(0, notifier.remindersShown)
+    }
+
+    @Test
+    fun `a check that finds a profile takes the reminder away even with notifications off`() = runTest {
+        myProfile.setMyPlayerId(null)
+        val check = check()
+        check.run()
+        clock.now = clock.now.plusSeconds(DAY)
+        check.run()
+        assertTrue(notifier.reminderVisible)
+
+        settings.setEnabled(false)
+        myProfile.setMyPlayerId(alice.id)
+        check.run()
+
+        assertFalse(notifier.reminderVisible)
     }
 
     @Test

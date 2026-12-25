@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_section_appearance">Appearance</string>
-    <string name="settings_colors">Colours</string>
+    <string name="settings_colors">Colors</string>
     <string name="settings_buttons">Buttons</string>
     <string name="settings_button_skewed">Slanted</string>
     <string name="settings_button_rounded">Rounded</string>

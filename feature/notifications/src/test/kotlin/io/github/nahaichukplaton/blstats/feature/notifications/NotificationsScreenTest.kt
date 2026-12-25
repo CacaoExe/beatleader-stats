@@ -1,6 +1,8 @@
 package io.github.nahaichukplaton.blstats.feature.notifications
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -11,13 +13,16 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import io.github.nahaichukplaton.blstats.core.data.notification.NotificationType
+import io.github.nahaichukplaton.blstats.core.designsystem.theme.AllPalettes
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -31,6 +36,9 @@ import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+
+private const val ContrastOffset = 0.05f
+private const val MinDotContrast = 3f
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w360dp-h800dp")
@@ -193,6 +201,112 @@ class NotificationsScreenTest {
         )
 
         listOf("No notifications yet", "Turn on notifications in Settings", "Open settings").forEach(::assertNotCut)
+    }
+
+    private val pinTexts = listOf(
+        "Pin your profile to get notifications",
+        "Alerts come from the players you follow.",
+        "Find a player",
+    )
+
+    private fun withoutProfile(days: List<DayGroup> = emptyList()) =
+        NotificationsUiState(
+            isLoading = false,
+            today = today,
+            days = days,
+            showPinHint = true,
+        )
+
+    @Test
+    fun `empty history without a profile offers to find a player`() {
+        val events = mutableListOf<NotificationsEvent>()
+        show(withoutProfile(), onEvent = { events += it })
+
+        composeRule.onNodeWithText("No notifications yet").assertDoesNotExist()
+        pinTexts.forEach { composeRule.onNodeWithText(it).assertIsDisplayed() }
+        composeRule.onNodeWithText("Find a player").performClick()
+
+        assertEquals(listOf<NotificationsEvent>(NotificationsEvent.FindPlayer), events)
+    }
+
+    @Test
+    fun `a history without a profile has the hint above the list`() {
+        val events = mutableListOf<NotificationsEvent>()
+        show(withoutProfile(groupByDay(records, seen, ZoneOffset.UTC)), onEvent = { events += it })
+
+        pinTexts.forEach { composeRule.onNodeWithText(it).assertIsDisplayed() }
+        val hintBottom = composeRule.onNodeWithText("Find a player").fetchSemanticsNode().boundsInRoot.bottom
+        val listTop = composeRule.onNodeWithText("Today").assertIsDisplayed().fetchSemanticsNode().boundsInRoot.top
+        assertTrue("$hintBottom is below $listTop", hintBottom <= listTop)
+        composeRule.onNodeWithText("Find a player").performClick()
+
+        assertEquals(listOf<NotificationsEvent>(NotificationsEvent.FindPlayer), events)
+    }
+
+    @Test
+    fun `a pinned profile has no hint above the list`() {
+        show()
+
+        pinTexts.forEach { composeRule.onNodeWithText(it).assertDoesNotExist() }
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h320dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the pin hint of an empty history is not cut on a small screen with the largest font`() {
+        show(withoutProfile(), fontScale = 2f)
+
+        pinTexts.forEach(::assertNotCut)
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the pin hint above the list is not cut on a narrow screen with the largest font`() {
+        show(withoutProfile(groupByDay(records, seen, ZoneOffset.UTC)), fontScale = 2f)
+
+        pinTexts.forEach(::assertNotCut)
+    }
+
+    @Test
+    fun `only a new row has the dot and TalkBack does not get it twice`() {
+        show()
+
+        composeRule.onAllNodesWithTag(NewDotTag, useUnmergedTree = true).assertCountEquals(1)
+        val dot = composeRule.onNodeWithTag(NewDotTag, useUnmergedTree = true).fetchSemanticsNode()
+        listOf(
+            SemanticsProperties.Text,
+            SemanticsProperties.ContentDescription,
+            SemanticsProperties.StateDescription,
+        ).forEach { assertFalse("the dot has ${it.name}", it in dot.config) }
+        val card = composeRule.onNode(isNewItem).fetchSemanticsNode().boundsInRoot
+        assertTrue("$dot is not at the top end of $card", dot.boundsInRoot.center.y < card.top + card.height / 3)
+        assertTrue("$dot is not at the top end of $card", dot.boundsInRoot.center.x > card.right - card.width / 8)
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `a long text does not run under the dot`() {
+        val name = "A very long map name that never fits into a single line of a narrow card"
+        val long = listOf(record(3, Instant.parse("2026-12-10T10:00:00Z"), mapName = name))
+        show(NotificationsUiState(isLoading = false, today = today, days = groupByDay(long, seen, ZoneOffset.UTC)))
+
+        val dot = composeRule.onNodeWithTag(NewDotTag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val text = composeRule.onNodeWithText(name, substring = true, useUnmergedTree = true).fetchSemanticsNode()
+        assertTrue("$text is under $dot", text.boundsInRoot.right <= dot.left)
+    }
+
+    /** Точка лежит у правого края свечения, где фон карточки ярче всего. */
+    @Test
+    fun `the dot stands out on the card in every theme`() {
+        AllPalettes.forEach { palette ->
+            listOf(palette.cardGlowEnd, Color.Black).forEach { background ->
+                val lighter = palette.colorScheme.primary.luminance() + ContrastOffset
+                val ratio = lighter / (background.luminance() + ContrastOffset)
+                assertTrue("${palette.colorScheme.primary} on $background: $ratio", ratio >= MinDotContrast)
+            }
+        }
     }
 
     /** Текст целиком внутри своего узла и без многоточия. */

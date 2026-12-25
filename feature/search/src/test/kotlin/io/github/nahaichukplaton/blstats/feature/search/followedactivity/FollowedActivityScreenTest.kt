@@ -1,15 +1,19 @@
 package io.github.nahaichukplaton.blstats.feature.search.followedactivity
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -19,18 +23,28 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import io.github.nahaichukplaton.blstats.core.data.model.FollowedLoadProgress
 import io.github.nahaichukplaton.blstats.core.data.model.FollowedScore
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
+import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.core.model.FollowedPlayer
 import io.github.nahaichukplaton.blstats.feature.search.PreviewPlayers
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
+
+private const val NetworkErrorText = "No internet connection. Check your network and try again."
 
 @RunWith(RobolectricTestRunner::class)
 class FollowedActivityScreenTest {
@@ -262,7 +276,7 @@ class FollowedActivityScreenTest {
                 owner = owner,
                 scores = FollowedTabState(
                     hasRefreshed = true,
-                    error = io.github.nahaichukplaton.blstats.core.model.DataError.Network,
+                    error = DataError.Network,
                 ),
             ),
         )
@@ -270,5 +284,58 @@ class FollowedActivityScreenTest {
         composeRule.onNodeWithText("Retry").performClick()
 
         assertEquals(listOf<FollowedActivityEvent>(FollowedActivityEvent.Refresh), events)
+    }
+
+    @Test
+    fun `an error above the list offers a retry`() {
+        show(FollowedActivityUiState(owner = owner, scores = loadedScores.copy(error = DataError.Network)))
+
+        composeRule.onNodeWithText(NetworkErrorText).assertIsDisplayed()
+        composeRule.onNodeWithText("Retry").assertHeightIsAtLeast(48.dp).performClick()
+
+        assertEquals(listOf<FollowedActivityEvent>(FollowedActivityEvent.Refresh), events)
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h800dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the error wraps and the retry stays whole on 320dp at font scale 2`() {
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
+                BlStatsTheme {
+                    FollowedActivityScreen(
+                        state = FollowedActivityUiState(
+                            owner = owner,
+                            scores = loadedScores.copy(error = DataError.Network),
+                        ),
+                        onEvent = {},
+                        onPlayerClick = {},
+                        onScoreClick = {},
+                        onFindPlayer = {},
+                        now = now,
+                    )
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeByFrame()
+
+        val retry = composeRule.onNodeWithText("Retry", useUnmergedTree = true)
+        val label = mutableListOf<TextLayoutResult>()
+        retry.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(label) }
+        val layout = label.single()
+        assertEquals(1, layout.lineCount)
+        // didOverflowWidth тут не годится: при softWrap = false абзац всегда растянут на всю ширину.
+        val needed = layout.getLineRight(0) - layout.getLineLeft(0)
+        assertTrue("Retry needs $needed px, has ${layout.size.width}", needed <= layout.size.width)
+        val retryBounds = retry.getUnclippedBoundsInRoot()
+        assertTrue("Retry ends at ${retryBounds.right}", retryBounds.right <= 320.dp)
+
+        val message = composeRule.onNodeWithText(NetworkErrorText, useUnmergedTree = true)
+        val lines = mutableListOf<TextLayoutResult>()
+        message.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(lines) }
+        assertTrue("the error must wrap", lines.single().lineCount > 1)
+        assertFalse("the error is cut", lines.single().hasVisualOverflow)
+        assertTrue("the error runs under Retry", message.getUnclippedBoundsInRoot().right <= retryBounds.left)
     }
 }
