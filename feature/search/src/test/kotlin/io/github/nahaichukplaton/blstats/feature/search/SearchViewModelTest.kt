@@ -486,6 +486,19 @@ class SearchViewModelTest {
     }
 
     @Test
+    fun `leaderboard knows my player even when my profile fails to load`() = runTest {
+        fake.error = DataError.Network
+        myProfile.setMyPlayerId(SampleData.alice.id)
+        val viewModel = createLeaderboard()
+        runCurrent()
+        assertEquals(SampleData.alice.id, viewModel.uiState.value.myPlayerId)
+
+        myProfile.setMyPlayerId(null)
+        runCurrent()
+        assertNull(viewModel.uiState.value.myPlayerId)
+    }
+
+    @Test
     fun `leaderboard offers the country of my profile and starts global`() = runTest {
         myProfile.setMyPlayerId(SampleData.alice.id)
         val viewModel = createLeaderboard()

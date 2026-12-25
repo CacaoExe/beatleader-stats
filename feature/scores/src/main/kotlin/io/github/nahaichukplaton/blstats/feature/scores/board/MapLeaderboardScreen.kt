@@ -34,7 +34,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -295,7 +294,6 @@ private fun EntryRow(
     onOpenPlayer: () -> Unit,
 ) {
     val locale = currentLocale()
-    val you = stringResource(DsR.string.ds_you)
     val highlight = if (mine) {
         Modifier.background(BlStatsTheme.palette.accentStart.copy(alpha = HighlightAlpha)).testTag(MyEntryTag)
     } else {
@@ -311,7 +309,6 @@ private fun EntryRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(highlight)
-                .semantics { if (mine) stateDescription = you }
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -324,13 +321,7 @@ private fun EntryRow(
             )
             AvatarButton(player = entry.player, onClick = onOpenPlayer)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                val flag = countryFlagEmoji(entry.player.country)
-                Text(
-                    text = if (flag.isEmpty()) entry.player.name else "$flag ${entry.player.name}",
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                EntryName(player = entry.player, mine = mine)
                 EntryNumbers(entry)
             }
         }

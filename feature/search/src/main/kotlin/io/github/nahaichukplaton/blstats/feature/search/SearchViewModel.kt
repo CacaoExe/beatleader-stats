@@ -72,6 +72,12 @@ class SearchViewModel @Inject constructor(
             }
             ranking.show(country = null)
         } else {
+            // Отдельно от страны: своя строка помечена, даже если профиль не загрузился.
+            viewModelScope.launch {
+                myProfileRepository.myPlayerId.collect { playerId ->
+                    _uiState.update { it.copy(myPlayerId = playerId) }
+                }
+            }
             observeLeaderboardScope()
         }
     }

@@ -40,6 +40,7 @@ import io.github.nahaichukplaton.blstats.core.designsystem.theme.tabularNumbers
 import io.github.nahaichukplaton.blstats.core.model.Clan
 import io.github.nahaichukplaton.blstats.core.model.Player
 import java.util.Locale
+import io.github.nahaichukplaton.blstats.core.designsystem.R as DsR
 
 /**
  * Как блок-аватар в `ScoreCardSkeleton`: строка не прыгает, когда заглушка сменяется данными.
@@ -52,7 +53,7 @@ private val TagsLineGap = 4.dp
 
 /**
  * Строка игрока в результатах поиска: аватар, флаг и ник, теги кланов, ранг и PP. В рейтинге страны ([countryRank])
- * первым идёт место в стране, мировое — после PP.
+ * первым идёт место в стране, мировое — после PP. [isMe] — строка закреплённого профиля: ник цветом акцента и «You».
  */
 @Composable
 internal fun PlayerRow(
@@ -60,6 +61,7 @@ internal fun PlayerRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     countryRank: Boolean = false,
+    isMe: Boolean = false,
 ) {
     BlStatsCard(onClick = onClick, modifier = modifier, glow = true) {
         Row(
@@ -79,7 +81,11 @@ internal fun PlayerRow(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                PlayerTitle(player)
+                PlayerTitle(
+                    player = player,
+                    nameColor = if (isMe) MaterialTheme.colorScheme.primary else Color.Unspecified,
+                    isMe = isMe,
+                )
                 PlayerSummary(player = player, countryRank = countryRank)
             }
         }
@@ -140,19 +146,27 @@ private fun rankText(rank: Int, locale: Locale): String =
 
 /**
  * Флаг, ник и клановые теги; [compact] делает теги меньше для тесных строк. Если всё не помещается в одну строку,
- * теги уходят под ник: сокращается он, только когда не помещается сам.
+ * теги уходят под ник: сокращается он, только когда не помещается сам. С [isMe] перед тегами стоит «You» цветом ника
+ * и переносится вместе с ними.
  */
 @Composable
-internal fun PlayerTitle(player: Player, nameColor: Color = Color.Unspecified, compact: Boolean = false) {
+internal fun PlayerTitle(
+    player: Player,
+    nameColor: Color = Color.Unspecified,
+    compact: Boolean = false,
+    isMe: Boolean = false,
+) {
     val spacing = if (compact) 6.dp else 8.dp
-    if (player.clans.isEmpty()) {
+    if (player.clans.isEmpty() && !isMe) {
         FlagAndName(player = player, nameColor = nameColor, spacing = spacing)
         return
     }
     Layout(
         content = {
             FlagAndName(player = player, nameColor = nameColor, spacing = spacing)
-            ClanTags(clans = player.clans, compact = compact, spacing = spacing)
+            TitleTags(clans = player.clans, compact = compact, spacing = spacing) {
+                if (isMe) YouLabel(color = nameColor)
+            }
         },
     ) { (nameMeasurable, tagsMeasurable), constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
@@ -197,15 +211,27 @@ private fun FlagAndName(player: Player, nameColor: Color, spacing: Dp) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ClanTags(clans: List<Clan>, compact: Boolean, spacing: Dp) {
+private fun TitleTags(clans: List<Clan>, compact: Boolean, spacing: Dp, lead: @Composable () -> Unit) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(spacing),
         verticalArrangement = Arrangement.spacedBy(TagsLineGap),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
+        lead()
         clans.forEach { clan ->
             ClanTag(tag = clan.tag, color = parseHexColor(clan.color), compact = compact)
         }
     }
+}
+
+@Composable
+private fun YouLabel(color: Color) {
+    Text(
+        text = stringResource(DsR.string.ds_you),
+        style = MaterialTheme.typography.labelMedium,
+        color = color,
+        softWrap = false,
+    )
 }
 
 @Preview
@@ -218,7 +244,7 @@ private fun PlayerRowPreview() {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 PreviewPlayers.all.forEach { player ->
-                    PlayerRow(player = player, onClick = {})
+                    PlayerRow(player = player, onClick = {}, isMe = player == PreviewPlayers.all.first())
                 }
             }
         }
