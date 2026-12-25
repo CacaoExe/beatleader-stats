@@ -1,9 +1,10 @@
 package io.github.nahaichukplaton.blstats.feature.clans.clan
 
+import io.github.nahaichukplaton.blstats.core.designsystem.format.formatMonthDay
 import io.github.nahaichukplaton.blstats.core.model.ClanHistoryPoint
 import java.time.Duration
 import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.log10
@@ -30,14 +31,11 @@ internal fun List<ClanHistoryPoint>.chartPoints(): List<ClanChartPoint> {
         .map { (day, point) -> ClanChartPoint(day, point) }
 }
 
-/** `DateTimeFormatter` неизменяем, один на все графики. */
-private val ChartDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM")
-
 /** Дата на оси X. Отсчёт идёт от ближайшей к первой точке полуночи: запись в 23:58 относится уже к новому дню. */
-internal fun List<ClanChartPoint>.dateLabel(day: Int): String =
-    first().point.timestamp.atOffset(ZoneOffset.UTC).plusHours(HalfDayHours).toLocalDate()
-        .plusDays(day.toLong())
-        .format(ChartDateFormatter)
+internal fun List<ClanChartPoint>.dateLabel(day: Int, locale: Locale): String {
+    val firstDate = first().point.timestamp.atOffset(ZoneOffset.UTC).plusHours(HalfDayHours).toLocalDate()
+    return formatMonthDay(firstDate.plusDays(day.toLong()), locale)
+}
 
 internal fun ClanHistoryPoint.chartValue(mode: ClanHistoryMode): Double = when (mode) {
     ClanHistoryMode.Captured -> capturedMapsCount.toDouble()

@@ -269,8 +269,8 @@ private fun HistoryChart(points: List<ClanChartPoint>, mode: ClanHistoryMode, ax
     val valueFormatter = remember(locale) {
         CartesianValueFormatter { _, value, _ -> formatCount(value.roundToInt(), locale) }
     }
-    val dateFormatter = remember(points) {
-        CartesianValueFormatter { _, day, _ -> points.dateLabel(day.roundToInt()) }
+    val dateFormatter = remember(points, locale) {
+        CartesianValueFormatter { _, day, _ -> points.dateLabel(day.roundToInt(), locale) }
     }
     val axisLabel = rememberAxisLabelComponent(
         style = MaterialTheme.typography.labelSmall

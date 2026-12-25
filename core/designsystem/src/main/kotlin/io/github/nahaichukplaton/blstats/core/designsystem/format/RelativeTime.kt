@@ -5,6 +5,7 @@ import androidx.compose.ui.res.stringResource
 import io.github.nahaichukplaton.blstats.core.designsystem.R
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -50,6 +51,12 @@ internal fun formatShortDate(instant: Instant, locale: Locale, zone: ZoneId): St
 
 /** `DateTimeFormatter` неизменяем и потокобезопасен, поэтому один на локаль и пояс. */
 private val shortDateFormatters = ConcurrentHashMap<Pair<Locale, ZoneId>, DateTimeFormatter>()
+
+/** Месяц и день для подписей под графиками: `Nov 7`. Порядок английский: интерфейс только на английском. */
+fun formatMonthDay(date: LocalDate, locale: Locale): String =
+    monthDayFormatters.getOrPut(locale) { DateTimeFormatter.ofPattern("MMM d", locale) }.format(date)
+
+private val monthDayFormatters = ConcurrentHashMap<Locale, DateTimeFormatter>()
 
 /**
  * Давность скора коротко: «только что», «5m ago» / «5 мин назад», «3h ago» / «3 ч назад», «2d ago» / «2 дн. назад»;
