@@ -8,6 +8,9 @@
     <string name="notifications_empty_title">No notifications yet</string>
     <string name="notifications_turn_on_hint">Turn on notifications in Settings</string>
     <string name="notifications_open_settings">Open settings</string>
+    <string name="notifications_pin_title">Pin your profile to get notifications</string>
+    <string name="notifications_pin_text">Alerts come from the players you follow.</string>
+    <string name="notifications_find_player">Find a player</string>
     <string name="notifications_clear_title">Clear all notifications?</string>
     <string name="notifications_clear_text">This can\'t be undone.</string>
     <string name="notifications_clear_confirm">Clear</string>

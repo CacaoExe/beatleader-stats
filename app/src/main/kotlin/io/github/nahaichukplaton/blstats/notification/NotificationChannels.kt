@@ -10,7 +10,8 @@ import io.github.nahaichukplaton.blstats.core.data.notification.NotificationType
 
 /**
  * Каналы уведомлений: по одному на вид, чтобы пользователь мог отключить каждый в системных настройках.
- * Все лежат в одной группе каналов, а сами уведомления собираются в одну группу [GROUP_KEY].
+ * Все они лежат в одной группе каналов, а сами уведомления собираются в одну группу [GROUP_KEY].
+ * Напоминания приложения ([REMINDER_CHANNEL]) к подпискам не относятся, поэтому их канал вне группы.
  */
 internal object NotificationChannels {
     const val GROUP_KEY = "io.github.nahaichukplaton.blstats.FOLLOWED_ACTIVITY"
@@ -21,6 +22,9 @@ internal object NotificationChannels {
      * `GROUP_ALERT_SUMMARY` звучит только сводка.
      */
     const val SUMMARY_CHANNEL = "summary"
+
+    /** Напоминания самого приложения, например закрепить профиль. */
+    const val REMINDER_CHANNEL = "reminders"
 
     fun id(type: NotificationType): String = when (type) {
         NotificationType.NewScore -> "new_score"
@@ -56,6 +60,13 @@ internal object NotificationChannels {
                 context.getString(R.string.notification_channel_summary),
                 NotificationManager.IMPORTANCE_DEFAULT,
             ).also { it.group = CHANNEL_GROUP_ID },
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(
+                REMINDER_CHANNEL,
+                context.getString(R.string.notification_channel_reminders),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ),
         )
     }
 }

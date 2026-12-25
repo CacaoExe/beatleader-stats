@@ -15,6 +15,7 @@ import io.github.nahaichukplaton.blstats.core.testing.repository.FakeMyProfileRe
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakeNotificationSettingsRepository
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakePinnedComparisonRepository
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakeThemeRepository
+import io.github.nahaichukplaton.blstats.widget.MutableTestClock
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,12 +31,14 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.IOException
+import java.time.Duration
 import java.util.concurrent.TimeUnit
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -48,6 +51,8 @@ class WorkSchedulerTest {
     private val pins = FakePinnedComparisonRepository()
     private val theme = FakeThemeRepository()
     private val notifier = FakeAlertNotifier()
+    private val clock = MutableTestClock()
+    private val reminder = testProfileReminder(myProfile, notifier, clock)
     private lateinit var workManager: WorkManager
     private lateinit var scheduler: WorkScheduler
     private val uncaught = mutableListOf<Throwable>()
@@ -76,6 +81,7 @@ class WorkSchedulerTest {
         pins,
         theme,
         notifier,
+        reminder,
         dispatcher,
     )
 
@@ -248,6 +254,45 @@ class WorkSchedulerTest {
 
         assertEquals(1, widget.updates)
         assertTrue(checkNowWork().isEmpty())
+    }
+
+    @Test
+    fun `pinning a profile takes the reminder away at once and starts its count again`() = runBlocking {
+        scheduler.startSyncing()
+        reminder.check(notificationsActive = true)
+        clock.now = clock.now.plus(Duration.ofDays(1))
+        reminder.check(notificationsActive = true)
+        assertTrue(notifier.reminderVisible)
+
+        myProfile.setMyPlayerId("1")
+
+        assertFalse(notifier.reminderVisible)
+
+        // Открепили до следующей проверки: первое напоминание снова не раньше чем через сутки.
+        myProfile.setMyPlayerId(null)
+        clock.now = clock.now.plus(Duration.ofDays(1))
+        reminder.check(notificationsActive = true)
+        assertEquals(1, notifier.remindersShown)
+    }
+
+    /** Без виджета периодическая работа снимается, и проверка уже не придёт. */
+    @Test
+    fun `switching notifications off takes the reminder away and starts its day again`() = runBlocking {
+        settings.setEnabled(true)
+        scheduler.startSyncing()
+        reminder.check(notificationsActive = true)
+        clock.now = clock.now.plus(Duration.ofDays(1))
+        reminder.check(notificationsActive = true)
+        assertTrue(notifier.reminderVisible)
+
+        settings.setEnabled(false)
+
+        assertFalse(notifier.reminderVisible)
+
+        clock.now = clock.now.plus(Duration.ofDays(5))
+        settings.setEnabled(true)
+        reminder.check(notificationsActive = true)
+        assertEquals(1, notifier.remindersShown)
     }
 
     @Test

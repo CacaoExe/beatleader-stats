@@ -3,6 +3,7 @@ package io.github.nahaichukplaton.blstats.notification
 import android.Manifest
 import android.app.Application
 import android.app.Notification
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import androidx.core.app.NotificationCompat
@@ -14,7 +15,9 @@ import io.github.nahaichukplaton.blstats.core.data.notification.NotificationType
 import io.github.nahaichukplaton.blstats.core.model.FollowedPlayer
 import io.github.nahaichukplaton.blstats.core.testing.data.SampleData
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -176,11 +179,84 @@ class SystemAlertNotifierTest {
         assertEquals(AppLink.ScoreDetails(41), AppLink.from(shadowOf(first).savedIntent))
     }
 
+    private fun reminder(): Notification? = shadowOf(manager).allNotifications.singleOrNull()
+
+    @Test
+    fun `the profile reminder has its own channel and opens the player search`() {
+        shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+
+        SystemAlertNotifier(context).showProfileReminder()
+
+        val shown = requireNotNull(reminder())
+        assertEquals("Pin your profile", shown.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertEquals(
+            "Without it, you get no alerts about the players you follow.",
+            shown.extras.getCharSequence(Notification.EXTRA_TEXT).toString(),
+        )
+        assertEquals(NotificationChannels.REMINDER_CHANNEL, shown.channelId)
+        val channel = manager.getNotificationChannel(NotificationChannels.REMINDER_CHANNEL)
+        assertEquals("Reminders", channel.name.toString())
+        // Не в группе «Followed players»: она про скоры.
+        assertNull(channel.group)
+        assertEquals(AppLink.FindPlayer, AppLink.from(shadowOf(shown.contentIntent).savedIntent))
+    }
+
+    @Test
+    fun `cancelling the reminder leaves the score notifications`() {
+        shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        show(1)
+        val notifier = SystemAlertNotifier(context)
+        notifier.showProfileReminder()
+        assertEquals(3, shadowOf(manager).allNotifications.size)
+
+        notifier.cancelProfileReminder()
+
+        assertEquals(2, shadowOf(manager).allNotifications.size)
+        assertTrue(shadowOf(manager).allNotifications.none { it.channelId == NotificationChannels.REMINDER_CHANNEL })
+    }
+
+    @Test
+    fun `the reminder is not counted in the summary of the scores`() {
+        shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        SystemAlertNotifier(context).showProfileReminder()
+
+        show(1, 2)
+
+        assertEquals("2 updates from people you follow", summaryText())
+    }
+
+    @Test
+    fun `the reminder can be shown only with the permission, the notifications and its channel on`() {
+        val notifier = SystemAlertNotifier(context)
+        shadowOf(context).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        assertFalse(notifier.canShowProfileReminder())
+        notifier.showProfileReminder()
+        assertNull(reminder())
+
+        shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        assertTrue(notifier.canShowProfileReminder())
+        // Проверка каналов не создаёт.
+        assertTrue(manager.notificationChannels.isEmpty())
+
+        shadowOf(manager).setNotificationsEnabled(false)
+        assertFalse(notifier.canShowProfileReminder())
+
+        shadowOf(manager).setNotificationsEnabled(true)
+        manager.createNotificationChannel(
+            NotificationChannel(
+                NotificationChannels.REMINDER_CHANNEL,
+                "Reminders",
+                NotificationManager.IMPORTANCE_NONE,
+            ),
+        )
+        assertFalse(notifier.canShowProfileReminder())
+    }
+
     @Test
     fun `ensuring the channels twice is harmless`() {
         NotificationChannels.ensureCreated(context as Context)
         NotificationChannels.ensureCreated(context)
 
-        assertEquals(NotificationType.entries.size + 1, manager.notificationChannels.size)
+        assertEquals(NotificationType.entries.size + 2, manager.notificationChannels.size)
     }
 }
