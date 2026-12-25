@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -25,6 +26,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.SaberPalette
 import io.github.nahaichukplaton.blstats.core.model.Difficulty
@@ -35,6 +37,7 @@ import io.github.nahaichukplaton.blstats.core.model.Score
 import io.github.nahaichukplaton.blstats.core.model.ScoreStats
 import io.github.nahaichukplaton.blstats.core.testing.data.SampleData
 import io.github.nahaichukplaton.blstats.feature.scores.DrainMainLooper
+import io.github.nahaichukplaton.blstats.feature.scores.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -42,6 +45,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
@@ -561,5 +565,32 @@ class ScoreDetailsScreenTest {
         val share = buttons.last()
         assertTrue("share must sit right of the title", share.left >= title.boundsInRoot.right)
         assertTrue("share must sit at the top of the title block", share.top <= title.boundsInRoot.top + share.height)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `player row ends with an arrow and its placeholder leaves the same room`() {
+        var player by mutableStateOf<PlayerState>(PlayerState.Loading)
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            BlStatsTheme(palette = SaberPalette) { ScorePlayerRow(player = player, onClick = {}) }
+        }
+        val slots = listOf(PlayerState.Loading, PlayerState.Loaded(alice), PlayerState.Unavailable).map {
+            player = it
+            repeat(2) { composeRule.mainClock.advanceTimeByFrame() }
+            composeRule.onNodeWithTag(ScorePlayerArrowTag, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        }
+        val row = composeRule.onNodeWithTag(ScorePlayerTag).getUnclippedBoundsInRoot()
+
+        assertEquals("slots: $slots", 1, slots.toSet().size)
+        assertEquals(24f, slots.first().width.value, 0.5f)
+        assertEquals(12f, (row.right - slots.first().right).value, 0.5f)
+    }
+
+    @Test
+    fun `arrow is mirrored in right to left layouts`() {
+        val arrow = RuntimeEnvironment.getApplication().getDrawable(R.drawable.ic_chevron_right)
+
+        assertTrue(checkNotNull(arrow).isAutoMirrored)
     }
 }
