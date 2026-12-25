@@ -3,7 +3,9 @@ package io.github.nahaichukplaton.blstats.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -53,6 +55,9 @@ class CompareLinkNavigationTest {
     private val myProfile = FakeMyProfileRepository(initialPlayerId = "1")
     private val preferences = FakeListPreferencesRepository()
 
+    /** Сохранённое состояние моделей по ID записи стека. */
+    private val handles = mutableMapOf<String, SavedStateHandle>()
+
     private lateinit var pinned: FakePinnedComparisonRepository
     private lateinit var navController: NavHostController
 
@@ -80,6 +85,7 @@ class CompareLinkNavigationTest {
             onOpenProfile = {},
             viewModel = viewModel {
                 CompareViewModel(
+                    savedStateHandle = createSavedStateHandle().also { handles[entry.id] = it },
                     playerRepository = players,
                     myProfileRepository = myProfile,
                     pinnedComparisonRepository = pinned,
@@ -131,6 +137,12 @@ class CompareLinkNavigationTest {
         assertEquals(a to b, slots.first.id() to slots.second.id())
     }
 
+    /** Игроки, которых модель записи восстановит после смерти процесса. */
+    private fun savedPlayers(entryId: String?): Set<String> = composeRule.runOnIdle {
+        val handle = handles.getValue(checkNotNull(entryId))
+        handle.keys().map { handle.get<Any?>(it) }.filterIsInstance<String>().toSet()
+    }
+
     private fun SlotState.id(): String? = (this as? SlotState.Selected)?.playerId
 
     @Test
@@ -172,6 +184,21 @@ class CompareLinkNavigationTest {
         assertShows("3", "4")
         back()
         assertShows("1", "2")
+    }
+
+    @Test
+    fun `a choice made in a temporary comparison stays out of the usual one`() {
+        start()
+        openFromHome()
+        pick(CompareSlot.B, "2")
+        val usual = currentId()
+        openLink("3", "4")
+        pick(CompareSlot.A, "2")
+        assertShows("2", "4")
+        back()
+        assertShows("1", "2")
+        assertEquals(usual, currentId())
+        assertEquals("the saved choice must be its own too", setOf("1", "2"), savedPlayers(usual))
     }
 
     @Test
