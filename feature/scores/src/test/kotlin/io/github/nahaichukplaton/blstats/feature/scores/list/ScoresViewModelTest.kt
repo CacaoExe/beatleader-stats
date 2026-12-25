@@ -29,6 +29,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -64,11 +65,11 @@ class ScoresViewModelTest {
     }
 
     @Test
-    fun `starts on the top tab and requests top scores of the player`() = runTest {
+    fun `starts with the newest scores of the player`() = runTest {
         val viewModel = viewModel()
 
-        assertEquals(ScoresUiState(sort = ScoreSort.Top), viewModel.uiState.value)
-        assertEquals(listOf(Triple(alice.id, ScoreSort.Top, null)), repository.requests)
+        assertEquals(ScoresUiState(sort = ScoreSort.Recent), viewModel.uiState.value)
+        assertEquals(listOf(Triple(alice.id, ScoreSort.Recent, null)), repository.requests)
     }
 
     @Test
@@ -81,12 +82,12 @@ class ScoresViewModelTest {
     }
 
     @Test
-    fun `unknown saved sort name falls back to top`() = runTest {
+    fun `unknown saved sort name falls back to the date`() = runTest {
         val preferences = FakeListPreferencesRepository(mapOf(SortScope.Scores to "Removed"))
         val viewModel = viewModel(preferences = preferences)
 
-        assertEquals(ScoreSort.Top, viewModel.uiState.value.sort)
-        assertEquals(listOf(Triple(alice.id, ScoreSort.Top, null)), repository.requests)
+        assertEquals(ScoreSort.Recent, viewModel.uiState.value.sort)
+        assertEquals(listOf(Triple(alice.id, ScoreSort.Recent, null)), repository.requests)
     }
 
     @Test
@@ -101,15 +102,26 @@ class ScoresViewModelTest {
     }
 
     @Test
+    fun `saved pp sort is kept`() = runTest {
+        val preferences = FakeListPreferencesRepository(mapOf(SortScope.Scores to ScoreSort.Top.name))
+        val viewModel = viewModel(preferences = preferences)
+
+        assertEquals(ScoresUiState(sort = ScoreSort.Top), viewModel.uiState.value)
+        assertEquals(listOf(Triple(alice.id, ScoreSort.Top, null)), repository.requests)
+    }
+
+    @Test
     fun `list is not requested until the saved sort is read`() = runTest {
         val preferences = GatedPreferences()
-        viewModel(preferences = preferences)
+        val viewModel = viewModel(preferences = preferences)
 
         assertTrue(repository.requests.isEmpty())
+        assertTrue(viewModel.uiState.value.sortPending)
 
         preferences.emit(ScoreSort.Rank.name)
         runCurrent()
 
+        assertFalse(viewModel.uiState.value.sortPending)
         assertEquals(listOf(Triple(alice.id, ScoreSort.Rank, null)), repository.requests)
     }
 
@@ -118,14 +130,14 @@ class ScoresViewModelTest {
         val preferences = GatedPreferences()
         val viewModel = viewModel(preferences = preferences)
 
-        viewModel.onEvent(ScoresEvent.SortSelected(ScoreSort.Recent))
+        viewModel.onEvent(ScoresEvent.SortSelected(ScoreSort.Top))
         runCurrent()
         preferences.emit(ScoreSort.Rank.name)
         runCurrent()
 
-        assertEquals(ScoreSort.Recent, viewModel.uiState.value.sort)
-        assertEquals(listOf(Triple(alice.id, ScoreSort.Recent, null)), repository.requests)
-        assertEquals(listOf(ScoreSort.Recent.name), preferences.written)
+        assertEquals(ScoreSort.Top, viewModel.uiState.value.sort)
+        assertEquals(listOf(Triple(alice.id, ScoreSort.Top, null)), repository.requests)
+        assertEquals(listOf(ScoreSort.Top.name), preferences.written)
     }
 
     @Test
@@ -168,14 +180,14 @@ class ScoresViewModelTest {
     }
 
     @Test
-    fun `selecting recent switches the list to date order`() = runTest {
+    fun `selecting pp switches the list to the top scores`() = runTest {
         val viewModel = viewModel()
 
-        viewModel.onEvent(ScoresEvent.SortSelected(ScoreSort.Recent))
+        viewModel.onEvent(ScoresEvent.SortSelected(ScoreSort.Top))
         runCurrent()
 
-        assertEquals(ScoresUiState(sort = ScoreSort.Recent), viewModel.uiState.value)
-        val expected = listOf(Triple(alice.id, ScoreSort.Top, null), Triple(alice.id, ScoreSort.Recent, null))
+        assertEquals(ScoresUiState(sort = ScoreSort.Top), viewModel.uiState.value)
+        val expected = listOf(Triple(alice.id, ScoreSort.Recent, null), Triple(alice.id, ScoreSort.Top, null))
         assertEquals(expected, repository.requests)
     }
 
@@ -183,10 +195,10 @@ class ScoresViewModelTest {
     fun `selecting the current tab again does not reload the list`() = runTest {
         val viewModel = viewModel()
 
-        viewModel.onEvent(ScoresEvent.SortSelected(ScoreSort.Top))
+        viewModel.onEvent(ScoresEvent.SortSelected(ScoreSort.Recent))
         runCurrent()
 
-        assertEquals(listOf(Triple(alice.id, ScoreSort.Top, null)), repository.requests)
+        assertEquals(listOf(Triple(alice.id, ScoreSort.Recent, null)), repository.requests)
     }
 
     @Test
@@ -196,14 +208,14 @@ class ScoresViewModelTest {
         backgroundScope.launch { viewModel.scores.collect {} }
         runCurrent()
 
-        assertEquals(listOf(Triple(alice.id, ScoreSort.Top, null)), repository.requests)
+        assertEquals(listOf(Triple(alice.id, ScoreSort.Recent, null)), repository.requests)
     }
 
     @Test
     fun `requests scores of the player from the route`() = runTest {
         viewModel(playerId = bob.id)
 
-        assertEquals(listOf(Triple(bob.id, ScoreSort.Top, null)), repository.requests)
+        assertEquals(listOf(Triple(bob.id, ScoreSort.Recent, null)), repository.requests)
     }
 
     private fun TestScope.type(viewModel: ScoresViewModel, query: String) {
@@ -224,11 +236,11 @@ class ScoresViewModelTest {
         assertEquals("lo", viewModel.uiState.value.query)
         advanceTimeBy(399)
         runCurrent()
-        assertEquals(listOf(Triple(alice.id, ScoreSort.Top, null)), repository.requests)
+        assertEquals(listOf(Triple(alice.id, ScoreSort.Recent, null)), repository.requests)
 
         advanceTimeBy(1)
         runCurrent()
-        assertEquals(Triple(alice.id, ScoreSort.Top, "lo"), repository.requests.last())
+        assertEquals(Triple(alice.id, ScoreSort.Recent, "lo"), repository.requests.last())
     }
 
     @Test
@@ -243,7 +255,7 @@ class ScoresViewModelTest {
         settle()
 
         val searches = repository.requests.filter { it.third != null }
-        assertEquals(listOf(Triple(alice.id, ScoreSort.Top, "love")), searches)
+        assertEquals(listOf(Triple(alice.id, ScoreSort.Recent, "love")), searches)
     }
 
     @Test
@@ -263,7 +275,7 @@ class ScoresViewModelTest {
         type(viewModel, "  love ")
         settle()
 
-        assertEquals(Triple(alice.id, ScoreSort.Top, "love"), repository.requests.last())
+        assertEquals(Triple(alice.id, ScoreSort.Recent, "love"), repository.requests.last())
     }
 
     @Test
@@ -274,7 +286,7 @@ class ScoresViewModelTest {
 
         type(viewModel, "")
 
-        assertEquals(Triple(alice.id, ScoreSort.Top, null), repository.requests.last())
+        assertEquals(Triple(alice.id, ScoreSort.Recent, null), repository.requests.last())
     }
 
     @Test

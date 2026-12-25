@@ -27,7 +27,7 @@ import io.github.nahaichukplaton.blstats.core.designsystem.theme.PillShapes
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.RoundedShapes
 
 /** Конец левого свечения и начало правого: между ними чёрный центр карточки. */
-private const val GlowStartEnd = 0.35f
+internal const val GlowStartEnd = 0.35f
 private const val GlowEndStart = 0.65f
 
 private const val PreviewFontScale = 2f

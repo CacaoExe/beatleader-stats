@@ -2,8 +2,10 @@ package io.github.nahaichukplaton.blstats.feature.search.followedactivity
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -12,12 +14,14 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -39,9 +43,11 @@ import io.github.nahaichukplaton.blstats.feature.search.R
 import io.github.nahaichukplaton.blstats.feature.search.follows.NoProfileState
 import kotlinx.coroutines.delay
 import java.time.Instant
+import io.github.nahaichukplaton.blstats.core.designsystem.R as DsR
 
 private const val SkeletonCount = 6
 private const val NowRefreshMillis = 60_000L
+private val RetryMinHeight = 48.dp
 
 internal const val ProgressBarTag = "followed_progress"
 internal const val SkeletonTag = "followed_skeleton"
@@ -191,7 +197,7 @@ private fun TabFrame(
     Column(modifier = Modifier.fillMaxSize()) {
         if (tab.showsProgress) ProgressHeader(tab.progress)
         val error = tab.error
-        if (error != null && tab.items.isNotEmpty() && !tab.isLoading) ErrorLine(error)
+        if (error != null && tab.items.isNotEmpty() && !tab.isLoading) ErrorLine(error, onRetry = onRefresh)
         // Кружок крутится только при обновлении от пользователя; автоматическое при открытии рисует полоса сверху.
         PullToRefreshBox(
             isRefreshing = tab.isUserRefreshing,
@@ -238,13 +244,22 @@ private fun ProgressHeader(progress: FollowedLoadProgress?) {
 }
 
 @Composable
-private fun ErrorLine(error: DataError) {
-    Text(
-        text = stringResource(error.messageRes()),
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.error,
-    )
+private fun ErrorLine(error: DataError, onRetry: () -> Unit) {
+    // Справа 4 dp: ещё 12 dp даёт поле самой кнопки, и подпись стоит в 16 dp от края, как текст слева.
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(error.messageRes()),
+            modifier = Modifier.weight(1f).padding(vertical = 4.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+        )
+        TextButton(onClick = onRetry, modifier = Modifier.heightIn(min = RetryMinHeight)) {
+            Text(text = stringResource(DsR.string.ds_retry), softWrap = false)
+        }
+    }
 }
 
 /** Шиммер создаётся только здесь: его бесконечная анимация нужна, пока на экране заглушки. */

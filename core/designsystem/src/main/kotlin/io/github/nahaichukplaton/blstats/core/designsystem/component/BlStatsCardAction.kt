@@ -145,7 +145,7 @@ private fun BlStatsCardActionPreview() {
         BlStatsBackground {
             BlStatsCard(modifier = Modifier.fillMaxWidth().padding(24.dp)) {
                 Text("Player", modifier = Modifier.padding(12.dp))
-                BlStatsCardAction(text = "View Profile", onClick = {})
+                BlStatsCardAction(text = "View profile", onClick = {})
             }
         }
     }
