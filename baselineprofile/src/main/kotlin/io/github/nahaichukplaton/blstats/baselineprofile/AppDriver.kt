@@ -188,7 +188,8 @@ internal class AppDriver(private val scope: MacrobenchmarkScope) {
         // Участники и карты приходят страницами из сети: ждём без проверки, как рейтинг в Followed Activity.
         waitFor(By.textContains(" · "), NETWORK_TIMEOUT_MS) // «#ранг · ppпп» из clan_player_summary
         flingList()
-        // Строки захваченных карт места клана не пишут, поэтому вкладку узнаём по меню сортировки, а строки — по звёздам.
+        // Строки захваченных карт места клана не пишут: вкладку узнаём по меню сортировки,
+        // а строки — по звёздам.
         val mapsSort = By.text(string("ds_sort_label", string("clan_map_sort_captured_first")))
         click(By.text(string("clan_tab_maps")), NETWORK_TIMEOUT_MS, expect = mapsSort, bringToView = true)
         waitFor(By.textEndsWith("★"), NETWORK_TIMEOUT_MS)
