@@ -569,22 +569,24 @@ class ScoreDetailsScreenTest {
 
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun `player row ends with an arrow and its placeholder leaves the same room`() {
+    fun `player row ends with an arrow and its placeholder has none`() {
         var player by mutableStateOf<PlayerState>(PlayerState.Loading)
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             BlStatsTheme(palette = SaberPalette) { ScorePlayerRow(player = player, onClick = {}) }
         }
-        val slots = listOf(PlayerState.Loading, PlayerState.Loaded(alice), PlayerState.Unavailable).map {
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.onAllNodes(hasTestTag(ScorePlayerArrowTag), useUnmergedTree = true).assertCountEquals(0)
+
+        listOf(PlayerState.Loaded(alice), PlayerState.Unavailable).forEach {
             player = it
             repeat(2) { composeRule.mainClock.advanceTimeByFrame() }
-            composeRule.onNodeWithTag(ScorePlayerArrowTag, useUnmergedTree = true).getUnclippedBoundsInRoot()
+            val arrow = composeRule.onNodeWithTag(ScorePlayerArrowTag, useUnmergedTree = true)
+                .getUnclippedBoundsInRoot()
+            val row = composeRule.onNodeWithTag(ScorePlayerTag).getUnclippedBoundsInRoot()
+            assertEquals(24f, arrow.width.value, 0.5f)
+            assertEquals(12f, (row.right - arrow.right).value, 0.5f)
         }
-        val row = composeRule.onNodeWithTag(ScorePlayerTag).getUnclippedBoundsInRoot()
-
-        assertEquals("slots: $slots", 1, slots.toSet().size)
-        assertEquals(24f, slots.first().width.value, 0.5f)
-        assertEquals(12f, (row.right - slots.first().right).value, 0.5f)
     }
 
     @Test

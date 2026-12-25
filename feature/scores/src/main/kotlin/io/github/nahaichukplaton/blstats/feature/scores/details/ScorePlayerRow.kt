@@ -93,7 +93,7 @@ private fun PlayerRow(player: Player?, onClick: () -> Unit, modifier: Modifier =
                 Icon(
                     painter = painterResource(R.drawable.ic_chevron_right),
                     contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().testTag(ScorePlayerArrowTag),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             },
@@ -141,6 +141,6 @@ private fun PlayerRowLayout(
     ) {
         avatar()
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) { name() }
-        Box(modifier = Modifier.size(ArrowSize).testTag(ScorePlayerArrowTag)) { arrow() }
+        Box(modifier = Modifier.size(ArrowSize)) { arrow() }
     }
 }
