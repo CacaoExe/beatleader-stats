@@ -21,11 +21,15 @@ sealed interface AppLink {
     /** Сравнение пары игроков (`blstats://compare/{a}/{b}`); ID только из цифр. */
     data class Comparison(val playerAId: String, val playerBId: String) : AppLink
 
+    /** Поиск игрока (`blstats://search`): оттуда закрепляют профиль. */
+    data object FindPlayer : AppLink
+
     companion object {
         private const val SCHEME = "blstats"
         private const val HOST_SCORE = "score"
         private const val HOST_PLAYER = "player"
         private const val HOST_COMPARE = "compare"
+        private const val HOST_SEARCH = "search"
         private const val MAX_PLAYER_ID_LENGTH = 20
 
         /** Ссылка из интента запуска; `null` для обычного запуска и незнакомых ссылок. */
@@ -36,6 +40,7 @@ sealed interface AppLink {
                 HOST_PLAYER -> uri.pathSegments?.singleOrNull()?.takeIf(::isPlayerId)?.let(::PlayerProfile)
                 HOST_COMPARE -> uri.pathSegments?.takeIf { it.size == 2 && it.all(::isPlayerId) }
                     ?.let { (a, b) -> Comparison(a, b) }
+                HOST_SEARCH -> FindPlayer.takeIf { uri.pathSegments.isNullOrEmpty() }
                 else -> null
             }
         }
@@ -54,6 +59,9 @@ sealed interface AppLink {
         /** Интент запуска приложения на скоре [scoreId]. */
         fun scoreIntent(context: Context, scoreId: Long): Intent =
             launchIntent(context, HOST_SCORE, "$scoreId")
+
+        /** Интент запуска приложения на поиске игрока. */
+        fun findPlayerIntent(context: Context): Intent = launchIntent(context, HOST_SEARCH, path = "")
 
         private fun launchIntent(context: Context, host: String, path: String): Intent =
             Intent(context, MainActivity::class.java)

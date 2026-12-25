@@ -1,13 +1,22 @@
 package io.github.nahaichukplaton.blstats.background
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import io.github.nahaichukplaton.blstats.core.data.notification.NotificationAlert
 import io.github.nahaichukplaton.blstats.core.data.notification.NotificationHistoryRepository
 import io.github.nahaichukplaton.blstats.core.data.notification.NotificationRecord
+import io.github.nahaichukplaton.blstats.core.data.repository.MyProfileRepository
+import io.github.nahaichukplaton.blstats.core.testing.repository.FakeMyProfileRepository
 import io.github.nahaichukplaton.blstats.notification.AlertNotifier
+import io.github.nahaichukplaton.blstats.widget.InMemoryPreferences
+import io.github.nahaichukplaton.blstats.widget.MutableTestClock
 import io.github.nahaichukplaton.blstats.widget.WidgetController
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import java.time.Clock
 import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 
 class FakeAlertNotifier : AlertNotifier {
     val shown = mutableListOf<Pair<List<NotificationAlert>, Int>>()
@@ -22,7 +31,39 @@ class FakeAlertNotifier : AlertNotifier {
     override fun show(alerts: List<NotificationAlert>, overflow: Int) {
         if (alerts.isNotEmpty()) shown += alerts to overflow
     }
+
+    /** Разрешила ли система напоминание. */
+    var reminderAllowed = true
+
+    var remindersShown = 0
+        private set
+
+    /** Висит ли напоминание в шторке. */
+    var reminderVisible = false
+        private set
+
+    override fun canShowProfileReminder(): Boolean = reminderAllowed
+
+    override fun showProfileReminder() {
+        remindersShown++
+        reminderVisible = true
+    }
+
+    override fun cancelProfileReminder() {
+        reminderVisible = false
+    }
 }
+
+/** [ProfileReminder] поверх хранилища в памяти; часовой пояс по умолчанию UTC. */
+@Suppress("LongParameterList") // Каждый тест подменяет только нужное.
+internal fun testProfileReminder(
+    myProfile: MyProfileRepository = FakeMyProfileRepository(null),
+    notifier: AlertNotifier = FakeAlertNotifier(),
+    clock: Clock = MutableTestClock(),
+    dataStore: DataStore<Preferences> = InMemoryPreferences(),
+    log: BackgroundLog = RecordingBackgroundLog(),
+    zone: ZoneId = ZoneOffset.UTC,
+) = ProfileReminder(dataStore, myProfile, notifier, log, clock) { zone }
 
 class FakeWidgetController(
     var present: Boolean = false,

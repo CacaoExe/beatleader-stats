@@ -28,6 +28,15 @@ interface AlertNotifier {
 
     /** Создаёт каналы уведомлений. Зовётся, когда пользователь включил уведомления, но не при запуске приложения. */
     fun ensureChannels()
+
+    /** Покажет ли система напоминание закрепить профиль: есть разрешение, а уведомления и канал не выключены. */
+    fun canShowProfileReminder(): Boolean
+
+    /** Напоминание закрепить профиль; повторное заменяет прежнее. Нажатие открывает поиск игрока. */
+    fun showProfileReminder()
+
+    /** Убирает напоминание из шторки, если оно там есть. */
+    fun cancelProfileReminder()
 }
 
 internal class SystemAlertNotifier @Inject constructor(
@@ -70,6 +79,32 @@ internal class SystemAlertNotifier @Inject constructor(
         manager.notify(TAG_SUMMARY, SUMMARY_ID, summary)
     }
 
+    override fun canShowProfileReminder(): Boolean {
+        // Канала ещё нет — он создастся при показе включённым.
+        val importance = NotificationManagerCompat.from(context)
+            .getNotificationChannelCompat(NotificationChannels.REMINDER_CHANNEL)?.importance
+        return canNotify() && importance != NotificationManagerCompat.IMPORTANCE_NONE
+    }
+
+    // Разрешение проверяется в canNotify() выше по коду.
+    @SuppressLint("MissingPermission")
+    override fun showProfileReminder() {
+        if (!canNotify()) return
+        NotificationChannels.ensureCreated(context)
+        val text = context.getString(R.string.notification_text_pin_profile)
+        val notification = NotificationCompat.Builder(context, NotificationChannels.REMINDER_CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_notification)
+            .setContentTitle(context.getString(R.string.notification_title_pin_profile))
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(openApp(REMINDER_ID, AppLink.findPlayerIntent(context)))
+            .setAutoCancel(true)
+            .build()
+        NotificationManagerCompat.from(context).notify(TAG_REMINDER, REMINDER_ID, notification)
+    }
+
+    override fun cancelProfileReminder() = NotificationManagerCompat.from(context).cancel(TAG_REMINDER, REMINDER_ID)
+
     /**
      * Сколько уведомлений скоров сейчас в группе: те, что ещё в шторке, и только что показанные. `notify()`
      * асинхронен (новое может не успеть в список), а обновлённое бывает и там, и там, поэтому считаем по id.
@@ -109,7 +144,9 @@ internal class SystemAlertNotifier @Inject constructor(
         const val LOG_TAG = "AlertNotifier"
         const val TAG_SCORE = "score"
         const val TAG_SUMMARY = "summary"
+        const val TAG_REMINDER = "reminder"
         const val SUMMARY_ID = 1
+        const val REMINDER_ID = 2
         const val FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
     }
 }

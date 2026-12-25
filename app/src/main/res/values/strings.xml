@@ -168,6 +168,9 @@
     <string name="notification_channel_beaten_score">Beaten scores</string>
     <string name="notification_channel_top_pp_play">Top PP plays</string>
     <string name="notification_channel_summary">Summary</string>
+    <string name="notification_channel_reminders">Reminders</string>
+    <string name="notification_title_pin_profile">Pin your profile</string>
+    <string name="notification_text_pin_profile">Without it, you get no alerts about the players you follow.</string>
     <string name="notification_title_beaten_score">Your score was beaten</string>
     <string name="notification_title_top_pp_play">New top PP play</string>
     <string name="notification_text_new_score_pp">%1$s set %2$s (%3$s pp) on %4$s [%5$s]</string>

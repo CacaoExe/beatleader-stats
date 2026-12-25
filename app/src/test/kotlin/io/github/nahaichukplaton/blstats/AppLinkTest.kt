@@ -66,6 +66,16 @@ class AppLinkTest {
     }
 
     @Test
+    fun `a find player intent round trips`() {
+        val intent = AppLink.findPlayerIntent(context)
+
+        assertEquals(AppLink.FindPlayer, AppLink.from(intent))
+        assertNotNull(intent.component)
+        assertEquals(AppLink.FindPlayer, AppLink.from(Intent().setData(Uri.parse("blstats://search"))))
+        assertNull(AppLink.from(Intent().setData(Uri.parse("blstats://search/12"))))
+    }
+
+    @Test
     fun `a compare intent round trips`() {
         val intent = AppLink.compareIntent(context, "76561198000000001", "76561198000000002")
 

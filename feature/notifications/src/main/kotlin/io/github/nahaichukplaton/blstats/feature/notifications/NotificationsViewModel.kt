@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.nahaichukplaton.blstats.core.data.notification.NotificationHistoryRepository
 import io.github.nahaichukplaton.blstats.core.data.notification.NotificationSettingsRepository
+import io.github.nahaichukplaton.blstats.core.data.repository.MyProfileRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -28,6 +29,7 @@ import javax.inject.Inject
 class NotificationsViewModel internal constructor(
     private val history: NotificationHistoryRepository,
     settings: NotificationSettingsRepository,
+    myProfile: MyProfileRepository,
     private val clock: Clock,
     private val savedState: SavedStateHandle,
     private val zone: () -> ZoneId,
@@ -36,9 +38,10 @@ class NotificationsViewModel internal constructor(
     constructor(
         history: NotificationHistoryRepository,
         settings: NotificationSettingsRepository,
+        myProfile: MyProfileRepository,
         clock: Clock,
         savedState: SavedStateHandle,
-    ) : this(history, settings, clock, savedState, { ZoneId.systemDefault() })
+    ) : this(history, settings, myProfile, clock, savedState, { ZoneId.systemDefault() })
 
     /** `null`, пока отметка не прочитана; внутри — сама отметка (`null`: историю не открывали). */
     private val previousSeen = MutableStateFlow(restoreCapture())
@@ -49,21 +52,25 @@ class NotificationsViewModel internal constructor(
 
     /**
      * Сбор не останавливается, пока жив ViewModel. С `WhileSubscribed` состояние устарело бы, пока поверх открыты
-     * настройки: уведомления уже включили, а при возврате подсказка их включить мелькнула бы.
+     * настройки или поиск игрока: уведомления уже включили или профиль закрепили, а при возврате подсказка
+     * мелькнула бы.
      */
     val uiState: StateFlow<NotificationsUiState> = combine(
         history.observe(),
-        settings.settings,
+        combine(settings.settings, myProfile.myPlayerId) { current, myId ->
+            current.enabled to (current.hasActiveTypes && myId == null)
+        },
         previousSeen,
         confirmingClear,
         clockTick,
-    ) { records, notificationSettings, capture, confirming, _ ->
+    ) { records, (notificationsEnabled, showPinHint), capture, confirming, _ ->
         val zoneNow = zone()
         NotificationsUiState(
             isLoading = capture == null,
             today = clock.instant().atZone(zoneNow).toLocalDate(),
             days = groupByDay(records, capture?.seenAt, zoneNow),
-            notificationsEnabled = notificationSettings.enabled,
+            notificationsEnabled = notificationsEnabled,
+            showPinHint = showPinHint,
             confirmingClear = confirming,
         )
     }.stateIn(viewModelScope, SharingStarted.Lazily, NotificationsUiState())
@@ -90,7 +97,7 @@ class NotificationsViewModel internal constructor(
             NotificationsEvent.Started -> clockTick.update { it + 1 }
             NotificationsEvent.Stopped -> viewModelScope.launch { history.markSeen(clock.instant()) }
             // Переходы делает Route.
-            is NotificationsEvent.OpenScore, NotificationsEvent.OpenSettings -> Unit
+            is NotificationsEvent.OpenScore, NotificationsEvent.OpenSettings, NotificationsEvent.FindPlayer -> Unit
         }
     }
 

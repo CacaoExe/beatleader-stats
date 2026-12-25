@@ -51,6 +51,7 @@ class WorkScheduler @Inject constructor(
     private val pinned: PinnedComparisonRepository,
     private val theme: ThemeRepository,
     private val notifier: AlertNotifier,
+    private val profileReminder: ProfileReminder,
     @BackgroundDispatcher dispatcher: CoroutineDispatcher,
 ) : CheckRequester {
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
@@ -63,11 +64,17 @@ class WorkScheduler @Inject constructor(
     fun startSyncing() {
         subscribe(notificationSettings.settings.map { it.hasActiveTypes }) { active ->
             // Каналы создаём только когда уведомления нужны: на Android 13+ это связано с запросом разрешения.
-            if (active) logFailure(TAG, "creating the channels") { notifier.ensureChannels() }
+            if (active) {
+                logFailure(TAG, "creating the channels") { notifier.ensureChannels() }
+            } else {
+                // Без виджета проверки сейчас снимутся, и убрать напоминание будет некому.
+                profileReminder.pause()
+            }
             sync()
         }
         // Первое значение — то, что виджет уже показывает; перерисовываем только изменения.
         subscribe(myProfile.myPlayerId, skipFirst = true) { myId ->
+            if (myId != null) profileReminder.reset()
             logFailure(TAG, "redrawing the widgets") { widget.update() }
             // Профиль нового игрока ещё не загружен: просим проверку, она загрузит его и перерисует виджет.
             if (myId != null && widget.exists()) checkNow()
