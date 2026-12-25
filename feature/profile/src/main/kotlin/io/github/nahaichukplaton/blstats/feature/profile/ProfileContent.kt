@@ -152,8 +152,8 @@ private fun ProfileHeader(
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val nameWidth = maxWidth - AvatarSize - HeaderSpacing * 2 - HeaderActionSize * 2
-        // Зависит только от ширины и шрифта, а не от того, виден ли значок сравнения: иначе закрепление меняло бы
-        // раскладку посреди анимации булавки.
+        // Зависит только от ширины и шрифта, а не от того, виден ли значок сравнения: закрепление не переключает ряд
+        // на столбик и обратно. В столбике булавка всё же сдвигается к середине, когда значок сравнения исчезает.
         // Размер берём у шрифта ника: Android увеличивает крупный текст слабее мелкого, свой порог в sp ошибся бы.
         val nameFontSize = with(LocalDensity.current) { MaterialTheme.typography.headlineSmall.fontSize.toDp() }
         val stacked = nameWidth < nameFontSize * MinNameWidthInFontSizes

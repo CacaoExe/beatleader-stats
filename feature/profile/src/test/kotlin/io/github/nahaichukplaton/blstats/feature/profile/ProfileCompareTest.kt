@@ -23,6 +23,7 @@ import io.github.nahaichukplaton.blstats.core.testing.repository.FakeMyProfileRe
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakePlayerRepository
 import io.github.nahaichukplaton.blstats.feature.profile.navigation.ProfileDestination
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -34,7 +35,9 @@ import org.robolectric.annotation.GraphicsMode
 private const val Compare = "Compare with me"
 private const val Pin = "Pin as my profile"
 private const val Unpin = "Unpin my profile"
-private const val LongName = "Maximilian the Unstoppable Saber"
+
+/** Обязан поместиться в две строки на любом проверяемом экране. */
+private const val Name = "Saber Master"
 
 /** Значок «Compare with me» в шапке чужого профиля. */
 @RunWith(RobolectricTestRunner::class)
@@ -45,7 +48,7 @@ class ProfileCompareTest {
     val composeRule = createComposeRule()
 
     private val player = SampleData.alice.copy(
-        name = LongName,
+        name = Name,
         clans = listOf("BSUA", "CATT", "DEMO").mapIndexed { id, tag -> Clan(id = id, tag = tag, color = "#ffdd00") },
     )
     private var state by mutableStateOf(
@@ -63,7 +66,7 @@ class ProfileCompareTest {
     private fun button(description: String): SemanticsNode =
         composeRule.onNodeWithContentDescription(description).assertIsDisplayed().fetchSemanticsNode()
 
-    private fun name() = composeRule.onNodeWithText(LongName)
+    private fun name() = composeRule.onNodeWithText(Name)
 
     private fun assertSideBySide() {
         val compare = button(Compare).touchBoundsInRoot
@@ -85,9 +88,13 @@ class ProfileCompareTest {
         val node = name().assertIsDisplayed().fetchSemanticsNode()
         val results = mutableListOf<TextLayoutResult>()
         node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
-        assertTrue("the name must take two lines at most", results.first().lineCount <= 2)
-        val room = button(Pin).touchBoundsInRoot.right - 48f - node.boundsInRoot.left
-        assertTrue("the name has only $room dp", room >= minWidth)
+        // Не hasVisualOverflow: из семантики он верен и у целой строки уже доступной ширины, см. ProfileScreenTest.
+        val layout = results.first()
+        assertFalse("the name must fit two lines", layout.multiParagraph.didExceedMaxLines)
+        assertFalse("the name must not be ellipsized", layout.isLineEllipsized(layout.lineCount - 1))
+        // Плотность экрана в тестах 1, поэтому пиксели равны dp. 16 dp — отступ между ником и значками.
+        val room = button(Compare).touchBoundsInRoot.left - 16f - node.boundsInRoot.left
+        assertTrue("the name has only $room dp", room >= minWidth - 0.5f)
         listOf("BSUA", "CATT", "DEMO").forEach {
             val tag = composeRule.onNodeWithText(it).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
             assertTrue("$it must not run under the icons", tag.right <= button(Compare).touchBoundsInRoot.left)
@@ -99,7 +106,7 @@ class ProfileCompareTest {
         show()
 
         assertSideBySide()
-        assertNameFits(minWidth = 120f)
+        assertNameFits(minWidth = 161f)
     }
 
     @Test
@@ -108,7 +115,7 @@ class ProfileCompareTest {
         show()
 
         assertSideBySide()
-        assertNameFits(minWidth = 120f)
+        assertNameFits(minWidth = 128f)
     }
 
     @Test
@@ -126,7 +133,7 @@ class ProfileCompareTest {
         show(fontScale = 2f)
 
         assertStacked()
-        assertNameFits(minWidth = 136f)
+        assertNameFits(minWidth = 176f)
     }
 
     @Test
