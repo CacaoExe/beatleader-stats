@@ -84,7 +84,7 @@ sealed interface CompareEvent {
 
     data object SwapPlayers : CompareEvent
 
-    /** Открыть пару по ссылке (виджет сравнения): занимает оба слота и запускает сравнение. */
+    /** Открыть пару из маршрута (виджет сравнения или чужой профиль): занимает оба слота и запускает сравнение. */
     data class OpenPair(val playerAId: String, val playerBId: String) : CompareEvent
 
     /** Повторить сравнение после ошибки; данные запрашиваются заново, даже если они свежие. */

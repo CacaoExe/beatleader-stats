@@ -1,5 +1,6 @@
 package io.github.nahaichukplaton.blstats.feature.compare
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -31,8 +33,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
+/** Ключи выбранных игроков в `SavedStateHandle`. Аргументы маршрута `playerA` и `playerB` лежат там же. */
+private const val KEY_SELECTED_A = "selected_player_a"
+private const val KEY_SELECTED_B = "selected_player_b"
+
+@Suppress("LongParameterList") // Зависимости от Hilt: общего объекта для них нет.
 @HiltViewModel
 class CompareViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
     private val playerRepository: PlayerRepository,
     myProfileRepository: MyProfileRepository,
     private val pinnedComparisonRepository: PinnedComparisonRepository,
@@ -40,8 +48,6 @@ class CompareViewModel @Inject constructor(
     private val listPreferences: ListPreferencesRepository,
     comparisonCache: ComparisonCacheListener,
 ) : ViewModel() {
-    private data class Selection(val a: String? = null, val b: String? = null)
-
     private data class Options(
         val sort: MapSort = MapSort.AccuracyDiff,
         val onlyCommon: Boolean = true,
@@ -49,7 +55,8 @@ class CompareViewModel @Inject constructor(
         val openedMap: LeaderboardKey? = null,
     )
 
-    private val selection = MutableStateFlow(Selection())
+    private val savedSelection = SavedSelection(savedStateHandle)
+    private val selection = savedSelection.selection
     private val comparison = MutableStateFlow<ComparisonState>(ComparisonState.Idle)
     private val runner = ComparisonRunner(viewModelScope, comparison, comparePlayers, comparisonCache)
     private val options = MutableStateFlow(Options())
@@ -103,16 +110,23 @@ class CompareViewModel @Inject constructor(
                 )
             }
         }
-        viewModelScope.launch {
-            val pinned = pinnedComparisonRepository.pinned.first()
-            if (pinned != null) {
-                // Закреплённая пара важнее закреплённого профиля: она занимает оба слота,
-                // но не затирает выбор, который пришёл, пока читалось хранилище.
-                if (selection.value == Selection()) pickPair(pinned.playerAId, pinned.playerBId)
-            } else {
-                // Закреплённый «мой профиль» подставляется в первый слот, если его ещё не заняли.
-                val myPlayerId = myProfileRepository.myPlayerId.first()
-                if (myPlayerId != null && selection.value.a == null) pick(CompareSlot.A, myPlayerId)
+        // Восстанавливаем сразу, а не в корутине: игрок с экрана выбора может прийти раньше неё.
+        val (restoredA, restoredB) = selection.value
+        if (restoredA != null || restoredB != null) {
+            // Пустой слот тоже выбор пользователя (например, после смены мест): мой профиль его не занимает.
+            if (!compare()) listOfNotNull(restoredA, restoredB).distinct().forEach(::loadProfile)
+        } else {
+            viewModelScope.launch {
+                val pinned = pinnedComparisonRepository.pinned.first()
+                if (pinned != null) {
+                    // Закреплённая пара важнее закреплённого профиля: она занимает оба слота,
+                    // но не затирает выбор, который пришёл, пока читалось хранилище.
+                    if (selection.value == Selection()) pickPair(pinned.playerAId, pinned.playerBId)
+                } else {
+                    // Закреплённый «мой профиль» подставляется в первый слот, если его ещё не заняли.
+                    val myPlayerId = myProfileRepository.myPlayerId.first()
+                    if (myPlayerId != null && selection.value.a == null) pick(CompareSlot.A, myPlayerId)
+                }
             }
         }
     }
@@ -164,7 +178,7 @@ class CompareViewModel @Inject constructor(
         }
 
     private fun pick(slot: CompareSlot, playerId: String) {
-        selection.update {
+        savedSelection.update {
             when (slot) {
                 CompareSlot.A -> it.copy(a = playerId)
                 CompareSlot.B -> it.copy(b = playerId)
@@ -175,7 +189,7 @@ class CompareViewModel @Inject constructor(
 
     /** Занимает оба слота и запускает одно сравнение, а не по одному на каждый слот. */
     private fun pickPair(playerAId: String, playerBId: String) {
-        selection.value = Selection(a = playerAId, b = playerBId)
+        savedSelection.update { Selection(a = playerAId, b = playerBId) }
         if (!compare()) {
             loadProfile(playerAId)
             loadProfile(playerBId)
@@ -203,7 +217,7 @@ class CompareViewModel @Inject constructor(
     }
 
     private fun swap() {
-        selection.update { Selection(a = it.b, b = it.a) }
+        savedSelection.update { Selection(a = it.b, b = it.a) }
         val loaded = comparison.value as? ComparisonState.Loaded
         if (loaded != null) {
             comparison.value = loaded.copy(result = loaded.result.swapped())
@@ -258,6 +272,21 @@ class CompareViewModel @Inject constructor(
 
     private companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L
+    }
+}
+
+private data class Selection(val a: String? = null, val b: String? = null)
+
+/** Выбор игроков, который переживает смерть процесса: каждое изменение сразу попадает в [handle]. */
+private class SavedSelection(private val handle: SavedStateHandle) {
+    private val current = MutableStateFlow(Selection(a = handle[KEY_SELECTED_A], b = handle[KEY_SELECTED_B]))
+    val selection: StateFlow<Selection> = current.asStateFlow()
+
+    fun update(change: (Selection) -> Selection) {
+        val changed = change(current.value)
+        handle[KEY_SELECTED_A] = changed.a
+        handle[KEY_SELECTED_B] = changed.b
+        current.value = changed
     }
 }
 

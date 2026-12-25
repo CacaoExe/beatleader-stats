@@ -56,7 +56,9 @@ import io.github.nahaichukplaton.blstats.core.designsystem.R as DsR
  *
  * Игрока выбирают на отдельном экране, поэтому выбор приходит сюда снаружи.
  *
- * @param initialPair пара из ссылки виджета сравнения; `null` — обычное открытие (берётся закреплённая пара).
+ * @param initialPair пара из маршрута: из ссылки виджета сравнения или из чужого профиля («Compare with me»);
+ * `null` — обычное открытие (модель берёт закреплённую пару, а без неё мой профиль). Сохранённый выбор
+ * пользователя важнее и пары из маршрута, и этих значений.
  * @param pickedPlayers игроки, выбранные на экране выбора и ещё не переданные в модель.
  * @param onPickedPlayerConsumed выбор для слота принят, его можно забыть.
  * @param onPickPlayer открыть экран выбора игрока для слота.
@@ -84,7 +86,8 @@ fun CompareRoute(
         comparison.copy(widgetPinSupported = widgetPinSupported, widgetPinFailed = pinRefused)
     }
 
-    // Пара по ссылке берётся один раз: после поворота экрана она не должна затереть выбор пользователя.
+    // Пара из маршрута берётся один раз: ни после поворота, ни после восстановления процесса она не должна
+    // затереть выбор пользователя, который хранит модель.
     var pairOpened by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(initialPair) {
         if (initialPair != null && !pairOpened) {
