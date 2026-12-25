@@ -7,12 +7,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
@@ -121,5 +124,34 @@ class ScoresLoadingTest {
 
         composeRule.onNodeWithText("Sort by: Date").assertIsDisplayed()
         assertEquals(before, composeRule.onNodeWithText("No scores yet").getUnclippedBoundsInRoot())
+    }
+
+    @Test
+    fun `sort menu does not open by a tap while the saved sort is read`() {
+        var state by mutableStateOf(ScoresUiState())
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            BlStatsTheme {
+                val scores = flowOf(PagingData.empty<Score>(sourceLoadStates = loadStates())).collectAsLazyPagingItems()
+                LazyColumn { scoresSectionItems(state = state, scores = scores, onEvent = {}, onScoreClick = {}) }
+            }
+        }
+        composeRule.mainClock.advanceTimeByFrame()
+        val chip = composeRule.onNodeWithText("Sort by: Date").fetchSemanticsNode().boundsInRoot.center
+        fun tapChip() {
+            composeRule.onAllNodes(isRoot())[0].performTouchInput { click(chip) }
+            repeat(3) { composeRule.mainClock.advanceTimeByFrame() }
+        }
+
+        state = ScoresUiState(sortPending = true)
+        repeat(2) { composeRule.mainClock.advanceTimeByFrame() }
+        tapChip()
+        state = ScoresUiState()
+        repeat(3) { composeRule.mainClock.advanceTimeByFrame() }
+        composeRule.onAllNodes(hasText("Stars")).assertCountEquals(0)
+
+        // То же нажатие открывает меню, когда сортировка известна: выше оно попадало в кнопку.
+        tapChip()
+        composeRule.onAllNodes(hasText("Stars")).assertCountEquals(1)
     }
 }

@@ -12,7 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -146,9 +146,19 @@ internal fun LazyListScope.scoresSectionItems(
     }
 }
 
-/** Не рисует и не озвучивает содержимое, но место под него держит: подпись не мигает, а список не прыгает. */
+/**
+ * Держит место под содержимое, но не размещает его: оно не рисуется, не озвучивается и не нажимается. Подпись не
+ * мигает, а список не прыгает.
+ */
 private fun Modifier.hiddenWhile(pending: Boolean): Modifier =
-    if (pending) drawWithContent { }.clearAndSetSemantics { } else this
+    if (pending) {
+        clearAndSetSemantics { }.layout { measurable, constraints ->
+            val placeable = measurable.measure(constraints)
+            layout(placeable.width, placeable.height) { }
+        }
+    } else {
+        this
+    }
 
 private fun LazyListScope.scoreItems(
     scores: LazyPagingItems<Score>,
