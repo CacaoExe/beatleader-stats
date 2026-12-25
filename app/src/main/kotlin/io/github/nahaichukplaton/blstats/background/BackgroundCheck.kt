@@ -35,7 +35,7 @@ import javax.inject.Singleton
 
 /**
  * Одна фоновая проверка: обновляет игроков виджетов (свой профиль и выбранные), смотрит свежие скоры подписок,
- * показывает уведомления и обновляет виджет. Вызывается из [CheckWorker].
+ * показывает уведомления (или напоминание закрепить профиль) и обновляет виджет. Вызывается из [CheckWorker].
  *
  * Запросов к BeatLeader немного: профили игроков виджетов (не больше [MAX_WIDGET_PLAYERS]), профили и скоры подписок
  * (`FollowedActivityRepository` ограничивает их сам) и не больше нескольких проверок скоров детектором.
@@ -56,6 +56,7 @@ class BackgroundCheck @Inject constructor(
     private val widget: WidgetController,
     private val widgetConfigs: WidgetConfigStore,
     private val compareWidgets: CompareWidgetBackground,
+    private val profileReminder: ProfileReminder,
     private val checkLog: BackgroundCheckLog,
     private val log: BackgroundLog,
     private val clock: Clock,
@@ -70,6 +71,8 @@ class BackgroundCheck @Inject constructor(
     private suspend fun runLocked(): Boolean {
         val myId = myProfile.myPlayerId.first()
         val settings = notificationSettings.settings.first()
+        // До запросов к сети: они долгие, и профиль за это время могут закрепить.
+        profileReminder.check(settings.hasActiveTypes)
         var failed = refreshWidgetPlayers(myId)
         if (myId != null && settings.hasActiveTypes) {
             failed = checkFollowed(myId, settings) || failed

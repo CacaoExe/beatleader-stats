@@ -296,6 +296,7 @@ private fun OpenLink(navController: NavController, link: AppLink?, onLinkHandled
             is AppLink.ScoreDetails -> navController.navigateToScoreDetails(link.scoreId)
             is AppLink.PlayerProfile -> navController.navigateToProfile(link.playerId)
             is AppLink.Comparison -> navController.navigateToCompare(link.playerAId, link.playerBId)
+            AppLink.FindPlayer -> navController.openLeaderboard()
             null -> return@LaunchedEffect
         }
         onLinkHandled()

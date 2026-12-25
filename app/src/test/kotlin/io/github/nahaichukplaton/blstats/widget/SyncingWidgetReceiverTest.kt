@@ -11,6 +11,7 @@ import androidx.work.testing.WorkManagerTestInitHelper
 import io.github.nahaichukplaton.blstats.background.FakeAlertNotifier
 import io.github.nahaichukplaton.blstats.background.FakeWidgetController
 import io.github.nahaichukplaton.blstats.background.WorkScheduler
+import io.github.nahaichukplaton.blstats.background.testProfileReminder
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakeMyProfileRepository
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakeNotificationSettingsRepository
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakePinnedComparisonRepository
@@ -52,6 +53,7 @@ class SyncingWidgetReceiverTest {
             FakePinnedComparisonRepository(),
             FakeThemeRepository(),
             FakeAlertNotifier(),
+            testProfileReminder(),
             Dispatchers.Unconfined,
         )
         entry = object : WidgetSchedulerEntryPoint {

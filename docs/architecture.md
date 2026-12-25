@@ -51,12 +51,12 @@
 | Рейтинг кланов | `ClanRankingDestination` | `:feature:clans` `ranking/`; вкладка «My clans» без закреплённого профиля ведёт в лидерборд | `ClanRepository`, `MyProfileRepository`, `ListPreferencesRepository` |
 | Клан | `ClanDestination` | `:feature:clans` `clan/` | `ClanRepository`, `ListPreferencesRepository` |
 | Карта захватов | `GlobalMapDestination` | `:feature:clans` `globalmap/` | `ClanRepository` |
-| История уведомлений | `NotificationsDestination` | `:feature:notifications`; пустая история при выключенных уведомлениях ведёт в настройки | `NotificationHistoryRepository`, `NotificationSettingsRepository` |
+| История уведомлений | `NotificationsDestination` | `:feature:notifications`; пустая история при выключенных уведомлениях ведёт в настройки; уведомления включены, а профиль не закреплён — подсказка с переходом в лидерборд (вместо пустой истории или над списком) | `NotificationHistoryRepository`, `NotificationSettingsRepository`, `MyProfileRepository` |
 | Настройки | `SettingsDestination` | `:feature:settings` | `ThemeRepository`, `CacheRepository`, `MediaCacheStore`, `NotificationSettingsRepository`, `WidgetPinner`, `BackgroundCheckStatus` (два последних реализованы в `:app`) |
 
 Аргументы экрана ViewModel читает из `SavedStateHandle` по имени поля Destination (константы `ARG_…`). Переименование поля компилятор не ловит. `ScoresViewModel` читает `playerId` из `ProfileDestination`, а `SearchViewModel` — `showFollowing` из `LeaderboardDestination`; эти две пары проверяет `ArgKeysTest` в `:app`.
 
-Уведомления и виджеты открывают нужный экран внутренними ссылками `blstats://score/{id}`, `blstats://player/{id}` и `blstats://compare/{a}/{b}`: разбор и создание — `AppLink.kt`, переход — `OpenLink` в `BlStatsApp.kt`. Из браузера они не работают: intent-filter в манифесте нет, интент явный, на `MainActivity`.
+Уведомления и виджеты открывают нужный экран внутренними ссылками `blstats://score/{id}`, `blstats://player/{id}`, `blstats://compare/{a}/{b}` и `blstats://search` (поиск игрока): разбор и создание — `AppLink.kt`, переход — `OpenLink` в `BlStatsApp.kt`. Из браузера они не работают: intent-filter в манифесте нет, интент явный, на `MainActivity`.
 
 ## Откуда берутся данные
 
@@ -79,7 +79,7 @@
 |---|---|---|
 | Room, `blstats.db` | кэш игроков, скоров, карт, подписок | стирает |
 | Room, `notification_history` | история уведомлений | **оставляет** |
-| DataStore, файл `settings` | закреплённый профиль, тема и форма кнопок, закреплённое сравнение, сортировки и фильтры, настройки уведомлений и виджетов; служебное: отметки подписок для уведомлений, когда смотрели историю, время фоновой проверки, обновления подписок и игроков виджетов | **оставляет** |
+| DataStore, файл `settings` | закреплённый профиль, тема и форма кнопок, закреплённое сравнение, сортировки и фильтры, настройки уведомлений и виджетов; служебное: отметки подписок для уведомлений, когда смотрели историю, время фоновой проверки, счёт напоминаний закрепить профиль (`ProfileReminder`), обновления подписок и игроков виджетов | **оставляет** |
 | HTTP-кэш (10 МБ) | на деле только скорстаты: у ответов API нет заголовков кэширования | стирает |
 | Coil и WebView | картинки, файлы просмотрщика реплеев | стирает (`MediaCacheStore` в `:feature:settings`; базу и HTTP — `CacheRepository`) |
 
@@ -92,6 +92,7 @@ DataStore на приложение один (`DataStoreModule`): второй �
 Всё в `:app`:
 
 - `background/`: `CheckWorker` раз в час запускает `BackgroundCheck`, расписанием управляет `WorkScheduler`. Работа стоит в расписании, только если есть виджет или включены уведомления.
+- `background/ProfileReminder.kt`: шаг той же проверки, напоминание закрепить профиль, если уведомления включены, а профиля нет (раз в сутки, не больше трёх подряд, с 10 до 20 по местному времени). Закрепление профиля сбрасывает счёт и убирает напоминание сразу, через `WorkScheduler`. В историю оно не пишется.
 - `notification/`: каналы и показ. Сами события ищет `NotificationDetector` в `:core:data`.
 - `widget/`: два виджета на Glance, профиль (`BlStatsWidget`) и сравнение (`CompareWidget`), у каждого свой экран настройки. Файлы `Compare…` относятся только к сравнению; среди `Widget…` есть и код профиля, и общий для обоих (`WidgetController`, `WidgetConfigSession`, `WidgetImages`, `WidgetSizeSource`, `PrefixedConfigStorage`), поэтому после правки проверяй оба виджета.
 

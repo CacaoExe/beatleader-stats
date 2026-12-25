@@ -67,6 +67,7 @@ class CheckWorkerTest {
                     refreshTimes = testConfigStore(),
                     clock = MutableTestClock(),
                 ),
+                profileReminder = testProfileReminder(),
                 checkLog = checkLog,
                 log = RecordingBackgroundLog(),
                 clock = MutableTestClock(),
