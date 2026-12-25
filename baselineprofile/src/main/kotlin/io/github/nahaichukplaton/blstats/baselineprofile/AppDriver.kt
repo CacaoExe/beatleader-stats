@@ -69,7 +69,19 @@ internal class AppDriver(private val scope: MacrobenchmarkScope) {
         scrollUntil(history)
         awaitScrollSettled()
         if (!device.hasObject(rankSwitch)) click(history, expect = rankSwitch)
-        scrollUntil(By.text(sortChipText("scores_sort_pp")), NETWORK_TIMEOUT_MS)
+        // Без выбора пользователя скоры идут по дате, а после прошлого прогона — по PP: сначала включаем PP.
+        val sortChip = By.textStartsWith(string("ds_sort_label", ""))
+        scrollUntil(sortChip, NETWORK_TIMEOUT_MS)
+        awaitScrollSettled()
+        if (!device.hasObject(By.text(sortChipText("scores_sort_pp")))) {
+            click(
+                sortChip,
+                expect = By.text(string("scores_sort_stars")),
+                bringToView = true,
+                openMenuMarker = By.text(string("scores_sort_accuracy")),
+            )
+            click(By.text(string("scores_sort_pp")), expect = By.text(sortChipText("scores_sort_pp")))
+        }
         // Чип мог появиться у нижнего края: первая карточка скора ещё вне экрана и не в дереве доступности.
         scrollUntil(By.textEndsWith("pp"), NETWORK_TIMEOUT_MS)
 

@@ -1,8 +1,13 @@
 package io.github.nahaichukplaton.blstats.feature.scores.list
 
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -36,14 +41,14 @@ class ScoresLoadingTest {
         append: LoadState = LoadState.NotLoading(false),
     ) = LoadStates(refresh = refresh, prepend = LoadState.NotLoading(true), append = append)
 
-    private fun showSection(data: PagingData<Score>) {
+    private fun showSection(data: PagingData<Score>, state: ScoresUiState = ScoresUiState()) {
         // Шиммер заглушек анимируется бесконечно: без остановки часов тест не дождался бы покоя.
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             BlStatsTheme {
                 val scores = flowOf(data).collectAsLazyPagingItems()
                 LazyColumn {
-                    scoresSectionItems(state = ScoresUiState(), scores = scores, onEvent = {}, onScoreClick = {})
+                    scoresSectionItems(state = state, scores = scores, onEvent = {}, onScoreClick = {})
                 }
             }
         }
@@ -89,5 +94,32 @@ class ScoresLoadingTest {
         composeRule.onNodeWithText("Retry").performClick()
 
         assertEquals(1, retries)
+    }
+
+    @Test
+    fun `sort label is not shown until the saved sort is read`() {
+        showSection(PagingData.empty(sourceLoadStates = loadStates()), ScoresUiState(sortPending = true))
+
+        composeRule.onAllNodes(hasText("Sort by", substring = true)).assertCountEquals(0)
+    }
+
+    @Test
+    fun `sort menu keeps its place while the saved sort is read`() {
+        var state by mutableStateOf(ScoresUiState(sortPending = true))
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            BlStatsTheme {
+                val scores = flowOf(PagingData.empty<Score>(sourceLoadStates = loadStates())).collectAsLazyPagingItems()
+                LazyColumn { scoresSectionItems(state = state, scores = scores, onEvent = {}, onScoreClick = {}) }
+            }
+        }
+        composeRule.mainClock.advanceTimeByFrame()
+        val before = composeRule.onNodeWithText("No scores yet").getUnclippedBoundsInRoot()
+
+        state = ScoresUiState()
+        repeat(2) { composeRule.mainClock.advanceTimeByFrame() }
+
+        composeRule.onNodeWithText("Sort by: Date").assertIsDisplayed()
+        assertEquals(before, composeRule.onNodeWithText("No scores yet").getUnclippedBoundsInRoot())
     }
 }
