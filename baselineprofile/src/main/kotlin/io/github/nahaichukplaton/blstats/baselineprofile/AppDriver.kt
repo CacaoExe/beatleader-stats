@@ -67,8 +67,9 @@ internal class AppDriver(private val scope: MacrobenchmarkScope) {
         val history = By.text(string("profile_chart_title"))
         val rankSwitch = By.text(string("profile_chart_rank"))
         scrollUntil(history)
-        awaitScrollSettled()
-        if (!device.hasObject(rankSwitch)) click(history, expect = rankSwitch)
+        // Значки игрока приходят позже и сдвигают карточку вниз за край экрана: возвращаем её перед проверкой.
+        bringIntoView(history)
+        if (!device.hasObject(rankSwitch)) click(history, expect = rankSwitch, bringToView = true)
         // Без выбора пользователя скоры идут по дате, а после прошлого прогона — по PP: сначала включаем PP.
         val sortChip = By.textStartsWith(string("ds_sort_label", ""))
         scrollUntil(sortChip, NETWORK_TIMEOUT_MS)
@@ -187,8 +188,10 @@ internal class AppDriver(private val scope: MacrobenchmarkScope) {
         // Участники и карты приходят страницами из сети: ждём без проверки, как рейтинг в Followed Activity.
         waitFor(By.textContains(" · "), NETWORK_TIMEOUT_MS) // «#ранг · ppпп» из clan_player_summary
         flingList()
-        val mapRow = By.textStartsWith(string("clan_map_rank_on_map", ""))
-        click(By.text(string("clan_tab_maps")), NETWORK_TIMEOUT_MS, expect = mapRow, bringToView = true)
+        // Строки захваченных карт места клана не пишут, поэтому вкладку узнаём по меню сортировки, а строки — по звёздам.
+        val mapsSort = By.text(string("ds_sort_label", string("clan_map_sort_captured_first")))
+        click(By.text(string("clan_tab_maps")), NETWORK_TIMEOUT_MS, expect = mapsSort, bringToView = true)
+        waitFor(By.textEndsWith("★"), NETWORK_TIMEOUT_MS)
         flingList()
         device.pressBack()
         device.pressBack()
