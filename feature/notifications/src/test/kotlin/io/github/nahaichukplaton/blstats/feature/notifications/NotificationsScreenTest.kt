@@ -195,6 +195,80 @@ class NotificationsScreenTest {
         listOf("No notifications yet", "Turn on notifications in Settings", "Open settings").forEach(::assertNotCut)
     }
 
+    private val pinTexts = listOf(
+        "Pin your profile to get notifications",
+        "Alerts come from the players you follow.",
+        "Find a player",
+    )
+
+    private fun withoutProfile(days: List<DayGroup> = emptyList(), notificationsEnabled: Boolean = true) =
+        NotificationsUiState(
+            isLoading = false,
+            today = today,
+            days = days,
+            notificationsEnabled = notificationsEnabled,
+            profilePinned = false,
+        )
+
+    @Test
+    fun `empty history without a profile offers to find a player`() {
+        val events = mutableListOf<NotificationsEvent>()
+        show(withoutProfile(), onEvent = { events += it })
+
+        composeRule.onNodeWithText("No notifications yet").assertDoesNotExist()
+        pinTexts.forEach { composeRule.onNodeWithText(it).assertIsDisplayed() }
+        composeRule.onNodeWithText("Find a player").performClick()
+
+        assertEquals(listOf<NotificationsEvent>(NotificationsEvent.FindPlayer), events)
+    }
+
+    @Test
+    fun `a history without a profile has the hint above the list`() {
+        val events = mutableListOf<NotificationsEvent>()
+        show(withoutProfile(groupByDay(records, seen, ZoneOffset.UTC)), onEvent = { events += it })
+
+        pinTexts.forEach { composeRule.onNodeWithText(it).assertIsDisplayed() }
+        val hintBottom = composeRule.onNodeWithText("Find a player").fetchSemanticsNode().boundsInRoot.bottom
+        val listTop = composeRule.onNodeWithText("Today").assertIsDisplayed().fetchSemanticsNode().boundsInRoot.top
+        assertTrue("$hintBottom is below $listTop", hintBottom <= listTop)
+        composeRule.onNodeWithText("Find a player").performClick()
+
+        assertEquals(listOf<NotificationsEvent>(NotificationsEvent.FindPlayer), events)
+    }
+
+    @Test
+    fun `with notifications off a missing profile changes nothing`() {
+        show(withoutProfile(notificationsEnabled = false))
+
+        composeRule.onNodeWithText("Open settings").assertIsDisplayed()
+        pinTexts.forEach { composeRule.onNodeWithText(it).assertDoesNotExist() }
+    }
+
+    @Test
+    fun `a pinned profile has no hint above the list`() {
+        show()
+
+        pinTexts.forEach { composeRule.onNodeWithText(it).assertDoesNotExist() }
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h320dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the pin hint of an empty history is not cut on a small screen with the largest font`() {
+        show(withoutProfile(), fontScale = 2f)
+
+        pinTexts.forEach(::assertNotCut)
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the pin hint above the list is not cut on a narrow screen with the largest font`() {
+        show(withoutProfile(groupByDay(records, seen, ZoneOffset.UTC)), fontScale = 2f)
+
+        pinTexts.forEach(::assertNotCut)
+    }
+
     /** Текст целиком внутри своего узла и без многоточия. */
     private fun assertNotCut(text: String) {
         val node = composeRule.onNodeWithText(text, useUnmergedTree = true).performScrollTo()

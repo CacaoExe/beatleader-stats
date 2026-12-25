@@ -66,11 +66,13 @@ import io.github.nahaichukplaton.blstats.core.designsystem.R as DsR
  *
  * @param onOpenScore открыть детали скора с этим ID.
  * @param onOpenSettings открыть настройки приложения.
+ * @param onFindPlayer открыть поиск игрока, чтобы закрепить профиль.
  */
 @Composable
 fun NotificationsRoute(
     onOpenScore: (scoreId: Long) -> Unit,
     onOpenSettings: () -> Unit,
+    onFindPlayer: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: NotificationsViewModel = hiltViewModel(),
 ) {
@@ -83,6 +85,7 @@ fun NotificationsRoute(
             when (event) {
                 is NotificationsEvent.OpenScore -> onOpenScore(event.scoreId)
                 NotificationsEvent.OpenSettings -> onOpenSettings()
+                NotificationsEvent.FindPlayer -> onFindPlayer()
                 else -> viewModel.onEvent(event)
             }
         },
@@ -99,8 +102,9 @@ fun NotificationsScreen(
     when {
         state.isLoading -> Box(modifier.fillMaxSize())
         state.isEmpty -> EmptyContent(
-            notificationsEnabled = state.notificationsEnabled,
+            state = state,
             onOpenSettings = { onEvent(NotificationsEvent.OpenSettings) },
+            onFindPlayer = { onEvent(NotificationsEvent.FindPlayer) },
             modifier = modifier,
         )
         else -> NotificationsList(state = state, onEvent = onEvent, modifier = modifier)
@@ -115,21 +119,58 @@ fun NotificationsScreen(
 
 /** Прокручивается: на крупном шрифте и в альбомной ориентации текст с кнопкой не помещаются целиком. */
 @Composable
-private fun EmptyContent(notificationsEnabled: Boolean, onOpenSettings: () -> Unit, modifier: Modifier = Modifier) {
+private fun EmptyContent(
+    state: NotificationsUiState,
+    onOpenSettings: () -> Unit,
+    onFindPlayer: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val hasButton = state.showPinHint || !state.notificationsEnabled
     Column(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(bottom = if (notificationsEnabled) 0.dp else 24.dp),
+            .padding(bottom = if (hasButton) 24.dp else 0.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        EmptyState(
-            title = stringResource(R.string.notifications_empty_title),
-            description = if (notificationsEnabled) null else stringResource(R.string.notifications_turn_on_hint),
-        )
-        if (!notificationsEnabled) {
-            BlStatsButton(text = stringResource(R.string.notifications_open_settings), onClick = onOpenSettings)
+        when {
+            state.showPinHint -> {
+                EmptyState(
+                    title = stringResource(R.string.notifications_pin_title),
+                    description = stringResource(R.string.notifications_pin_text),
+                )
+                BlStatsButton(text = stringResource(R.string.notifications_find_player), onClick = onFindPlayer)
+            }
+            !state.notificationsEnabled -> {
+                EmptyState(
+                    title = stringResource(R.string.notifications_empty_title),
+                    description = stringResource(R.string.notifications_turn_on_hint),
+                )
+                BlStatsButton(text = stringResource(R.string.notifications_open_settings), onClick = onOpenSettings)
+            }
+            else -> EmptyState(title = stringResource(R.string.notifications_empty_title))
+        }
+    }
+}
+
+/** Над непустой историей: почему новых уведомлений нет. */
+@Composable
+private fun PinHintCard(onFindPlayer: () -> Unit) {
+    BlStatsCard(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(
+                text = stringResource(R.string.notifications_pin_title),
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Text(
+                text = stringResource(R.string.notifications_pin_text),
+                modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            BlStatsButton(text = stringResource(R.string.notifications_find_player), onClick = onFindPlayer)
         }
     }
 }
@@ -145,6 +186,9 @@ private fun NotificationsList(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (state.showPinHint) {
+            item(key = "pin-hint") { PinHintCard(onFindPlayer = { onEvent(NotificationsEvent.FindPlayer) }) }
+        }
         state.days.forEach { day ->
             item(key = "day-${day.date}") {
                 Text(
@@ -320,6 +364,19 @@ private fun NotificationsOffPreview() {
         BlStatsBackground {
             NotificationsScreen(
                 state = NotificationsUiState(isLoading = false, notificationsEnabled = false),
+                onEvent = {},
+            )
+        }
+    }
+}
+
+@Preview(widthDp = 360, heightDp = 640)
+@Composable
+private fun NotificationsNoProfilePreview() {
+    BlStatsTheme {
+        BlStatsBackground {
+            NotificationsScreen(
+                state = NotificationsUiState(isLoading = false, profilePinned = false),
                 onEvent = {},
             )
         }

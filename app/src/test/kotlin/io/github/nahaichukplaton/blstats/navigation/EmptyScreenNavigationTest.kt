@@ -84,6 +84,14 @@ class EmptyScreenNavigationTest {
     }
 
     @Test
+    fun `find a player opens the leaderboard from notifications and back`() {
+        start()
+        composeRule.runOnIdle { navController.navigateToNotifications() }
+
+        assertOpensAndReturns(NotificationsDestination::class, LeaderboardDestination::class) { openLeaderboard() }
+    }
+
+    @Test
     fun `find a player shows all players and not the follows`() {
         start()
         composeRule.runOnIdle { navController.openLeaderboard() }

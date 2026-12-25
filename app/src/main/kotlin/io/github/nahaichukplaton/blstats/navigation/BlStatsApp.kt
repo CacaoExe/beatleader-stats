@@ -211,6 +211,7 @@ fun BlStatsApp(
                 notificationsScreen(
                     onOpenScore = { scoreId -> navController.navigateToScoreDetails(scoreId) },
                     onOpenSettings = { navController.openSettings() },
+                    onFindPlayer = { navController.openLeaderboard() },
                 )
             }
         }
