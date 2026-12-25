@@ -15,6 +15,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import io.github.nahaichukplaton.blstats.core.data.repository.PinnedComparison
+import io.github.nahaichukplaton.blstats.core.data.repository.SortScope
 import io.github.nahaichukplaton.blstats.core.testing.data.SampleData
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakeListPreferencesRepository
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakeMyProfileRepository
@@ -26,6 +27,7 @@ import io.github.nahaichukplaton.blstats.feature.compare.CompareRoute
 import io.github.nahaichukplaton.blstats.feature.compare.CompareSlot
 import io.github.nahaichukplaton.blstats.feature.compare.CompareViewModel
 import io.github.nahaichukplaton.blstats.feature.compare.CompareWidgetViewModel
+import io.github.nahaichukplaton.blstats.feature.compare.MapSort
 import io.github.nahaichukplaton.blstats.feature.compare.SlotState
 import io.github.nahaichukplaton.blstats.feature.compare.domain.ComparePlayersUseCase
 import io.github.nahaichukplaton.blstats.feature.profile.navigation.ProfileDestination
@@ -199,6 +201,39 @@ class CompareLinkNavigationTest {
         assertShows("1", "2")
         assertEquals(usual, currentId())
         assertEquals("the saved choice must be its own too", setOf("1", "2"), savedPlayers(usual))
+    }
+
+    /** Меняет сортировку и «только общие карты» на открытом экране. */
+    private fun changeMapOptions(sort: MapSort, onlyCommon: Boolean) = composeRule.runOnIdle {
+        currentModel().onEvent(CompareEvent.SortSelected(sort))
+        currentModel().onEvent(CompareEvent.OnlyCommonChanged(onlyCommon))
+    }
+
+    private fun shownMapOptions(): Pair<MapSort, Boolean> =
+        composeRule.runOnIdle { currentModel().uiState.value.let { it.sort to it.onlyCommon } }
+
+    private fun savedMapOptions(): Pair<String?, Boolean?> = composeRule.runOnIdle {
+        runBlocking { preferences.sortName(SortScope.CompareMaps).first() to preferences.compareOnlyCommon.first() }
+    }
+
+    /** Держит вместе имена полей [CompareDestination] и ключи, по которым модель узнаёт временное сравнение. */
+    @Test
+    fun `the sort and filter of a temporary comparison are forgotten`() {
+        start()
+        openFromHome()
+        changeMapOptions(MapSort.PpA, onlyCommon = false)
+        assertEquals(MapSort.PpA.name to false, savedMapOptions())
+
+        openLink("3", "4")
+        assertEquals(MapSort.PpA to false, shownMapOptions())
+        changeMapOptions(MapSort.AccuracyDiff, onlyCommon = true)
+        assertEquals(MapSort.AccuracyDiff to true, shownMapOptions())
+        assertEquals(MapSort.PpA.name to false, savedMapOptions())
+
+        back()
+        assertEquals(MapSort.PpA to false, shownMapOptions())
+        openLink("3", "4")
+        assertEquals(MapSort.PpA to false, shownMapOptions())
     }
 
     @Test
