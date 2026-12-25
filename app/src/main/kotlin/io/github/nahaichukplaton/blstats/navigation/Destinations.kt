@@ -27,13 +27,19 @@ data object FollowedActivityDestination
 data object MyProfileDestination
 
 /**
- * Сравнение. Без аргументов экран берёт закреплённую пару; по ссылке (виджет сравнения) аргументы задают пару.
+ * Сравнение. Без аргументов экран берёт закреплённую пару. Аргументы (виджет сравнения, «Compare with me») задают
+ * пару временного сравнения: оно живёт, пока открыт экран, а сортировка и фильтр карт в нём не сохраняются.
+ * Имена полей читает `CompareViewModel` из `SavedStateHandle`.
  *
  * @property playerA ID игрока слева; `null` — пара не задана.
  * @property playerB ID игрока справа.
  */
 @Serializable
 data class CompareDestination(val playerA: String? = null, val playerB: String? = null)
+
+/** Пара временного сравнения; `null` — обычное сравнение, без пары в маршруте. */
+internal val CompareDestination.pair: Pair<String, String>?
+    get() = if (playerA != null && playerB != null) playerA to playerB else null
 
 @Serializable
 data object SettingsDestination

@@ -33,7 +33,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
-/** Ключи выбранных игроков в `SavedStateHandle`. Аргументы маршрута `playerA` и `playerB` лежат там же. */
+/**
+ * Ключи `SavedStateHandle`: аргументы маршрута и выбранные игроки. Имена аргументов — это поля `CompareDestination`
+ * из `:app`; за совпадением следит `CompareLinkNavigationTest`.
+ */
+private const val KEY_ROUTE_A = "playerA"
+private const val KEY_ROUTE_B = "playerB"
 private const val KEY_SELECTED_A = "selected_player_a"
 private const val KEY_SELECTED_B = "selected_player_b"
 
@@ -55,6 +60,12 @@ class CompareViewModel @Inject constructor(
         val openedMap: LeaderboardKey? = null,
     )
 
+    /**
+     * Временное сравнение: пара задана маршрутом. Берётся из аргументов, а не из [CompareEvent.OpenPair]: после
+     * смерти процесса событие не повторяется. Сортировка и фильтр такого экрана не сохраняются.
+     */
+    private val temporary = savedStateHandle.get<String>(KEY_ROUTE_A) != null &&
+        savedStateHandle.get<String>(KEY_ROUTE_B) != null
     private val savedSelection = SavedSelection(savedStateHandle)
     private val selection = savedSelection.selection
     private val comparison = MutableStateFlow<ComparisonState>(ComparisonState.Idle)
@@ -157,6 +168,7 @@ class CompareViewModel @Inject constructor(
     private fun selectSort(sort: MapSort) {
         sortTouched = true
         options.update { it.copy(sort = sort) }
+        if (temporary) return
         viewModelScope.launch {
             withContext(NonCancellable) { listPreferences.setSortName(SortScope.CompareMaps, sort.name) }
         }
@@ -165,6 +177,7 @@ class CompareViewModel @Inject constructor(
     private fun selectOnlyCommon(onlyCommon: Boolean) {
         onlyCommonTouched = true
         options.update { it.copy(onlyCommon = onlyCommon) }
+        if (temporary) return
         viewModelScope.launch {
             withContext(NonCancellable) { listPreferences.setCompareOnlyCommon(onlyCommon) }
         }
