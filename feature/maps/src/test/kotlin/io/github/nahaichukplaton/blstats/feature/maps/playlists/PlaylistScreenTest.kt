@@ -87,8 +87,15 @@ class PlaylistScreenTest {
     }
 
     @Test
-    fun `unknown count is not shown`() {
+    fun `unknown count is the number of rows once all of them are loaded`() {
         show(loaded(maps), count = PlaylistMapCount.Unknown)
+
+        composeRule.onNodeWithText("${maps.size} maps").assertIsDisplayed()
+    }
+
+    @Test
+    fun `unknown count is not shown while there are more maps`() {
+        show(loaded(maps, endReached = false), count = PlaylistMapCount.Unknown)
 
         composeRule.onNodeWithText("maps", substring = true).assertDoesNotExist()
         composeRule.onNodeWithText(maps.first().info.name).assertIsDisplayed()

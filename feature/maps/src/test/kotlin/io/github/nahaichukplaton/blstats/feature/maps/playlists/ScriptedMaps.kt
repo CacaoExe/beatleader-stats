@@ -12,16 +12,23 @@ import io.github.nahaichukplaton.blstats.core.model.DataError
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
-internal fun <T : Any> loaded(items: List<T>): Flow<PagingData<T>> = MutableStateFlow(PagingData.from(items))
+/** @param endReached `false`, если ниже есть незагруженные строки. */
+internal fun <T : Any> loaded(items: List<T>, endReached: Boolean = true): Flow<PagingData<T>> =
+    pageWith(items, refresh = LoadState.NotLoading(endOfPaginationReached = false), endReached = endReached)
 
 internal fun <T : Any> failed(error: DataError): Flow<PagingData<T>> =
-    withRefresh(LoadState.Error(DataErrorException(error)))
+    pageWith(emptyList(), LoadState.Error(DataErrorException(error)))
 
-internal fun <T : Any> loading(): Flow<PagingData<T>> = withRefresh(LoadState.Loading)
+internal fun <T : Any> loading(): Flow<PagingData<T>> = pageWith(emptyList(), LoadState.Loading)
 
-private fun <T : Any> withRefresh(refresh: LoadState): Flow<PagingData<T>> {
-    val idle = LoadState.NotLoading(endOfPaginationReached = false)
-    return MutableStateFlow(PagingData.from(emptyList(), LoadStates(refresh, prepend = idle, append = idle)))
+private fun <T : Any> pageWith(
+    items: List<T>,
+    refresh: LoadState,
+    endReached: Boolean = false,
+): Flow<PagingData<T>> {
+    val prepend = LoadState.NotLoading(endOfPaginationReached = true)
+    val append = LoadState.NotLoading(endOfPaginationReached = endReached)
+    return MutableStateFlow(PagingData.from(items, LoadStates(refresh, prepend, append)))
 }
 
 /** Первая загрузка падает с [error], повтор отдаёт [items]. */

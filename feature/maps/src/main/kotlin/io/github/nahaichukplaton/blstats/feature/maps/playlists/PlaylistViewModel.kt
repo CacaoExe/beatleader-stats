@@ -26,7 +26,7 @@ sealed interface PlaylistMapCount {
     data object Loading : PlaylistMapCount
     data class Loaded(val value: Int) : PlaylistMapCount
 
-    /** Запрос не удался: число не показывается, карты от него не зависят. */
+    /** Запрос не удался: число видно, только когда загружены все карты. */
     data object Unknown : PlaylistMapCount
 }
 
@@ -67,6 +67,9 @@ class PlaylistViewModel @Inject constructor(
 
     val maps: Flow<PagingData<BeatMap>> = catalog.observePlaylistMaps(playlistId).cachedIn(viewModelScope)
 
+    /** Retry нажат, пока число ещё грузится: если этот запрос не удастся, его надо повторить. */
+    private var retryRequested = false
+
     init {
         loadCount(isRetry = false)
     }
@@ -74,14 +77,24 @@ class PlaylistViewModel @Inject constructor(
     fun onEvent(event: PlaylistEvent) {
         when (event) {
             is PlaylistEvent.OpenMap, is PlaylistEvent.OpenLink -> Unit
-            PlaylistEvent.Retry -> if (_uiState.value.mapCount == PlaylistMapCount.Unknown) loadCount(isRetry = true)
+            PlaylistEvent.Retry -> when (_uiState.value.mapCount) {
+                PlaylistMapCount.Unknown -> loadCount(isRetry = true)
+                PlaylistMapCount.Loading -> retryRequested = true
+                is PlaylistMapCount.Loaded -> Unit
+            }
         }
     }
 
     private fun loadCount(isRetry: Boolean) {
         _uiState.update { it.copy(mapCount = PlaylistMapCount.Loading) }
         viewModelScope.launch {
-            val count = when (val result = holdRetry(isRetry) { catalog.getPlaylistMapCount(playlistId) }) {
+            var result = holdRetry(isRetry) { catalog.getPlaylistMapCount(playlistId) }
+            while (result is DataResult.Failure && retryRequested) {
+                retryRequested = false
+                result = catalog.getPlaylistMapCount(playlistId)
+            }
+            retryRequested = false
+            val count = when (result) {
                 is DataResult.Success -> PlaylistMapCount.Loaded(result.data)
                 is DataResult.Failure -> PlaylistMapCount.Unknown
             }

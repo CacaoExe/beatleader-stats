@@ -100,7 +100,7 @@ internal fun PlaylistScreen(
                 modifier = Modifier.padding(bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Header(state)
+                Header(state.header, state.mapCount.orLoaded(maps))
                 if (state.header.description.isNotEmpty()) {
                     PlaylistDescription(
                         description = state.header.description,
@@ -144,21 +144,26 @@ private fun LazyListScope.mapRows(
     )
 }
 
+/** Если число узнать не удалось, а список загружен до конца, его длина и есть это число. */
+private fun PlaylistMapCount.orLoaded(maps: LazyPagingItems<BeatMap>): PlaylistMapCount {
+    val isComplete = maps.loadState.refresh is LoadState.NotLoading && maps.loadState.append.endOfPaginationReached
+    return if (this == PlaylistMapCount.Unknown && isComplete) PlaylistMapCount.Loaded(maps.itemCount) else this
+}
+
 private fun LazyPagingItems<BeatMap>.isNotFound(): Boolean {
     val refresh = loadState.refresh
     return itemCount == 0 && refresh is LoadState.Error && refresh.error.toDataError() == DataError.NotFound
 }
 
 @Composable
-private fun Header(state: PlaylistUiState) {
-    val header = state.header
+private fun Header(header: PlaylistHeader, mapCount: PlaylistMapCount) {
     val cover: @Composable () -> Unit = {
         MapCover(coverUrl = header.coverUrl, mapName = header.title, size = HeaderCoverSize, decorative = true)
     }
     if (LocalDensity.current.fontScale >= StackedFontScale) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             cover()
-            HeaderText(header, state.mapCount)
+            HeaderText(header, mapCount)
         }
     } else {
         Row(
@@ -166,7 +171,7 @@ private fun Header(state: PlaylistUiState) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             cover()
-            HeaderText(header, state.mapCount, Modifier.weight(1f))
+            HeaderText(header, mapCount, Modifier.weight(1f))
         }
     }
 }
