@@ -4,10 +4,14 @@ import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.core.model.DataResult
 import io.github.nahaichukplaton.blstats.core.network.beatleader.BeatLeaderDataSource
 import io.github.nahaichukplaton.blstats.core.network.beatleader.ClanDataSource
+import io.github.nahaichukplaton.blstats.core.network.beatleader.EventDataSource
+import io.github.nahaichukplaton.blstats.core.network.beatleader.MapCatalogDataSource
 import io.github.nahaichukplaton.blstats.core.network.beatleader.MapLeaderboardDataSource
 import io.github.nahaichukplaton.blstats.core.network.beatleader.PlayerAwardsDataSource
 import io.github.nahaichukplaton.blstats.core.network.beatleader.RetrofitBeatLeaderDataSource
 import io.github.nahaichukplaton.blstats.core.network.beatleader.RetrofitClanDataSource
+import io.github.nahaichukplaton.blstats.core.network.beatleader.RetrofitEventDataSource
+import io.github.nahaichukplaton.blstats.core.network.beatleader.RetrofitMapCatalogDataSource
 import io.github.nahaichukplaton.blstats.core.network.beatleader.RetrofitMapLeaderboardDataSource
 import io.github.nahaichukplaton.blstats.core.network.beatleader.RetrofitPlayerAwardsDataSource
 import io.github.nahaichukplaton.blstats.core.network.beatleader.RetrofitScoreStatsDataSource
@@ -72,6 +76,8 @@ internal class TestNetwork(server: MockWebServer, cache: Cache? = null) {
     val mapLeaderboards: MapLeaderboardDataSource = RetrofitMapLeaderboardDataSource(retrofit.create())
     val playerAwards: PlayerAwardsDataSource = RetrofitPlayerAwardsDataSource(retrofit.create())
     val clans: ClanDataSource = RetrofitClanDataSource(retrofit.create())
+    val mapCatalog: MapCatalogDataSource = RetrofitMapCatalogDataSource(retrofit.create())
+    val events: EventDataSource = RetrofitEventDataSource(retrofit.create())
     val beatSaver: BeatSaverDataSource = RetrofitBeatSaverDataSource(retrofit.create())
     val scoreStats: ScoreStatsDataSource = RetrofitScoreStatsDataSource(retrofit.create())
 

@@ -1,0 +1,83 @@
+{
+  "metadata": {
+    "itemsPerPage": 3,
+    "page": 1,
+    "total": 140
+  },
+  "data": [
+    {
+      "accPp": 0,
+      "passPp": 0,
+      "techPp": 0,
+      "lastWeekPp": 19035.422,
+      "lastWeekRank": 40,
+      "lastWeekCountryRank": 21,
+      "id": "76561190000000001",
+      "name": "Player 1",
+      "platform": "steam",
+      "avatar": "https://cdn.assets.beatleader.com/76561190000000001.png",
+      "country": "US",
+      "alias": "player1",
+      "pp": 7672.005,
+      "rank": 1,
+      "countryRank": 1,
+      "socials": null,
+      "clans": [],
+      "role": ""
+    },
+    {
+      "accPp": 0,
+      "passPp": 0,
+      "techPp": 0,
+      "lastWeekPp": 15585.798,
+      "lastWeekRank": 683,
+      "lastWeekCountryRank": 298,
+      "id": "76561190000000002",
+      "name": "Player 2",
+      "platform": "steam",
+      "avatar": "https://cdn.assets.beatleader.com/76561190000000002.png",
+      "country": "US",
+      "alias": "player2",
+      "pp": 6979.0537,
+      "rank": 2,
+      "countryRank": 2,
+      "socials": null,
+      "clans": [
+        {
+          "id": 58247,
+          "tag": "NFL",
+          "color": "#7800f7",
+          "name": null
+        }
+      ],
+      "role": ""
+    },
+    {
+      "accPp": 0,
+      "passPp": 0,
+      "techPp": 0,
+      "lastWeekPp": 15533.686,
+      "lastWeekRank": 710,
+      "lastWeekCountryRank": 15,
+      "id": "76561190000000003",
+      "name": "Player 3",
+      "platform": "steam",
+      "avatar": "https://cdn.assets.beatleader.com/76561190000000003.png",
+      "country": "RU",
+      "alias": "player3",
+      "pp": 6945.1577,
+      "rank": 3,
+      "countryRank": 1,
+      "socials": null,
+      "clans": [
+        {
+          "id": 190,
+          "tag": "SABA",
+          "color": "#b46fec",
+          "name": null
+        }
+      ],
+      "role": ""
+    }
+  ]
+}

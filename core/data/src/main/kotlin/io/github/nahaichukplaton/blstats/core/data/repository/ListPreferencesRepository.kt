@@ -1,6 +1,7 @@
 package io.github.nahaichukplaton.blstats.core.data.repository
 
 import io.github.nahaichukplaton.blstats.core.model.ClanSort
+import io.github.nahaichukplaton.blstats.core.model.MapListSort
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
@@ -16,13 +17,16 @@ enum class SortScope {
 
     /** Рейтинг кланов; читается и пишется через [clanSort] и [setClanSort]. */
     ClanRanking,
+
+    /** Списки карт, одна сортировка на все разделы; читается и пишется через [mapListSort] и [setMapListSort]. */
+    Maps,
 }
 
 /**
  * Запомненный выбор пользователя в списках: сортировка и фильтр.
  *
  * Хранилище не знает про конкретные enum: расшифровка имени и значение по умолчанию остаются во ViewModel
- * (для рейтинга кланов — в [clanSort]).
+ * (для рейтинга кланов — в [clanSort], для списков карт — в [mapListSort]).
  *
  * Чтение не бросает `IOException`: он читается как `null` («ничего не сохранено»); остальные ошибки проходят дальше.
  */
@@ -62,3 +66,10 @@ fun ListPreferencesRepository.clanSort(): Flow<ClanSort> = sortName(SortScope.Cl
     .distinctUntilChanged()
 
 suspend fun ListPreferencesRepository.setClanSort(sort: ClanSort) = setSortName(SortScope.ClanRanking, sort.name)
+
+/** Сохранённая сортировка списков карт. Ничего не сохранено или имя неизвестно — [MapListSort.Newest]. */
+fun ListPreferencesRepository.mapListSort(): Flow<MapListSort> = sortName(SortScope.Maps)
+    .map { name -> MapListSort.entries.firstOrNull { it.name == name } ?: MapListSort.Newest }
+    .distinctUntilChanged()
+
+suspend fun ListPreferencesRepository.setMapListSort(sort: MapListSort) = setSortName(SortScope.Maps, sort.name)
