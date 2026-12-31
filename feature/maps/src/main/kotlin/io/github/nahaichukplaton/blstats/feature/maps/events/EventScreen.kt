@@ -37,6 +37,7 @@ import io.github.nahaichukplaton.blstats.feature.maps.component.RetryHold
 import io.github.nahaichukplaton.blstats.feature.maps.component.pagedRows
 import io.github.nahaichukplaton.blstats.feature.maps.component.rememberRetryHold
 import io.github.nahaichukplaton.blstats.feature.maps.component.toDataError
+import io.github.nahaichukplaton.blstats.feature.maps.description.openExternalLink
 import kotlinx.coroutines.flow.flowOf
 
 /**
@@ -70,7 +71,7 @@ internal fun EventRoute(
                 is EventEvent.OpenPlayer -> onOpenPlayer(event.playerId)
                 is EventEvent.OpenMap -> onOpenMap(event.map)
                 is EventEvent.OpenLink -> if (!context.openExternalLink(event.url)) {
-                    Toast.makeText(context, R.string.event_link_open_failed, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, R.string.maps_link_open_failed, Toast.LENGTH_SHORT).show()
                 }
                 else -> viewModel.onEvent(event)
             }

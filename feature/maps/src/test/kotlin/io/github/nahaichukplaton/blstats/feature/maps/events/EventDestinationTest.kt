@@ -1,6 +1,7 @@
 package io.github.nahaichukplaton.blstats.feature.maps.events
 
 import io.github.nahaichukplaton.blstats.core.testing.data.SampleData
+import io.github.nahaichukplaton.blstats.feature.maps.description.descriptionLinks
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

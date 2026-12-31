@@ -10,7 +10,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
@@ -18,13 +17,10 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.paging.PagingData
@@ -37,6 +33,12 @@ import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.core.model.FeaturedPlaylist
 import io.github.nahaichukplaton.blstats.core.testing.data.SampleData
 import io.github.nahaichukplaton.blstats.feature.maps.assertNotCut
+import io.github.nahaichukplaton.blstats.feature.maps.failedOncePages
+import io.github.nahaichukplaton.blstats.feature.maps.failedPages
+import io.github.nahaichukplaton.blstats.feature.maps.layoutOf
+import io.github.nahaichukplaton.blstats.feature.maps.loadedPages
+import io.github.nahaichukplaton.blstats.feature.maps.loadingPages
+import io.github.nahaichukplaton.blstats.feature.maps.waitForText
 import kotlinx.coroutines.flow.Flow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -72,13 +74,9 @@ class PlaylistsScreenTest {
         composeRule.waitForIdle()
     }
 
-    private fun waitForText(text: String) = composeRule.waitUntil(timeoutMillis = 10_000) {
-        composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
-    }
-
     @Test
     fun `row shows the playlist and opens it`() {
-        show(loaded(listOf(pack, single)))
+        show(loadedPages(listOf(pack, single)))
 
         listOf("Pack", "by Team", "165 maps", "1 map").forEach {
             composeRule.onNodeWithText(it, useUnmergedTree = true).assertIsDisplayed()
@@ -90,7 +88,7 @@ class PlaylistsScreenTest {
 
     @Test
     fun `playlist without an owner has no empty line`() {
-        show(loaded(listOf(pack.copy(owner = ""))))
+        show(loadedPages(listOf(pack.copy(owner = ""))))
 
         composeRule.onNodeWithText("165 maps").assertIsDisplayed()
         composeRule.onNodeWithText("by", substring = true).assertDoesNotExist()
@@ -98,26 +96,26 @@ class PlaylistsScreenTest {
 
     @Test
     fun `first load shows skeletons`() {
-        show(loading())
+        show(loadingPages())
 
         composeRule.onNode(hasContentDescription("Loading")).assertIsDisplayed()
     }
 
     @Test
     fun `no playlists says so`() {
-        show(loaded(emptyList()))
+        show(loadedPages(emptyList()))
 
         composeRule.onNodeWithText("No playlists yet").assertIsDisplayed()
     }
 
     @Test
     fun `retry after an error loads the playlists`() {
-        show(failedOnce(DataError.Network, listOf(pack)))
-        waitForText("Retry")
+        show(failedOncePages(DataError.Network, listOf(pack)))
+        composeRule.waitForText("Retry")
 
         composeRule.onNodeWithText("Retry").performClick()
 
-        waitForText("Pack")
+        composeRule.waitForText("Pack")
     }
 
     /**
@@ -156,7 +154,7 @@ class PlaylistsScreenTest {
 
     private fun namesAreWhole(allShapes: List<BlStatsShapes>, fontScale: Float) {
         val runnerUps = pack.copy(id = 3, title = "2025 Beasties: Runner-Ups")
-        show(loaded(listOf(runnerUps, single)), fontScale)
+        show(loadedPages(listOf(runnerUps, single)), fontScale)
 
         allShapes.forEach { next ->
             composeRule.runOnIdle { shapes = next }
@@ -167,15 +165,15 @@ class PlaylistsScreenTest {
     @Test
     fun `a very long name takes no more than two lines`() {
         val title = "word ".repeat(40).trim()
-        show(loaded(listOf(pack.copy(title = title))))
+        show(loadedPages(listOf(pack.copy(title = title))))
 
-        assertEquals(2, layoutOf(title).lineCount)
+        assertEquals(2, composeRule.layoutOf(title).lineCount)
     }
 
     @Test
     @Config(qualifiers = "w320dp-h640dp")
     fun `nothing is cut on a narrow screen with a large font`() {
-        show(loaded(listOf(pack, single)), fontScale = 2f)
+        show(loadedPages(listOf(pack, single)), fontScale = 2f)
 
         AllShapes.forEach { next ->
             composeRule.runOnIdle { shapes = next }
@@ -187,16 +185,9 @@ class PlaylistsScreenTest {
         }
     }
 
-    private fun layoutOf(text: String): TextLayoutResult {
-        val layouts = mutableListOf<TextLayoutResult>()
-        composeRule.onNodeWithText(text, useUnmergedTree = true)
-            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-        return layouts.single()
-    }
-
     /** Слово шире столбца переносится посередине: ничего не обрезано, но читать нельзя. */
     private fun assertWordsAreWhole(text: String) {
-        val layout = layoutOf(text)
+        val layout = composeRule.layoutOf(text)
         (0 until layout.lineCount - 1).forEach { line ->
             val end = layout.getLineEnd(line)
             assertTrue("'$text' is torn at $end", text[end - 1].isWhitespace())
@@ -206,7 +197,7 @@ class PlaylistsScreenTest {
     @Test
     @Config(qualifiers = "w851dp-h393dp")
     fun `retry is reachable in landscape with a large font`() {
-        show(failed(DataError.Network), fontScale = 2f)
+        show(failedPages(DataError.Network), fontScale = 2f)
 
         composeRule.onNodeWithText("Retry").performScrollTo().assertIsDisplayed()
     }

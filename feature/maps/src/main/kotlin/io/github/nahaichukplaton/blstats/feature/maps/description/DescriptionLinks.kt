@@ -1,4 +1,4 @@
-package io.github.nahaichukplaton.blstats.feature.maps.events
+package io.github.nahaichukplaton.blstats.feature.maps.description
 
 import java.util.Locale
 

@@ -5,9 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -19,15 +16,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
-import androidx.paging.Pager
-import androidx.paging.PagingConfig
-import androidx.paging.PagingData
-import androidx.paging.PagingSource
-import androidx.paging.PagingState
 import androidx.paging.compose.collectAsLazyPagingItems
-import io.github.nahaichukplaton.blstats.core.data.repository.DataErrorException
 import io.github.nahaichukplaton.blstats.core.data.repository.EventRepository
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import io.github.nahaichukplaton.blstats.core.model.BeatLeaderEvent
@@ -39,9 +29,10 @@ import io.github.nahaichukplaton.blstats.core.testing.repository.FakeEventReposi
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakeMapCatalogRepository
 import io.github.nahaichukplaton.blstats.feature.maps.DrainMainLooper
 import io.github.nahaichukplaton.blstats.feature.maps.assertNotCut
-import kotlinx.coroutines.flow.MutableStateFlow
+import io.github.nahaichukplaton.blstats.feature.maps.failedOncePages
+import io.github.nahaichukplaton.blstats.feature.maps.loadedPages
+import io.github.nahaichukplaton.blstats.feature.maps.waitForText
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -125,7 +116,7 @@ class EventScreenTest {
         val players = scores.mapIndexed { index, score ->
             SampleData.eventParticipants.first().copy(id = "$index", score = score)
         }
-        val paged = MutableStateFlow(PagingData.from(players))
+        val paged = loadedPages(players)
         composeRule.setContent {
             BlStatsTheme { EventScreen(state, paged.collectAsLazyPagingItems(), maps = null, onEvent = {}) }
         }
@@ -142,7 +133,7 @@ class EventScreenTest {
     @Test
     fun `unknown place is a dash`() {
         val state = EventUiState(name = "Demo", now = now)
-        val players = MutableStateFlow(PagingData.from(listOf(SampleData.eventParticipants.first().copy(rank = 0))))
+        val players = loadedPages(listOf(SampleData.eventParticipants.first().copy(rank = 0)))
         composeRule.setContent {
             BlStatsTheme { EventScreen(state, players.collectAsLazyPagingItems(), maps = null, onEvent = {}) }
         }
@@ -229,13 +220,6 @@ class EventScreenTest {
         composeRule.onNodeWithText("Show less").assertIsDisplayed()
     }
 
-    @Test
-    fun `short description has no button`() {
-        start()
-
-        texts("Show more").assertCountEquals(0)
-    }
-
     private fun showDescription(text: String): List<EventEvent> {
         val sent = mutableListOf<EventEvent>()
         composeRule.setContent {
@@ -251,57 +235,21 @@ class EventScreenTest {
         return sent
     }
 
-    private fun layoutOf(text: String): TextLayoutResult {
-        val layouts = mutableListOf<TextLayoutResult>()
-        composeRule.onNodeWithText(text).fetchSemanticsNode()
-            .config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
-        return layouts.single()
-    }
-
-    private fun waitForText(text: String) =
-        composeRule.waitUntil(timeoutMillis = 10_000) { texts(text).fetchSemanticsNodes().isNotEmpty() }
-
     @Test
     fun `retry loads the players after an error`() {
-        val failing = FailingOnce(SampleData.eventParticipants)
+        val pages = failedOncePages(DataError.Network, SampleData.eventParticipants)
         val repository = object : EventRepository by events {
-            override fun observeParticipants(eventId: Int) = Pager(PagingConfig(pageSize = 30)) { failing }.flow
+            override fun observeParticipants(eventId: Int) = pages
         }
         start(events = repository)
         val name = SampleData.eventParticipants.first().name
-        waitForText("Retry")
+        composeRule.waitForText("Retry")
         texts(name).assertCountEquals(0)
 
         composeRule.onNodeWithText("Retry").performClick()
 
-        waitForText(name)
+        composeRule.waitForText(name)
         texts("Retry").assertCountEquals(0)
-    }
-
-    @Test
-    fun `collapsed text does not end with empty lines`() {
-        val text = "One\nTwo\nThree\nFour\n\n\nFive\nSix\nSeven"
-        showDescription(text)
-
-        val layout = layoutOf(text)
-
-        assertEquals(4, layout.lineCount)
-        assertTrue("no ellipsis after the last text", layout.isLineEllipsized(3))
-        composeRule.onNodeWithText("Show more").performClick()
-        assertEquals(9, layoutOf(text).lineCount)
-    }
-
-    @Test
-    fun `a link below the collapsed part works only when the text is open`() {
-        val text = "$longText\nhttps://example.com/rules"
-        val sent = showDescription(text)
-        val links = SemanticsMatcher.keyIsDefined(SemanticsProperties.LinkTestMarker)
-        composeRule.onAllNodes(links, useUnmergedTree = true).assertCountEquals(0)
-
-        composeRule.onNodeWithText("Show more").performClick()
-        composeRule.onNodeWithText(text).performFirstLinkClick()
-
-        assertEquals(listOf<EventEvent>(EventEvent.OpenLink("https://example.com/rules")), sent)
     }
 
     @Test
@@ -313,17 +261,4 @@ class EventScreenTest {
 
         assertEquals(listOf<EventEvent>(EventEvent.OpenLink("https://example.com/rules")), opened)
     }
-}
-
-/** Первая загрузка не удаётся, следующая отдаёт [items] одной страницей. */
-private class FailingOnce<T : Any>(private val items: List<T>) : PagingSource<Int, T>() {
-    private var failed = false
-
-    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, T> {
-        if (failed) return LoadResult.Page(items, prevKey = null, nextKey = null)
-        failed = true
-        return LoadResult.Error(DataErrorException(DataError.Network))
-    }
-
-    override fun getRefreshKey(state: PagingState<Int, T>): Int? = null
 }

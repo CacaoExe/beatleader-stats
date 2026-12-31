@@ -1,4 +1,4 @@
-package io.github.nahaichukplaton.blstats.feature.maps.events
+package io.github.nahaichukplaton.blstats.feature.maps.description
 
 // Все шаблоны исключают `<` и `>` внутри тега (`[^<>]*`): так разбор линеен и на длинной строке из `<`.
 private val HiddenBlock = Regex(
@@ -49,11 +49,11 @@ private const val SurrogateEnd = 0xDFFF
 private const val HexRadix = 16
 
 /**
- * Описание события как простой текст: `<script>` и `<style>` отбрасываются вместе с содержимым, `<br>`, `</p>`,
- * `</div>` и `<li>` становятся переносом строки, остальные теги пропадают. Вместо `<a href>` остаётся его настоящий
- * адрес, а подпись отбрасывается: она может выдавать чужой сайт за известный. Именованные и числовые HTML-сущности
- * раскрываются один раз (`&amp;lt;` даёт `&lt;`), невидимые символы убираются. Маркеры
- * markdown остаются как есть, лишние пустые строки схлопываются. Для пустого описания — пустая строка.
+ * Описание плейлиста или события как простой текст: `<script>` и `<style>` отбрасываются вместе с содержимым, `<br>`,
+ * `</p>`, `</div>` и `<li>` становятся переносом строки, остальные теги пропадают. Вместо `<a href>` остаётся его
+ * настоящий адрес, а подпись отбрасывается: она может выдавать чужой сайт за известный. Именованные и числовые
+ * HTML-сущности раскрываются один раз (`&amp;lt;` даёт `&lt;`), невидимые символы убираются. Маркеры markdown
+ * остаются как есть, лишние пустые строки схлопываются. Для пустого описания — пустая строка.
  */
 internal fun plainDescription(raw: String): String {
     var text = HiddenBlock.replace(raw, "")
@@ -62,6 +62,19 @@ internal fun plainDescription(raw: String): String {
     text = InvisibleCharacters.replace(decodeEntities(showAddresses(text)), "")
     val lines = text.lines().joinToString("\n") { it.trim() }
     return ExtraBlankLines.replace(lines, "\n\n").trim()
+}
+
+/**
+ * Готовый текст для маршрута, вместе с многоточием не длиннее [maxLength]: маршрут попадает в сохранённое состояние
+ * приложения, размер которого Android ограничивает. Режет по пробелу, чтобы от адреса не осталась половина: она
+ * открывала бы другую страницу.
+ */
+internal fun limitDescription(text: String, maxLength: Int): String {
+    if (text.length <= maxLength) return text
+    val cut = text.take(maxLength - 1)
+    val lastSpace = cut.indexOfLast(Char::isWhitespace)
+    val whole = if (lastSpace > 0) cut.take(lastSpace).trimEnd() else cut.dropLastWhile(Char::isHighSurrogate)
+    return "$whole…"
 }
 
 /**

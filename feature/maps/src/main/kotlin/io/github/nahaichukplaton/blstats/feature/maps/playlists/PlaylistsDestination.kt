@@ -5,8 +5,13 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import io.github.nahaichukplaton.blstats.core.model.FeaturedPlaylist
+import io.github.nahaichukplaton.blstats.feature.maps.description.limitDescription
+import io.github.nahaichukplaton.blstats.feature.maps.description.plainDescription
 import io.github.nahaichukplaton.blstats.feature.maps.navigation.navigateToMap
 import kotlinx.serialization.Serializable
+
+/** Самое длинное описание в маршруте, в символах. У избранных плейлистов оно не длиннее 357 (31.12.2026). */
+internal const val MaxDescriptionLength = 2000
 
 /** Избранные плейлисты. */
 @Serializable
@@ -17,7 +22,7 @@ data object PlaylistsDestination
  * и восстанавливаются вместе с маршрутом. У этих полей есть значения по умолчанию, чтобы пустая строка не ломала
  * маршрут.
  *
- * @property description не длиннее [MaxRouteDescriptionLength].
+ * @property description готовый текст ([plainDescription]), не длиннее [MaxDescriptionLength].
  */
 @Serializable
 data class PlaylistDestination(
@@ -31,7 +36,7 @@ data class PlaylistDestination(
         playlistId = playlist.id,
         title = playlist.title,
         owner = playlist.owner,
-        description = routeDescription(playlist.description),
+        description = limitDescription(plainDescription(playlist.description), MaxDescriptionLength),
         coverUrl = playlist.coverUrl,
     )
 

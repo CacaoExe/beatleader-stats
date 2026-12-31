@@ -45,6 +45,8 @@ import io.github.nahaichukplaton.blstats.feature.maps.component.SizedPlaceholder
 import io.github.nahaichukplaton.blstats.feature.maps.component.indexedPagedRows
 import io.github.nahaichukplaton.blstats.feature.maps.component.rememberRetryHold
 import io.github.nahaichukplaton.blstats.feature.maps.component.toDataError
+import io.github.nahaichukplaton.blstats.feature.maps.description.DescriptionText
+import io.github.nahaichukplaton.blstats.feature.maps.description.openExternalLink
 import io.github.nahaichukplaton.blstats.feature.maps.map.StackedFontScale
 import kotlinx.coroutines.flow.flowOf
 
@@ -73,7 +75,7 @@ internal fun PlaylistRoute(
             when (event) {
                 is PlaylistEvent.OpenMap -> onOpenMap(event.map)
                 is PlaylistEvent.OpenLink -> if (!context.openExternalLink(event.url)) {
-                    Toast.makeText(context, R.string.playlist_link_open_failed, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, R.string.maps_link_open_failed, Toast.LENGTH_SHORT).show()
                 }
                 PlaylistEvent.Retry -> viewModel.onEvent(event)
             }
@@ -102,7 +104,7 @@ internal fun PlaylistScreen(
             ) {
                 Header(state.header, state.mapCount.orLoaded(maps))
                 if (state.header.description.isNotEmpty()) {
-                    PlaylistDescription(
+                    DescriptionText(
                         description = state.header.description,
                         onOpenLink = { onEvent(PlaylistEvent.OpenLink(it)) },
                     )

@@ -1,10 +1,10 @@
-package io.github.nahaichukplaton.blstats.feature.maps.events
+package io.github.nahaichukplaton.blstats.feature.maps.description
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-class EventDescriptionTest {
+class PlainDescriptionTest {
     @Test
     fun `plain text stays as is`() {
         assertEquals("We play fast maps", plainDescription("We play fast maps"))
@@ -177,6 +177,11 @@ class EventDescriptionTest {
             val raw = "https://discord-invite.com$char.discord.gg/abc"
             assertEquals("https://discord-invite.com.discord.gg/abc", plainDescription(raw))
         }
+    }
+
+    @Test
+    fun `invisible characters and outer spaces are removed from plain text`() {
+        assertEquals("one\ntwo", plainDescription("  o\u202Ene\ntwo\u200B \n"))
     }
 
     @Test

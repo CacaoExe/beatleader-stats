@@ -63,7 +63,7 @@ class PlaylistViewModelTest {
         "playlistId" to 7,
         "title" to "Pack",
         "owner" to "Team",
-        "description" to " About\u200B it ",
+        "description" to "About it",
         "coverUrl" to "cover",
     ) { viewModel ->
         val header = PlaylistHeader("Pack", "Team", "About it", "cover")

@@ -1,4 +1,4 @@
-package io.github.nahaichukplaton.blstats.feature.maps.playlists
+package io.github.nahaichukplaton.blstats.feature.maps.description
 
 import android.content.ActivityNotFoundException
 import android.content.Context

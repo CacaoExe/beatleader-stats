@@ -6,6 +6,8 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import io.github.nahaichukplaton.blstats.core.model.BeatLeaderEvent
 import io.github.nahaichukplaton.blstats.core.model.EventScoreUnit
+import io.github.nahaichukplaton.blstats.feature.maps.description.limitDescription
+import io.github.nahaichukplaton.blstats.feature.maps.description.plainDescription
 import io.github.nahaichukplaton.blstats.feature.maps.navigation.navigateToMap
 import kotlinx.serialization.Serializable
 
@@ -46,7 +48,7 @@ data class EventDestination(
         endsAt = event.endsAt?.epochSecond ?: 0,
         playlistId = event.playlistId ?: 0,
         scoreUnit = event.scoreUnit.name,
-        description = limitDescription(plainDescription(event.description)),
+        description = limitDescription(plainDescription(event.description), MaxDescriptionLength),
     )
 
     companion object {
@@ -64,19 +66,6 @@ data class EventDestination(
 /** Единица по имени из маршрута; неизвестное имя даёт [EventScoreUnit.Pp]. */
 internal fun eventScoreUnitOf(name: String?): EventScoreUnit =
     EventScoreUnit.entries.firstOrNull { it.name == name } ?: EventScoreUnit.Pp
-
-/** Режет по пробелу, чтобы от адреса в тексте не осталась половина: она открывала бы другую страницу. */
-internal fun limitDescription(text: String): String {
-    if (text.length <= MaxDescriptionLength) return text
-    val cut = text.take(MaxDescriptionLength)
-    val lastSpace = cut.indexOfLast { it.isWhitespace() }
-    val whole = when {
-        lastSpace > 0 -> cut.substring(0, lastSpace).trimEnd()
-        cut.last().isHighSurrogate() -> cut.dropLast(1)
-        else -> cut
-    }
-    return "$whole…"
-}
 
 /** Повторное нажатие, пока экран уже наверху стека, ничего не открывает. */
 fun NavController.navigateToEvents() {

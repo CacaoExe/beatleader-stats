@@ -2,6 +2,10 @@
 <resources>
     <!-- Строка карты и списки. -->
     <string name="maps_loading">Loading</string>
+    <!-- Свёрнутые подборки и описания. -->
+    <string name="maps_show_more">Show more</string>
+    <string name="maps_show_less">Show less</string>
+    <string name="maps_link_open_failed">Can’t open the link</string>
     <!-- Место в подборке: #1 -->
     <string name="maps_place">#%1$s</string>
     <!-- Значок сложности со звёздами: 8.7★ -->
@@ -81,8 +85,6 @@
     <string name="trending_top_voted">Top voted this month</string>
     <string name="trending_new_popular">Popular new maps</string>
     <string name="trending_beatsaver">Trending on BeatSaver</string>
-    <string name="trending_show_more">Show more</string>
-    <string name="trending_show_less">Show less</string>
     <!-- Озвучка кнопки в TalkBack: Show more: Top played today -->
     <string name="trending_toggle_spoken" translatable="false">%1$s: %2$s</string>
     <string name="trending_empty">No maps here right now.</string>
@@ -110,9 +112,6 @@
     <string name="playlist_empty_description">BeatLeader doesn’t know any maps from this playlist.</string>
     <string name="playlist_not_found_title">Playlist not found</string>
     <string name="playlist_not_found_description">BeatLeader can’t find it. It may have been removed.</string>
-    <string name="playlist_show_more">Show more</string>
-    <string name="playlist_show_less">Show less</string>
-    <string name="playlist_link_open_failed">Can’t open the link</string>
 
     <!-- Events -->
     <string name="events_ends">Ends %1$s</string>
@@ -144,7 +143,4 @@
     <string name="event_players_empty_description">This event has no players to show.</string>
     <string name="event_maps_unavailable_title">Maps not available</string>
     <string name="event_maps_unavailable_description">BeatLeader has no list of maps for this event.</string>
-    <string name="event_show_more">Show more</string>
-    <string name="event_show_less">Show less</string>
-    <string name="event_link_open_failed">Can’t open the link</string>
 </resources>

@@ -58,7 +58,7 @@ class PlaylistViewModel @Inject constructor(
             header = PlaylistHeader(
                 title = savedStateHandle[PlaylistDestination.ARG_TITLE] ?: "",
                 owner = savedStateHandle[PlaylistDestination.ARG_OWNER] ?: "",
-                description = cleanDescription(savedStateHandle[PlaylistDestination.ARG_DESCRIPTION] ?: ""),
+                description = savedStateHandle[PlaylistDestination.ARG_DESCRIPTION] ?: "",
                 coverUrl = savedStateHandle[PlaylistDestination.ARG_COVER_URL],
             ),
         ),

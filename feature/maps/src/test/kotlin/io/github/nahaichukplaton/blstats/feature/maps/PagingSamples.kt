@@ -1,4 +1,4 @@
-package io.github.nahaichukplaton.blstats.feature.maps.playlists
+package io.github.nahaichukplaton.blstats.feature.maps
 
 import androidx.paging.LoadState
 import androidx.paging.LoadStates
@@ -13,13 +13,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** @param endReached `false`, если ниже есть незагруженные строки. */
-internal fun <T : Any> loaded(items: List<T>, endReached: Boolean = true): Flow<PagingData<T>> =
+internal fun <T : Any> loadedPages(items: List<T>, endReached: Boolean = true): Flow<PagingData<T>> =
     pageWith(items, refresh = LoadState.NotLoading(endOfPaginationReached = false), endReached = endReached)
 
-internal fun <T : Any> failed(error: DataError): Flow<PagingData<T>> =
+internal fun <T : Any> failedPages(error: DataError): Flow<PagingData<T>> =
     pageWith(emptyList(), LoadState.Error(DataErrorException(error)))
 
-internal fun <T : Any> loading(): Flow<PagingData<T>> = pageWith(emptyList(), LoadState.Loading)
+internal fun <T : Any> loadingPages(): Flow<PagingData<T>> = pageWith(emptyList(), LoadState.Loading)
 
 private fun <T : Any> pageWith(
     items: List<T>,
@@ -32,7 +32,7 @@ private fun <T : Any> pageWith(
 }
 
 /** Первая загрузка падает с [error], повтор отдаёт [items]. */
-internal fun <T : Any> failedOnce(error: DataError, items: List<T>): Flow<PagingData<T>> {
+internal fun <T : Any> failedOncePages(error: DataError, items: List<T>): Flow<PagingData<T>> {
     var failed = false
     val source = object : PagingSource<Int, T>() {
         override fun getRefreshKey(state: PagingState<Int, T>): Int? = null

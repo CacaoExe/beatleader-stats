@@ -1,4 +1,4 @@
-package io.github.nahaichukplaton.blstats.feature.maps.playlists
+package io.github.nahaichukplaton.blstats.feature.maps.description
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue

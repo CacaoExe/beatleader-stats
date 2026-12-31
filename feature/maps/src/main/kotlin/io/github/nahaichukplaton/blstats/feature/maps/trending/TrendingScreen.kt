@@ -133,7 +133,7 @@ private fun SectionHeader(title: String, expanded: Boolean?, onToggle: () -> Uni
     ) {
         BlStatsSectionHeader(title)
         if (expanded != null) {
-            val action = stringResource(if (expanded) R.string.trending_show_less else R.string.trending_show_more)
+            val action = stringResource(if (expanded) R.string.maps_show_less else R.string.maps_show_more)
             // Кнопок на экране несколько: TalkBack называет, к какой подборке относится каждая.
             val spoken = stringResource(R.string.trending_toggle_spoken, action, title)
             TextButton(

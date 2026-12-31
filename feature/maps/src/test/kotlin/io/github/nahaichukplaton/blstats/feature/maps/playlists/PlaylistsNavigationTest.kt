@@ -8,6 +8,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import io.github.nahaichukplaton.blstats.core.testing.data.SampleData
+import io.github.nahaichukplaton.blstats.feature.maps.description.limitDescription
+import io.github.nahaichukplaton.blstats.feature.maps.description.plainDescription
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -59,7 +61,7 @@ class PlaylistsNavigationTest {
             owner = "a/b?c=d",
         )
         val empty = playlist.copy(title = "", description = "", coverUrl = null, owner = "")
-        val long = playlist.copy(description = "слово \n".repeat(MaxRouteDescriptionLength))
+        val long = playlist.copy(description = "слово \n".repeat(MaxDescriptionLength))
 
         listOf(odd, empty, long).forEach { value ->
             composeRule.runOnIdle { navController.navigateToPlaylist(value) }
@@ -71,10 +73,18 @@ class PlaylistsNavigationTest {
                 assertEquals(value.title, saved[PlaylistDestination.ARG_TITLE])
                 assertEquals(value.owner, saved[PlaylistDestination.ARG_OWNER])
                 assertEquals(value.coverUrl, saved[PlaylistDestination.ARG_COVER_URL])
-                assertEquals(routeDescription(value.description), saved[PlaylistDestination.ARG_DESCRIPTION])
+                val description = limitDescription(plainDescription(value.description), MaxDescriptionLength)
+                assertEquals(description, saved[PlaylistDestination.ARG_DESCRIPTION])
                 navController.popBackStack()
             }
         }
+    }
+
+    @Test
+    fun `description reaches the page as plain text`() {
+        val html = playlist.copy(description = "<p>About\u200B it &amp; <b>more</b></p>")
+
+        assertEquals("About it & more", PlaylistDestination(html).description)
     }
 
     private companion object {
