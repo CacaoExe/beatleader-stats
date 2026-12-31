@@ -30,6 +30,9 @@ interface MapCatalogRepository {
         filter: MapListFilter = MapListFilter(),
     ): Flow<PagingData<BeatMap>>
 
+    /** Первые [count] (1–100) новых карт раздела одним запросом: для обложек там, где весь список не нужен. */
+    suspend fun getFirstMaps(section: MapListSection, count: Int): DataResult<List<BeatMap>>
+
     /** Карта со всеми сложностями по hash, регистр не важен. `NotFound`, если BeatLeader её не знает. */
     suspend fun getMap(hash: String): DataResult<BeatMap>
 
@@ -70,6 +73,9 @@ internal class NetworkMapCatalogRepository @Inject constructor(
     ): Flow<PagingData<BeatMap>> = networkPager(PAGE_SIZE, key = { it.id }) { page, count ->
         network.getMaps(section, sort, filter, page, count)
     }
+
+    override suspend fun getFirstMaps(section: MapListSection, count: Int): DataResult<List<BeatMap>> =
+        network.getMaps(section, MapListSort.Newest, MapListFilter(), page = 1, count = count).map { it.items }
 
     override suspend fun getMap(hash: String): DataResult<BeatMap> = network.getMap(hash)
 

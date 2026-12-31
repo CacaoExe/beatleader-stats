@@ -64,6 +64,14 @@ class FakeMapCatalogRepositoryTest {
     }
 
     @Test
+    fun `first maps are cut to the count and recorded`() = runTest {
+        val maps = repository.getFirstMaps(MapListSection.Ranked, count = 2)
+
+        assertEquals(DataResult.Success(SampleData.beatMaps.take(2)), maps)
+        assertEquals(listOf(MapListSection.Ranked), repository.firstMapsRequests)
+    }
+
+    @Test
     fun `an unknown playlist is not found`() = runTest {
         assertEquals(DataResult.Success(SampleData.beatMaps.size), repository.getPlaylistMapCount(playlist.id))
         assertEquals(DataResult.Failure(DataError.NotFound), repository.getPlaylistMapCount(-1))
