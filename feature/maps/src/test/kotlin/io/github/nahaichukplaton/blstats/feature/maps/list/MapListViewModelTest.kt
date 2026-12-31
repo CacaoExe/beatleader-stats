@@ -49,10 +49,10 @@ class MapListViewModelTest {
     private fun listTest(
         section: String? = MapListSection.Ranked.name,
         preferences: ListPreferencesRepository = FakeListPreferencesRepository(),
+        handle: SavedStateHandle = SavedStateHandle(mapOf(MapListDestination.ARG_SECTION to section)),
         body: suspend TestScope.(MapListViewModel) -> Unit,
     ) = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-        val handle = SavedStateHandle(mapOf(MapListDestination.ARG_SECTION to section))
         val viewModel = MapListViewModel(handle, catalog, preferences)
         runCurrent()
         body(viewModel)
@@ -233,6 +233,34 @@ class MapListViewModelTest {
         assertEquals(StarsRange.All, viewModel.uiState.value.stars)
         assertEquals(true, viewModel.uiState.value.starsExpanded)
         assertEquals(MapListFilter(), filters().last())
+    }
+
+    @Test
+    fun `search and stars survive the death of the process`() {
+        val handle = SavedStateHandle(mapOf(MapListDestination.ARG_SECTION to MapListSection.Ranked.name))
+        listTest(handle = handle) { viewModel ->
+            viewModel.onEvent(MapListEvent.QueryChanged("neon "))
+            viewModel.onEvent(MapListEvent.StarsChanged(from = 8, to = 10))
+            viewModel.onEvent(MapListEvent.StarsApplied)
+        }
+        catalog.mapQueries.clear()
+
+        listTest(handle = handle) { viewModel ->
+            assertEquals("neon ", viewModel.uiState.value.query)
+            assertEquals(StarsRange(8, 10), viewModel.uiState.value.stars)
+            // Сразу нужный список, без лишнего запроса всего раздела.
+            assertEquals(listOf(MapListFilter(search = "neon", starsFrom = 8.0, starsTo = 10.0)), filters())
+
+            viewModel.onEvent(MapListEvent.QueryChanged(""))
+            viewModel.onEvent(MapListEvent.StarsReset)
+        }
+        catalog.mapQueries.clear()
+
+        listTest(handle = handle) { viewModel ->
+            assertEquals("", viewModel.uiState.value.query)
+            assertEquals(StarsRange.All, viewModel.uiState.value.stars)
+            assertEquals(listOf(MapListFilter()), filters())
+        }
     }
 
     @Test
