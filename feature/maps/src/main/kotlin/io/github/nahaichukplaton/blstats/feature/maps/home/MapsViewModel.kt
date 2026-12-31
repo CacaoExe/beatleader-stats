@@ -60,16 +60,18 @@ class MapsViewModel @Inject constructor(private val catalog: MapCatalogRepositor
     }
 
     private suspend fun firstMaps(card: MapsCard): List<BeatMap>? = when (card) {
-        MapsCard.Ranked -> catalog.observeMaps(MapListSection.Ranked).firstPage()
-        MapsCard.Curated -> catalog.observeMaps(MapListSection.Curated).firstPage()
-        MapsCard.Trending -> when (val result = catalog.getTrending(TrendingKind.Today, CoverCount)) {
-            is DataResult.Success -> result.data.map { it.map }
-            is DataResult.Failure -> null
-        }
+        MapsCard.Ranked -> catalog.getFirstMaps(MapListSection.Ranked, RequestedCount).dataOrNull()
+        MapsCard.Curated -> catalog.getFirstMaps(MapListSection.Curated, RequestedCount).dataOrNull()
+        MapsCard.Trending -> catalog.getTrending(TrendingKind.Today, RequestedCount).dataOrNull()?.map { it.map }
     }
 
     companion object {
         /** Сколько обложек помещается в карточку. */
         const val CoverCount = 3
+
+        /** Карт просим с запасом: у некоторых обложки нет. */
+        private const val RequestedCount = 6
     }
 }
+
+private fun <T> DataResult<T>.dataOrNull(): T? = (this as? DataResult.Success)?.data
