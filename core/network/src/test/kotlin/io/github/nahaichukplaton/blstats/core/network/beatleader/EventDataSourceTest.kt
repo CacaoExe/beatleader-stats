@@ -2,6 +2,7 @@ package io.github.nahaichukplaton.blstats.core.network.beatleader
 
 import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.core.model.EventParticipant
+import io.github.nahaichukplaton.blstats.core.model.EventScoreUnit
 import io.github.nahaichukplaton.blstats.core.network.TestNetwork
 import io.github.nahaichukplaton.blstats.core.network.assertFailure
 import io.github.nahaichukplaton.blstats.core.network.assertSuccess
@@ -52,6 +53,7 @@ class EventDataSourceTest {
         assertEquals("https://cdn.assets.beatleader.com/112243-event.png", event.imageUrl)
         assertEquals(Instant.ofEpochSecond(1_795_204_800), event.endsAt)
         assertEquals(112243, event.playlistId)
+        assertEquals(EventScoreUnit.Pp, event.scoreUnit)
         assertEquals(245, event.playerCount)
         val leader = event.leader!!
         assertEquals("76561190000000001", leader.id)
@@ -71,6 +73,33 @@ class EventDataSourceTest {
         assertNull(event.playlistId)
         assertNull(event.leader)
         assertEquals(0, event.playerCount)
+    }
+
+    @Test
+    fun `the score unit depends on the event type and on two old events`() = runTest {
+        // Пары «ID, тип» как у сервера, последняя — тип, которого приложение не знает.
+        val events = listOf(77 to 1, 87 to 2, 88 to 3, 85 to 0, 62 to 0, 32 to 0, 48 to 0, 99 to 9)
+        val data = events.joinToString { (id, type) -> """{"id": $id, "name": "n", "eventType": $type}""" }
+        server.enqueueJson(
+            """{"metadata": {"itemsPerPage": 9, "page": 1, "total": 9}, "data": [$data, {"id": 100, "name": "n"}]}""",
+        )
+
+        val units = dataSource.getEvents(page = 1, count = 9).assertSuccess().items.associate { it.id to it.scoreUnit }
+
+        assertEquals(
+            mapOf(
+                77 to EventScoreUnit.Points,
+                87 to EventScoreUnit.Points,
+                88 to EventScoreUnit.Pp,
+                85 to EventScoreUnit.Pp,
+                62 to EventScoreUnit.Pp,
+                32 to EventScoreUnit.Scores,
+                48 to EventScoreUnit.Scores,
+                99 to EventScoreUnit.Pp,
+                100 to EventScoreUnit.Pp,
+            ),
+            units,
+        )
     }
 
     @Test
@@ -94,7 +123,7 @@ class EventDataSourceTest {
     }
 
     @Test
-    fun `participants keep the pp and ranks of the event`() = runTest {
+    fun `participants keep the score and ranks of the event`() = runTest {
         server.enqueueFixture("beatleader/event_players.json")
 
         val page = dataSource.getParticipants(88, page = 1, count = 3).assertSuccess()
@@ -108,7 +137,7 @@ class EventDataSourceTest {
                 name = "Player 3",
                 avatarUrl = "https://cdn.assets.beatleader.com/76561190000000003.png",
                 country = "RU",
-                pp = 6945.1577,
+                score = 6945.1577,
                 rank = 3,
                 countryRank = 1,
             ),

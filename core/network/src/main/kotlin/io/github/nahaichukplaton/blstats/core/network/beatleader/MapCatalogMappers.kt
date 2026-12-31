@@ -4,6 +4,7 @@ import io.github.nahaichukplaton.blstats.core.model.BeatLeaderEvent
 import io.github.nahaichukplaton.blstats.core.model.BeatMap
 import io.github.nahaichukplaton.blstats.core.model.BeatMapDifficulty
 import io.github.nahaichukplaton.blstats.core.model.EventParticipant
+import io.github.nahaichukplaton.blstats.core.model.EventScoreUnit
 import io.github.nahaichukplaton.blstats.core.model.FeaturedPlaylist
 import io.github.nahaichukplaton.blstats.core.model.MapInfo
 import io.github.nahaichukplaton.blstats.core.model.Player
@@ -14,6 +15,15 @@ import java.time.Instant
 import kotlin.time.Duration.Companion.seconds
 
 private const val STANDARD_MODE = "Standard"
+
+/** `eventType` события, где каждый день новая карта. */
+private const val EVENT_TYPE_MAP_OF_THE_DAY = 1
+
+/** `eventType` танцевального события. */
+private const val EVENT_TYPE_DANCE = 2
+
+/** Earth Day 2023 и 2024: тип у них обычный, но считались скоры, а не PP. */
+private val ScoreCountEvents = setOf(32, 48)
 
 /** Порядок сложностей в ответе произвольный, см. [BeatMap.difficulties]. */
 private val DifficultyOrder: Comparator<BeatMapDifficulty> =
@@ -96,17 +106,26 @@ internal fun EventDto.toModelOrNull(): BeatLeaderEvent? {
         imageUrl = image?.takeIf(String::isNotEmpty),
         endsAt = endDate.takeIf { it > 0 }?.let(Instant::ofEpochSecond),
         playlistId = playlistId.takeIf { it > 0 },
+        scoreUnit = scoreUnit(),
         playerCount = playerCount,
         leader = leader?.toPlayerOrNull(),
     )
 }
 
-private fun EventPlayerDto.toPlayerOrNull(): Player? = toParticipantOrNull()?.run {
-    Player(
+/** Единицы те же, что на сайте BeatLeader: сервер их не присылает. Неизвестный тип считается обычным, с PP. */
+private fun EventDto.scoreUnit(): EventScoreUnit = when {
+    id in ScoreCountEvents -> EventScoreUnit.Scores
+    eventType == EVENT_TYPE_MAP_OF_THE_DAY || eventType == EVENT_TYPE_DANCE -> EventScoreUnit.Points
+    else -> EventScoreUnit.Pp
+}
+
+private fun EventPlayerDto.toPlayerOrNull(): Player? {
+    if (id == null || name == null) return null
+    return Player(
         id = id,
         name = name,
-        avatarUrl = avatarUrl,
-        country = country,
+        avatarUrl = avatar?.takeIf(String::isNotEmpty),
+        country = country.orEmpty(),
         pp = pp,
         rank = rank,
         countryRank = countryRank,
@@ -121,7 +140,7 @@ internal fun EventPlayerDto.toParticipantOrNull(): EventParticipant? {
         name = name,
         avatarUrl = avatar?.takeIf(String::isNotEmpty),
         country = country.orEmpty(),
-        pp = pp,
+        score = pp,
         rank = rank,
         countryRank = countryRank,
     )

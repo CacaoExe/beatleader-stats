@@ -24,6 +24,7 @@
     <string name="screen_maps_playlists">Playlists</string>
     <string name="screen_maps_playlist">Playlist</string>
     <string name="screen_maps_events">Events</string>
+    <string name="screen_event">Event</string>
     <string name="screen_highlight">Highlight</string>
     <string name="screen_pick_player">Choose a player</string>
     <string name="screen_leaderboard">Leaderboard</string>
