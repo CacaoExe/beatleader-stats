@@ -1,7 +1,12 @@
 package io.github.nahaichukplaton.blstats.core.testing.data
 
+import io.github.nahaichukplaton.blstats.core.model.BeatLeaderEvent
+import io.github.nahaichukplaton.blstats.core.model.BeatMap
+import io.github.nahaichukplaton.blstats.core.model.BeatMapDifficulty
 import io.github.nahaichukplaton.blstats.core.model.Clan
 import io.github.nahaichukplaton.blstats.core.model.Difficulty
+import io.github.nahaichukplaton.blstats.core.model.EventParticipant
+import io.github.nahaichukplaton.blstats.core.model.FeaturedPlaylist
 import io.github.nahaichukplaton.blstats.core.model.HandStats
 import io.github.nahaichukplaton.blstats.core.model.MapDifficulty
 import io.github.nahaichukplaton.blstats.core.model.MapInfo
@@ -11,6 +16,8 @@ import io.github.nahaichukplaton.blstats.core.model.PreviewWindow
 import io.github.nahaichukplaton.blstats.core.model.RankHistoryPoint
 import io.github.nahaichukplaton.blstats.core.model.Score
 import io.github.nahaichukplaton.blstats.core.model.ScoreStats
+import io.github.nahaichukplaton.blstats.core.model.TrendingKind
+import io.github.nahaichukplaton.blstats.core.model.TrendingMap
 import java.time.Instant
 import kotlin.time.Duration.Companion.seconds
 
@@ -89,6 +96,66 @@ object SampleData {
     private val expert = MapDifficulty(Difficulty.Expert, mode = "Standard", stars = 8.1, ranked = true)
     private val unrankedHard = MapDifficulty(Difficulty.Hard, mode = "Standard", stars = null, ranked = false)
 
+    /** Карты из [maps] в списке карт: рейтинговая с двумя сложностями, рейтинговая и обычная. */
+    val beatMaps: List<BeatMap> = listOf(
+        beatMap("a1", maps[0], daysAgo = 3, expert, expertPlus),
+        beatMap("a2", maps[1], daysAgo = 2, expert),
+        beatMap("a3", maps[2], daysAgo = 1, unrankedHard),
+    )
+
+    /** [beatMaps] в подборке [kind]: числа есть в тех же подборках, что и у сервера. */
+    fun trendingMaps(kind: TrendingKind): List<TrendingMap> = beatMaps.mapIndexed { index, map ->
+        when (kind) {
+            TrendingKind.Today, TrendingKind.Week, TrendingKind.NewPopular ->
+                TrendingMap(map, plays = 50 - index * 10, upvotes = null)
+            TrendingKind.TopVoted -> TrendingMap(map, plays = null, upvotes = null)
+            TrendingKind.BeatSaver -> TrendingMap(map, plays = null, upvotes = 100 - index * 10)
+        }
+    }
+
+    val featuredPlaylists: List<FeaturedPlaylist> = listOf(
+        FeaturedPlaylist(
+            id = 101,
+            title = "Demo Pack",
+            description = "Three demo maps",
+            coverUrl = null,
+            mapCount = 4,
+            owner = "Demo Team",
+            ownerAvatarUrl = null,
+            ownerUrl = "https://example.com/team",
+        ),
+    )
+
+    /** Событие с картами и лидером и событие без них. */
+    val events: List<BeatLeaderEvent> = listOf(
+        BeatLeaderEvent(
+            id = 2,
+            name = "Demo Cup",
+            description = "Play the demo maps",
+            imageUrl = null,
+            endsAt = day0.plusSeconds(SECONDS_IN_DAY),
+            playlistId = 101,
+            playerCount = 5,
+            leader = bob,
+        ),
+        BeatLeaderEvent(
+            id = 1,
+            name = "Demo Contest",
+            description = "",
+            imageUrl = null,
+            endsAt = day0.minusSeconds(SECONDS_IN_DAY),
+            playlistId = null,
+            playerCount = 0,
+            leader = null,
+        ),
+    )
+
+    /** Места в событии намеренно обратны мировым. */
+    val eventParticipants: List<EventParticipant> = listOf(
+        participant(bob, pp = 900.0, rank = 1),
+        participant(alice, pp = 850.0, rank = 2),
+    )
+
     /** Порядок по дате намеренно не совпадает с порядком по pp. */
     val scores: List<Score> = listOf(
         score(1, alice, maps[0], expertPlus, accuracy = 0.8797, pp = 356.4, daysAgo = 9, fullCombo = false),
@@ -148,6 +215,23 @@ object SampleData {
             failTime = null,
         )
     }
+
+    private fun beatMap(id: String, info: MapInfo, daysAgo: Long, vararg difficulties: MapDifficulty) = BeatMap(
+        id = id,
+        info = info,
+        uploadedAt = day0.minusSeconds(daysAgo * SECONDS_IN_DAY),
+        difficulties = difficulties.map { BeatMapDifficulty("$id-${it.difficulty}", it, attempts = 100) },
+    )
+
+    private fun participant(player: Player, pp: Double, rank: Int) = EventParticipant(
+        id = player.id,
+        name = player.name,
+        avatarUrl = player.avatarUrl,
+        country = player.country,
+        pp = pp,
+        rank = rank,
+        countryRank = rank,
+    )
 
     private fun map(hash: String, name: String, bpm: Double, seconds: Int) = MapInfo(
         hash = hash,

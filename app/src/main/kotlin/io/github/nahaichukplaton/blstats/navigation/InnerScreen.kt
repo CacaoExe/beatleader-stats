@@ -2,10 +2,17 @@ package io.github.nahaichukplaton.blstats.navigation
 
 import androidx.annotation.StringRes
 import io.github.nahaichukplaton.blstats.R
+import io.github.nahaichukplaton.blstats.core.model.MapListSection
 import io.github.nahaichukplaton.blstats.feature.clans.navigation.ClanDestination
 import io.github.nahaichukplaton.blstats.feature.clans.navigation.ClanRankingDestination
 import io.github.nahaichukplaton.blstats.feature.clans.navigation.GlobalMapDestination
 import io.github.nahaichukplaton.blstats.feature.highlights.navigation.HighlightDestination
+import io.github.nahaichukplaton.blstats.feature.maps.events.EventsDestination
+import io.github.nahaichukplaton.blstats.feature.maps.navigation.MapDestination
+import io.github.nahaichukplaton.blstats.feature.maps.navigation.MapListDestination
+import io.github.nahaichukplaton.blstats.feature.maps.navigation.MapsDestination
+import io.github.nahaichukplaton.blstats.feature.maps.playlists.PlaylistsDestination
+import io.github.nahaichukplaton.blstats.feature.maps.trending.TrendingDestination
 import io.github.nahaichukplaton.blstats.feature.notifications.NotificationsDestination
 import io.github.nahaichukplaton.blstats.feature.profile.navigation.ProfileDestination
 import io.github.nahaichukplaton.blstats.feature.scores.navigation.MapLeaderboardDestination
@@ -30,6 +37,14 @@ enum class InnerScreen(
     MapLeaderboard(MapLeaderboardDestination::class, R.string.screen_map_leaderboard),
     Clan(ClanDestination::class, R.string.screen_clan),
     GlobalMap(GlobalMapDestination::class, R.string.screen_global_map),
+    Maps(MapsDestination::class, R.string.screen_maps, hasSettings = true),
+
+    /** Название зависит от раздела, см. [mapListTitleRes]; здесь — общее, для всех карт. */
+    MapList(MapListDestination::class, R.string.screen_maps_all, hasSettings = true),
+    MapPage(MapDestination::class, R.string.screen_map, hasSettings = true),
+    MapsTrending(TrendingDestination::class, R.string.screen_maps_trending, hasSettings = true),
+    MapsPlaylists(PlaylistsDestination::class, R.string.screen_maps_playlists, hasSettings = true),
+    MapsEvents(EventsDestination::class, R.string.screen_maps_events, hasSettings = true),
     Highlight(HighlightDestination::class, R.string.screen_highlight),
     PickPlayer(ComparePickDestination::class, R.string.screen_pick_player),
     Leaderboard(LeaderboardDestination::class, R.string.screen_leaderboard, hasSettings = true),
@@ -48,6 +63,14 @@ enum class InnerScreen(
  */
 fun innerScreen(isCurrent: (route: KClass<*>) -> Boolean): InnerScreen? =
     InnerScreen.entries.firstOrNull { isCurrent(it.route) }
+
+/** Название списка карт: у экрана одна запись в [InnerScreen] на все разделы. */
+@StringRes
+internal fun mapListTitleRes(section: MapListSection): Int = when (section) {
+    MapListSection.Ranked -> R.string.screen_maps_ranked
+    MapListSection.Curated -> R.string.screen_maps_curated
+    MapListSection.All -> R.string.screen_maps_all
+}
 
 /**
  * Показывать ли стрелку «назад».
@@ -91,8 +114,13 @@ sealed interface TopBar {
  *
  * @param isCurrent открыт ли сейчас экран с этим маршрутом.
  * @param openedByMyProfileTab под экраном в стеке лежит вкладка «Мой профиль».
+ * @param mapSection раздел открытого списка карт, если на экране он.
  */
-fun topBarFor(isCurrent: (route: KClass<*>) -> Boolean, openedByMyProfileTab: Boolean): TopBar.Title? =
+fun topBarFor(
+    isCurrent: (route: KClass<*>) -> Boolean,
+    openedByMyProfileTab: Boolean,
+    mapSection: MapListSection? = null,
+): TopBar.Title? =
     when {
         isCurrent(HomeDestination::class) ->
             TopBar.Title(R.string.app_name, showBack = false, showSettings = true)
@@ -100,8 +128,9 @@ fun topBarFor(isCurrent: (route: KClass<*>) -> Boolean, openedByMyProfileTab: Bo
             TopBar.Title(R.string.nav_my_profile, showBack = false, showSettings = true)
         else -> innerScreen(isCurrent)?.let { screen ->
             val showBack = showsBackArrow(screen, openedByMyProfileTab)
+            val sectionTitle = mapSection?.takeIf { screen == InnerScreen.MapList }?.let(::mapListTitleRes)
             TopBar.Title(
-                screen.titleRes,
+                sectionTitle ?: screen.titleRes,
                 showBack = showBack,
                 showSettings = screen.hasSettings || !showBack,
                 showClearAll = screen.hasClearAll,

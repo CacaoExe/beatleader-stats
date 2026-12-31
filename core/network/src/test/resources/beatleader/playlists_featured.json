@@ -1,0 +1,31 @@
+{
+  "metadata": {
+    "itemsPerPage": 2,
+    "page": 1,
+    "total": 77
+  },
+  "data": [
+    {
+      "id": 80,
+      "playlistLink": "https://beatleader.com/playlist/106443",
+      "cover": "https://cdn.assets.beatleader.com/106443-featured.webp",
+      "title": "RSIH",
+      "description": "Vivify Zeds Dead Map Pack - Return To The Spectrum Of Intergalactic Happiness",
+      "mapCount": 9,
+      "owner": "TVMG",
+      "ownerCover": "https://cdn.assets.beatleader.com/tvmg_logo_small.png",
+      "ownerLink": "https://youtu.be/xrBnQ9m7Pe4"
+    },
+    {
+      "id": 79,
+      "playlistLink": "https://beatleader.com/playlist/105722",
+      "cover": "https://cdn.assets.beatleader.com/105722-featured.webp",
+      "title": "2025 Beasties: Runner-Ups",
+      "description": "Beast Saber Mapping Awards 2025 second places",
+      "mapCount": 25,
+      "owner": "BeastSaber",
+      "ownerCover": "https://beatleader.com/assets/beastsabericon.webp",
+      "ownerLink": "https://bsaber.com/"
+    }
+  ]
+}

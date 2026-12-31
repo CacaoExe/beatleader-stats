@@ -66,12 +66,14 @@ internal class DataStoreListPreferencesRepository @Inject constructor(
         SortScope.Scores -> ScoresSortKey
         SortScope.CompareMaps -> CompareMapsSortKey
         SortScope.ClanRanking -> ClanRankingSortKey
+        SortScope.Maps -> MapsSortKey
     }
 
     private companion object {
         val ScoresSortKey = stringPreferencesKey("sort_scores")
         val CompareMapsSortKey = stringPreferencesKey("sort_compare_maps")
         val ClanRankingSortKey = stringPreferencesKey("sort_clan_ranking")
+        val MapsSortKey = stringPreferencesKey("sort_maps")
         val CompareOnlyCommonKey = booleanPreferencesKey("compare_only_common")
         val LeaderboardCountryKey = booleanPreferencesKey("leaderboard_country")
         val ClanHistoryExpandedKey = booleanPreferencesKey("clan_history_expanded")
