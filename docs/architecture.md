@@ -37,7 +37,7 @@
 
 | Экран | Destination | Где код | Откуда данные |
 |---|---|---|---|
-| Главная | `HomeDestination` | `:app` `home/`; пока профиль не закреплён, над плитками карточка `FindProfileCard` с переходом в лидерборд | `PinnedComparisonRepository`, `PlayerRepository`, `MyProfileRepository` |
+| Главная | `HomeDestination` | `:app` `home/`; пока профиль не закреплён, над плитками карточка `FindProfileCard` с переходом в лидерборд; плитка сравнения закреплена внизу, остальные прокручиваются над ней (на низком экране она последняя в списке) | `PinnedComparisonRepository`, `PlayerRepository`, `MyProfileRepository` |
 | Мой профиль | `MyProfileDestination` | `:app` `myprofile/`; если профиль закреплён, сразу открывает поверх экран профиля | `MyProfileRepository` |
 | Лидерборд и поиск | `LeaderboardDestination` | `:feature:search` `SearchScreen` | `PlayerRepository`, `MyProfileRepository`, `ListPreferencesRepository`. Рейтинг листается страницами по 50 (`RankingLoader`), номер страницы лежит в `SavedStateHandle` (`RankingPosition`) |
 | Подписки | `FollowsDestination` | `:feature:search` `follows/`; без профиля — `NoProfileState` с кнопкой в лидерборд | `PlayerRepository`, `MyProfileRepository` |
