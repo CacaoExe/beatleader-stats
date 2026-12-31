@@ -1,0 +1,67 @@
+{
+  "metadata": {
+    "itemsPerPage": 10,
+    "page": 1,
+    "total": 133529
+  },
+  "data": [
+    {
+      "id": "56d8f",
+      "hash": "789d6141ff7f216596052c612cd1f08a7c1fa780",
+      "name": "EoO",
+      "subName": "",
+      "author": "Bad Bunny",
+      "mapper": "Mapper 11",
+      "coverImage": "https://cdn.beatsaver.com/789d6141ff7f216596052c612cd1f08a7c1fa780.jpg",
+      "fullCoverImage": "https://cdn.assets.beatleader.com/songcover-56d8f-full.webp",
+      "bpm": 102,
+      "duration": 207,
+      "tags": "tech,pop",
+      "uploadTime": 1798736400,
+      "difficulties": [
+        {
+          "leaderboardId": "56d8f11",
+          "plays": 0,
+          "attempts": 0,
+          "positiveVotes": 0,
+          "negativeVotes": 0,
+          "value": 1,
+          "mode": 1,
+          "difficultyName": "Easy",
+          "modeName": "Standard",
+          "status": 0,
+          "stars": null,
+          "passRating": null,
+          "accRating": null,
+          "techRating": null,
+          "njs": 10,
+          "nps": 3.752,
+          "notes": 756,
+          "maxScore": 690115,
+          "duration": 207
+        },
+        {
+          "leaderboardId": "56d8f71",
+          "plays": 0,
+          "attempts": 0,
+          "positiveVotes": 0,
+          "negativeVotes": 0,
+          "value": 7,
+          "mode": 1,
+          "difficultyName": "Expert",
+          "modeName": "Standard",
+          "status": 0,
+          "stars": null,
+          "passRating": null,
+          "accRating": null,
+          "techRating": null,
+          "njs": 16,
+          "nps": 5.274,
+          "notes": 1061,
+          "maxScore": 970075,
+          "duration": 207
+        }
+      ]
+    }
+  ]
+}

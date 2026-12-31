@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
@@ -92,28 +93,30 @@ class HomeScreenTest {
 
     @Test
     @Config(qualifiers = "w360dp-h800dp")
-    fun leaderboardAndClansShareFirstRowThenFollowsPairThenCompare() {
+    fun tilesGoTwoInARowAndCompareStaysBelow() {
         composeRule.setContent { BlStatsTheme { HomeScreen(HomeUiState(), {}) } }
-        val leaderboard = composeRule.onNodeWithText("Leaderboard").getBoundsInRoot()
-        val clans = composeRule.onNodeWithText("Clans").getBoundsInRoot()
+        val rows = listOf(
+            listOf("Leaderboard", "Maps"),
+            listOf("Clans", "Following and followers"),
+            listOf("Followed activity"),
+        ).map { row -> row.map { composeRule.onNodeWithText(it).getBoundsInRoot() } }
         val compare = composeRule.onNodeWithText("Compare").getBoundsInRoot()
-        val follows = composeRule.onNodeWithText("Following and followers").getBoundsInRoot()
-        val activity = composeRule.onNodeWithText("Followed activity").getBoundsInRoot()
         val rowWidth = 360f - 32f
         val half = (rowWidth - 12f) / 2f
-        assertEquals(leaderboard.top.value, clans.top.value, 1f)
-        assertEquals(half, (leaderboard.right - leaderboard.left).value, 1f)
-        assertEquals(half, (clans.right - clans.left).value, 1f)
-        assertTrue("leaderboard not left of clans", leaderboard.right <= clans.left)
-        assertEquals(follows.top.value, activity.top.value, 1f)
-        assertEquals(half, (follows.right - follows.left).value, 1f)
-        assertEquals(half, (activity.right - activity.left).value, 1f)
-        assertTrue("follows row not below the first row", follows.top >= leaderboard.bottom)
-        assertTrue("follows not left of activity", follows.right <= activity.left)
+        val first = rows.first().first()
+        rows.flatten().forEach { tile ->
+            assertEquals(half, (tile.right - tile.left).value, 1f)
+            assertEquals((first.bottom - first.top).value, (tile.bottom - tile.top).value, 1f)
+        }
+        rows.take(2).forEach { (left, right) ->
+            assertEquals(left.top.value, right.top.value, 1f)
+            assertTrue("$left is not left of $right", left.right <= right.left)
+        }
+        rows.zipWithNext { upper, lower ->
+            assertTrue("$lower is not below $upper", lower.first().top >= upper.first().bottom)
+        }
         assertEquals(rowWidth, (compare.right - compare.left).value, 1f)
-        assertTrue("compare not below follows", compare.top >= follows.bottom)
-        assertTrue("compare not below activity", compare.top >= activity.bottom)
-        assertEquals((leaderboard.bottom - leaderboard.top).value, (follows.bottom - follows.top).value, 1f)
+        assertTrue("compare is not below the tiles", compare.top >= rows.last().first().bottom)
     }
 
     @Test
@@ -126,19 +129,20 @@ class HomeScreenTest {
 
     @Test
     @Config(qualifiers = "w360dp-h800dp")
-    fun leaderboardAndClansTilesSendEvents() {
+    fun leaderboardMapsAndClansTilesSendEvents() {
         val events = mutableListOf<HomeEvent>()
         composeRule.setContent { BlStatsTheme { HomeScreen(HomeUiState(), { events += it }) } }
         composeRule.onNodeWithText("Clans").performClick()
+        composeRule.onNodeWithText("Maps").performClick()
         composeRule.onNodeWithText("Leaderboard").performClick()
-        assertEquals(listOf(HomeEvent.OpenClans, HomeEvent.OpenLeaderboard), events)
+        assertEquals(listOf(HomeEvent.OpenClans, HomeEvent.OpenMaps, HomeEvent.OpenLeaderboard), events)
     }
 
     @Test
     fun followedActivityTileSendsEvent() {
         val events = mutableListOf<HomeEvent>()
         composeRule.setContent { BlStatsTheme { HomeScreen(HomeUiState(), { events += it }) } }
-        composeRule.onNodeWithText("Followed activity").performClick()
+        composeRule.onNodeWithText("Followed activity").performScrollTo().performClick()
         assertEquals(listOf<HomeEvent>(HomeEvent.OpenFollowedActivity), events)
     }
 

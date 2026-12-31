@@ -37,7 +37,7 @@
 
 | Экран | Destination | Где код | Откуда данные |
 |---|---|---|---|
-| Главная | `HomeDestination` | `:app` `home/`; пока профиль не закреплён, над плитками карточка `FindProfileCard` с переходом в лидерборд | `PinnedComparisonRepository`, `PlayerRepository`, `MyProfileRepository` |
+| Главная | `HomeDestination` | `:app` `home/`; пока профиль не закреплён, над плитками карточка `FindProfileCard` с переходом в лидерборд; плитка сравнения закреплена внизу, остальные прокручиваются над ней (на низком экране она последняя в списке) | `PinnedComparisonRepository`, `PlayerRepository`, `MyProfileRepository` |
 | Мой профиль | `MyProfileDestination` | `:app` `myprofile/`; если профиль закреплён, сразу открывает поверх экран профиля | `MyProfileRepository` |
 | Лидерборд и поиск | `LeaderboardDestination` | `:feature:search` `SearchScreen` | `PlayerRepository`, `MyProfileRepository`, `ListPreferencesRepository`. Рейтинг листается страницами по 50 (`RankingLoader`), номер страницы лежит в `SavedStateHandle` (`RankingPosition`) |
 | Подписки | `FollowsDestination` | `:feature:search` `follows/`; без профиля — `NoProfileState` с кнопкой в лидерборд | `PlayerRepository`, `MyProfileRepository` |
@@ -51,6 +51,11 @@
 | Рейтинг кланов | `ClanRankingDestination` | `:feature:clans` `ranking/`; вкладка «My clans» без закреплённого профиля ведёт в лидерборд | `ClanRepository`, `MyProfileRepository`, `ListPreferencesRepository` |
 | Клан | `ClanDestination` | `:feature:clans` `clan/` | `ClanRepository`, `ListPreferencesRepository` |
 | Карта захватов | `GlobalMapDestination` | `:feature:clans` `globalmap/` | `ClanRepository` |
+| Maps | `MapsDestination` | `:feature:maps` `home/`, вход — плитка «Главной»; обложки карточек — первые карты раздела, без сети карточка работает без них | `MapCatalogRepository` |
+| Список карт (Ranked, Curated, All maps) | `MapListDestination(section)` | `:feature:maps` `list/`; фильтр по звёздам и сортировка Stars только в Ranked: в других разделах сервер фильтрует по звёздам, которых не отдаёт. Заголовок панели зависит от раздела (`mapListTitleRes` в `InnerScreen.kt`) | `MapCatalogRepository`, `ListPreferencesRepository` |
+| Страница карты | `MapDestination(hash, …)` | `:feature:maps` `map/`; название, авторы и обложка приходят в маршруте из строки списка, остальное грузится по hash; сложность открывает лидерборд карты | `MapCatalogRepository` |
+| Trending | `TrendingDestination` | `:feature:maps` `trending/`; пять подборок (`TrendingKind`) грузятся независимо, у каждой своя ошибка; «Show more» раскрывает подборку на месте | `MapCatalogRepository` |
+| Playlists, Events | `PlaylistsDestination`, `EventsDestination` | `:feature:maps` `playlists/`, `events/`; пока пустые заглушки | — |
 | История уведомлений | `NotificationsDestination` | `:feature:notifications`; пустая история при выключенных уведомлениях ведёт в настройки; уведомления включены, а профиль не закреплён — подсказка с переходом в лидерборд (вместо пустой истории или над списком) | `NotificationHistoryRepository`, `NotificationSettingsRepository`, `MyProfileRepository` |
 | Настройки | `SettingsDestination` | `:feature:settings` | `ThemeRepository`, `CacheRepository`, `MediaCacheStore`, `NotificationSettingsRepository`, `WidgetPinner`, `BackgroundCheckStatus` (два последних реализованы в `:app`) |
 
@@ -61,7 +66,7 @@
 ## Откуда берутся данные
 
 - **Через Room** (реализации `OfflineFirst…Repository`): профиль игрока, история ранга, награды, списки скоров, активность подписок — сеть обновляет базу, экран читает `Flow` из базы. Топ для сравнения, скор на карте, карты и окна превью — разовый запрос с `DataResult`, ответ кэшируется в Room.
-- **Прямо из сети, без Room**: кланы (`NetworkClanRepository`), лидерборд карты (`NetworkMapLeaderboardRepository`), а также часть `OfflineFirst…`: в `PlayerRepository` — `search`, `topPlayers`, `following`, `followers` (экраны «Лидерборд» и «Подписки»), в `ScoreRepository` — `getScoreStats`; `getScore` берёт скор из базы, а при промахе из сети и не сохраняет. Постраничные списки кланов и лидерборда карты грузит `NetworkPagingSource`.
+- **Прямо из сети, без Room**: кланы (`NetworkClanRepository`), каталог карт, подборки Trending и избранные плейлисты (`NetworkMapCatalogRepository`) и события (`NetworkEventRepository`; экрана пока нет), лидерборд карты (`NetworkMapLeaderboardRepository`), а также часть `OfflineFirst…`: в `PlayerRepository` — `search`, `topPlayers`, `following`, `followers` (экраны «Лидерборд» и «Подписки»), в `ScoreRepository` — `getScoreStats`; `getScore` берёт скор из базы, а при промахе из сети и не сохраняет. Постраничные списки кланов, карт, плейлистов, событий и лидерборда карты грузит `NetworkPagingSource`.
 - **Свежесть 10 минут**: профиль, топ и скор на карте моложе 10 минут при `force = false` заново не запрашиваются (`CacheStampStore`, отметки в Room), активность подписок — так же (`FollowedRefreshTimes`, отметки в DataStore). Если «запрос не уходит», сначала смотри сюда.
 - **Ошибки**: репозитории отдают `DataResult`, исключения до экрана не доходят. Сбои записи на диск гасит `StorageGuard.kt`.
 - **Лимиты BeatLeader**: `RateLimitInterceptor` ждёт и повторяет запрос при ответе 429.
@@ -111,5 +116,6 @@ DataStore на приложение один (`DataStoreModule`): второй �
 | Запоминаемую сортировку или фильтр | `ListPreferencesRepository`: сортировка — значение `SortScope`, фильтр — отдельное свойство; ключи — `DataStoreListPreferencesRepository`; фейк — `FakeListPreferencesRepository` |
 | Новый экран | Destination и функция графа в feature-модуле (образец — `ClanDestinations.kt`), подключение в `BlStatsApp.kt`, заголовок и кнопки верхней панели — запись в `:app` `navigation/InnerScreen.kt` (без неё у экрана нет панели и стрелки «назад»). Destination экранов поиска, подписок, сравнения и настроек лежат в `:app` `navigation/Destinations.kt` |
 | Вид уведомления | `NotificationType` (`:core:data` `NotificationSettings.kt`), условие — `NotificationDetector`, в `:app` `NotificationChannels` и `AlertContent`, переключатель — `NotificationsSection.kt` в `:feature:settings`, строка истории — `NotificationsScreen.kt` в `:feature:notifications` |
+| Строку карты в разделе «Maps» | `:feature:maps` `component/MapRow.kt`, одна на все списки раздела (место и подпись необязательны); состояния постраничного списка — `component/PagedList.kt` |
 | Карту захватов | `:feature:clans` `globalmap/`: `GlobalMapLayout` — места и размеры точек, `MapViewport` — перевод координат и границы масштаба, `CaptureMap` — жесты и с какого масштаба нажатие открывает карту, `TagPlacer` — где и какого размера теги, `CaptureMapPainter` — рисование и цвета |
 | Тексты | `values/strings.xml` нужного модуля, только на английском |

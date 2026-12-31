@@ -45,6 +45,9 @@ import io.github.nahaichukplaton.blstats.feature.clans.navigation.navigateToClan
 import io.github.nahaichukplaton.blstats.feature.clans.navigation.navigateToGlobalMap
 import io.github.nahaichukplaton.blstats.feature.highlights.navigation.highlightScreen
 import io.github.nahaichukplaton.blstats.feature.highlights.navigation.navigateToHighlight
+import io.github.nahaichukplaton.blstats.feature.maps.navigation.mapListSection
+import io.github.nahaichukplaton.blstats.feature.maps.navigation.mapsScreens
+import io.github.nahaichukplaton.blstats.feature.maps.navigation.navigateToMaps
 import io.github.nahaichukplaton.blstats.feature.notifications.NotificationsDestination
 import io.github.nahaichukplaton.blstats.feature.notifications.navigateToNotifications
 import io.github.nahaichukplaton.blstats.feature.notifications.notificationsScreen
@@ -86,6 +89,7 @@ fun BlStatsApp(
             isCurrent = { route -> backStackEntry?.destination?.hasRoute(route) == true },
             openedByMyProfileTab = navController.previousBackStackEntry?.destination
                 ?.hasRoute(MyProfileDestination::class) == true,
+            mapSection = backStackEntry?.mapListSection(),
         )
     }
 
@@ -147,6 +151,7 @@ fun BlStatsApp(
                         onOpenLeaderboard = { navController.openLeaderboard() },
                         onOpenFollows = { navController.navigate(FollowsDestination) { launchSingleTop = true } },
                         onOpenCompare = { navController.navigate(CompareDestination()) { launchSingleTop = true } },
+                        onOpenMaps = { navController.navigateToMaps() },
                         onOpenClans = { navController.navigateToClanRanking() },
                         onFindPlayer = { navController.openLeaderboard() },
                         onOpenFollowedActivity = {
@@ -209,6 +214,11 @@ fun BlStatsApp(
                     onFindPlayer = { navController.openLeaderboard() },
                     onOpenPlayer = { playerId -> navController.navigateToProfile(playerId) },
                     onOpenMapLeaderboard = { leaderboardId -> navController.navigateToMapLeaderboard(leaderboardId) },
+                )
+                mapsScreens(
+                    navController = navController,
+                    onOpenMapLeaderboard = { leaderboardId -> navController.navigateToMapLeaderboard(leaderboardId) },
+                    onOpenPlayer = { playerId -> navController.navigateToProfile(playerId) },
                 )
                 highlightScreen()
                 notificationsScreen(

@@ -25,7 +25,7 @@ enum class Difficulty(val apiValue: Int, val apiName: String) {
  * Сложность конкретной карты.
  *
  * @property mode имя режима (`modeName`): `Standard`, `OneSaber` и т. д.
- * @property stars звёзды; `null` у нерейтинговых карт.
+ * @property stars звёзды; `null` у нерейтинговых карт. У карт из самой игры (OST) звёзды есть, хотя [ranked] — `false`.
  */
 data class MapDifficulty(
     val difficulty: Difficulty,

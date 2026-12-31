@@ -12,17 +12,22 @@ import io.github.nahaichukplaton.blstats.core.designsystem.R as DsR
 
 /**
  * Вкладка «Главная»: плитки, которые открывают функции приложения.
- * Плитка сравнения показывает имена закреплённой пары. Пока профиль не закреплён, над плитками стоит [FindProfileCard].
+ * Плитка сравнения закреплена внизу и показывает имена закреплённой пары, остальные прокручиваются над ней.
+ * Пока профиль не закреплён, над плитками стоит [FindProfileCard].
  */
 @Composable
 fun HomeScreen(state: HomeUiState, onEvent: (HomeEvent) -> Unit, modifier: Modifier = Modifier) {
     val pinned = state.pinnedComparison
-    val compareSubtitle = pinned?.let { stringResource(R.string.home_compare_pinned_names, it.nameA, it.nameB) }
     val tiles = listOf(
         HomeTileItem(
             title = stringResource(R.string.home_leaderboard),
             iconRes = R.drawable.ic_home_leaderboard,
             onClick = { onEvent(HomeEvent.OpenLeaderboard) },
+        ),
+        HomeTileItem(
+            title = stringResource(R.string.home_maps),
+            iconRes = R.drawable.ic_home_maps,
+            onClick = { onEvent(HomeEvent.OpenMaps) },
         ),
         HomeTileItem(
             title = stringResource(R.string.home_clans),
@@ -39,17 +44,18 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeEvent) -> Unit, modifier: Modif
             iconRes = R.drawable.ic_home_followed_activity,
             onClick = { onEvent(HomeEvent.OpenFollowedActivity) },
         ),
-        HomeTileItem(
-            title = stringResource(R.string.home_compare),
-            iconRes = DsR.drawable.ds_ic_compare,
-            subtitle = compareSubtitle,
-            onClick = { onEvent(HomeEvent.OpenCompare) },
-            wide = true,
-        ),
+    )
+    val compare = HomeTileItem(
+        title = stringResource(R.string.home_compare),
+        iconRes = DsR.drawable.ds_ic_compare,
+        subtitle = pinned?.let { stringResource(R.string.home_compare_pinned_names, it.nameA, it.nameB) },
+        onClick = { onEvent(HomeEvent.OpenCompare) },
+        wide = true,
     )
     HomeTileGrid(
         tiles = tiles,
         modifier = modifier.fillMaxSize(),
+        pinned = compare,
         header = if (state.showFindProfile) {
             { FindProfileCard(onFindPlayer = { onEvent(HomeEvent.FindPlayer) }) }
         } else {
