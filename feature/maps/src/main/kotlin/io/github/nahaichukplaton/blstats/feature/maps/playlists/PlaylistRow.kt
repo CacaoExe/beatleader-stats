@@ -36,6 +36,7 @@ import io.github.nahaichukplaton.blstats.feature.maps.map.StackedFontScale
 
 // Как у MapRow.
 private val CoverSize = 64.dp
+private const val TitleLines = 2
 private const val TitleWidthFraction = 0.7f
 private const val OwnerWidthFraction = 0.4f
 private const val CountWidthFraction = 0.25f
@@ -43,10 +44,10 @@ private const val CountWidthFraction = 0.25f
 /** Плейлист в списке: обложка, название, автор и заявленное число карт. */
 @Composable
 internal fun PlaylistRow(playlist: FeaturedPlaylist, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    // На крупном шрифте в строку входит одно слово, а названия часто начинаются одинаково («2025 Beasties: …»).
-    // Поэтому текст переносится, а стрелка, которая ничего не сообщает, уступает ему место.
+    // Названия часто начинаются одинаково («2025 Beasties: …»), различает их конец, поэтому второй строке есть место.
+    // На крупном шрифте в строку входит одно слово: текст переносится сколько нужно, а стрелка, которая ничего
+    // не сообщает, уступает ему место.
     val largeFont = LocalDensity.current.fontScale >= StackedFontScale
-    val textLines = if (largeFont) Int.MAX_VALUE else 1
     BlStatsCard(modifier = modifier.fillMaxWidth(), onClick = onClick) {
         PlaylistRowLayout(
             // Название написано рядом.
@@ -66,7 +67,7 @@ internal fun PlaylistRow(playlist: FeaturedPlaylist, onClick: () -> Unit, modifi
             Text(
                 text = playlist.title,
                 style = MaterialTheme.typography.titleMedium,
-                maxLines = textLines,
+                maxLines = if (largeFont) Int.MAX_VALUE else TitleLines,
                 overflow = TextOverflow.Ellipsis,
             )
             if (playlist.owner.isNotBlank()) {
@@ -74,7 +75,7 @@ internal fun PlaylistRow(playlist: FeaturedPlaylist, onClick: () -> Unit, modifi
                     text = stringResource(R.string.playlist_owner, playlist.owner),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = textLines,
+                    maxLines = if (largeFont) Int.MAX_VALUE else 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -87,7 +88,7 @@ internal fun PlaylistRow(playlist: FeaturedPlaylist, onClick: () -> Unit, modifi
     }
 }
 
-/** Заглушка [PlaylistRow] той же высоты. */
+/** Заглушка [PlaylistRow] с названием в одну строку: такие почти все. */
 @Composable
 internal fun PlaylistRowSkeleton(shimmer: Shimmer, modifier: Modifier = Modifier) {
     BlStatsCard(modifier = modifier.fillMaxWidth()) {
