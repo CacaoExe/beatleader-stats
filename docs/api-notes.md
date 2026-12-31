@@ -30,6 +30,11 @@ Swagger UI: `https://api.beatleader.com/swagger`. Сами спецификац�
 | Карты клана | `GET /clan/{tag}/maps` | `page`, `count`, `sortBy` (`rank`, `tohold`, `toconquer`), `order` | `container`, `metadata`, `data[]`: `id`, `leaderboardId`, `leaderboard{song, difficulty, …}`, `rank`, `pp`, `averageAccuracy`, `totalScore`; в `song` `bpm` и `duration` равны 0 | `beatleader/clan_catt_maps.json` |
 | История клана | `GET /clan/{id}/history` | `count` — число точек | Массив без обёртки, от новых к старым: `timestamp`, `clanId`, `pp`, `rank`, `averageRank`, `averageAccuracy`, `playersCount`, `captureLeaderboardsCount`, `globalMapCaptured` (доля 0–1) | `beatleader/clan_catt_history.json`, `clan_19_history.json`, `clan_history_unknown_clan.json` |
 | Карта захватов | `GET /clans/globalmap` | — | 302 на JSON: `points[]{leaderboardId, coverImage, stars, tie, clans[]{id, pp}}`, `clans[]{id, tag, color, x, y}` | `beatleader/clans_globalmap.json` |
+| Список карт | `GET /maps` | `page`, `count`, `type` (`all`, `ranked`), `sortBy`, `order`, `search`, `stars_from`, `stars_to`, `songStatus` (`6` — отобранные кураторами), `playlistIds`, для подборок ещё `allTypes`, `allRequirements`, `duration_from`, `date_from`, `date_range` | `metadata`, `data[]`: `id`, `hash`, `name`, `subName`, `author`, `mapper`, `coverImage`, `bpm`, `duration` (с), `uploadTime` (с), `difficulties[]{leaderboardId, value, difficultyName, modeName, status, stars, attempts, plays}` | `beatleader/maps_ranked.json`, `maps_search.json`, `maps_empty.json`, `maps_trending_today.json`, `maps_playlist.json`, `maps_unknown_playlist.json` |
+| Trending с BeatSaver | `GET /maps/trending/beatsaver` | — | Как у `/maps`, плюс `upvotes`; 20 карт без страниц | `beatleader/maps_trending_beatsaver.json` |
+| Избранные плейлисты | `GET /playlists/featured/paged` | `page`, `count` | `metadata`, `data[]`: `id`, `playlistLink`, `cover`, `title`, `description`, `mapCount`, `owner`, `ownerCover`, `ownerLink` | `beatleader/playlists_featured.json` |
+| События | `GET /events` | `page`, `count` | `metadata`, `data[]`: `id`, `name`, `endDate` (с), `playlistId`, `image`, `description`, `playerCount`, `leader`, `eventType` | `beatleader/events.json` |
+| Участники события | `GET /event/{id}/players` | `page`, `count` | Как у `/players` | `beatleader/event_players.json` |
 | Скорстаты | `GET https://cdn.scorestats.beatleader.xyz/{scoreId}.json` | — | `hitTracker`, `accuracyTracker` (`accLeft`, `accRight`, `gridAcc[12]`, `fcAcc`), `winTracker`, `scoreGraphTracker.graph[]` | `beatleader/scorestats.json` |
 
 ### Сравнение двух игроков
@@ -81,8 +86,8 @@ ID и ники двух игроков, на которых снимали от�
 - `timeset` — **строка** с unix-секундами, `timepost` — **число** с unix-секундами. Для одного и того же скора `timeset` различается между эндпоинтами (в списке `1792607977`, в `/score/...` — `1792607784`), `timepost` одинаков. Для даты берём `timepost`.
 - `timestamp` в истории — unix-секунды, по одной точке на сутки (00:00 UTC).
 - `difficulty.value`: 1 Easy, 3 Normal, 5 Hard, 7 Expert, 9 ExpertPlus. `difficulty.mode`: 1 = Standard (другие режимы имеют свои числа, надёжнее брать `modeName`).
-- `difficulty.status`: 0 — unranked, 3 — ranked (проверены только эти два; порядок совпадает с перечислением `type` выше).
-- `stars` у нерейтинговых карт — `null`. `pp` у нерейтинговых скоров — `0`.
+- `difficulty.status`: 0 — unranked, 3 — ranked, 7 — OST (проверены эти три; порядок совпадает с перечислением `type` выше).
+- `stars` у нерейтинговых карт — `null`, кроме карт из игры (OST): у них звёзды есть. `pp` у нерейтинговых скоров — `0`.
 - `modifiers` — строка с кодами через запятую (`"PM"`, `""`).
 - `replay` — прямая ссылка на `.bsor` на `cdn.replays.beatleader.com`. В лидерборде у старых скоров бывает `null` — это признак «реплея нет».
 - Многие вложенные объекты и поля приходят как `null` (`alias`, `socials`, `clans[].name`, `leaderboard`, `player`). В DTO все необязательные поля делаем nullable, в `Json` включаем `ignoreUnknownKeys`.
@@ -128,6 +133,22 @@ ID и ники двух игроков, на которых снимали от�
 - `/clan/{id}/history`: `id` только числовой. На тег или неизвестный id приходит 200 и одна точка с `clanId: 0` и нулями, её отбрасываем. Дни бывают пропущены.
 - `/clans/globalmap`: 302 на `*.r2.cloudflarestorage.com`, подписанная ссылка живёт 300 с и каждый раз новая, поэтому запрос идёт с `Cache-Control: no-store`. Файл 0,94 МБ (около 160 КБ в gzip), 3987 точек, 35 кланов. У 13 кланов `x` и `y` равны 0, в том числе у CATT и NFL. `tie: true` не встретилось ни разу.
 
+### Карты, плейлисты, события (проверено 2026-12-31)
+
+- `/maps`: `sortBy` проверены `timestamp`, `stars`, `playcount`, `voting`, `duration`, `name`; по названию от A к Z — `order=asc`. В `type=ranked` порядок `timestamp` не совпадает с `uploadTime`: похоже, сервер берёт дату, когда карта стала рейтинговой.
+- `search` ищет и по `id`, и по `hash`. Первыми идут лучшие совпадения, а не порядок `sortBy`; строгая сортировка — с `noSearchSort=true` (приложение его не передаёт). У карт из игры `hash` — это имя (`BeatSaber`): такой поиск находит 57 карт, нужная последняя по счёту.
+- `GET /map/hash/{hash}` есть, но `leaderboardId` и `attempts` в сложностях там нет, поэтому карту берём поиском по hash.
+- Порядок сложностей в ответе произвольный. Моды добавляют режимы вроде `Standard-PinkPlay_Controllable`, `ReBeat_Standard`, `Generated360Degree`.
+- `status` сложности: `0` — обычная, `3` — рейтинговая, `5` — `outdated`, `7` — карта из игры (OST). У OST `stars` заполнены, хотя карта не рейтинговая.
+- `plays` считается **только** при `sortBy=playcount`, иначе там `0`. Число стоит у каждой сложности, у карты суммы нет. С `date_range=score` это игры за период от `date_from`, без дат — за всё время. В `/maps/trending/beatsaver` и при `sortBy=voting` всегда `0`.
+- `stars_from`/`stars_to`: карта подходит, если в диапазоне хотя бы одна сложность; приходят все её сложности. При `type=all` (в том числе с `songStatus=6`) сервер отбирает и нерейтинговые карты, по звёздам, которых не отдаёт: в ответе `stars: null`. Например, `stars_from=15` даёт 10 235 карт при `type=all` и 1 при `type=ranked`.
+- **Неизвестный плейлист в `playlistIds` не ошибка: сервер отдаёт весь каталог** (133 529 карт). Так отвечают `0`, несуществующие ID и плейлисты двух старых событий (`33` у события 1, `11503` у события 32), хотя `/playlist/33` отвечает 200. Источник данных считает плейлистом только ответ с `total` меньше 50 000, иначе отдаёт `NotFound`.
+- У плейлиста `total` карт не всегда равен `mapCount`: у 11 из 77 избранных он отличается, обычно меньше (карт нет на BeatLeader), но бывает и больше (71835: 8 и 9).
+- `id` в `/playlists/featured/paged` — номер записи, а не плейлиста. ID плейлиста — последний сегмент `playlistLink`.
+- `/maps/trending/beatsaver`: `metadata` от другого списка (`itemsPerPage: 5`, `total: 311981`), не использовать.
+- `/events`: у `leader` мировые `pp` и `rank`, а у участников `/event/{id}/players` — `pp`, `rank` и `countryRank` в событии. `leader` бывает `null`, `playlistId` без карт — `0`. Участников бывает меньше, чем `playerCount` (140 и 245).
+- Участники неизвестного события — 200 и пустой список, а не 404.
+- Фикстуры сокращены вручную; мапперы, ники, ID и аватары игроков выдуманы.
 
 ## BeatSaver — `https://api.beatsaver.com`
 
