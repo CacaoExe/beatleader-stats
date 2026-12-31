@@ -58,6 +58,11 @@ data class MapListUiState(
         get() = if (hasStars) MapListSort.entries else MapListSort.entries - MapListSort.Stars
 }
 
+/** Ключи `SavedStateHandle`: поиск и применённые звёзды переживают смерть процесса. */
+private const val KEY_QUERY = "query"
+private const val KEY_STARS_FROM = "starsFrom"
+private const val KEY_STARS_TO = "starsTo"
+
 /** С какими сортировкой, поиском и звёздами загружен список. */
 data class MapListQuery(val sort: MapListSort, val search: String = "", val stars: StarsRange = StarsRange.All)
 
@@ -87,24 +92,31 @@ sealed interface MapListEvent {
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class MapListViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     private val catalog: MapCatalogRepository,
     private val listPreferences: ListPreferencesRepository,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(
-        MapListUiState(section = mapListSectionOf(savedStateHandle[MapListDestination.ARG_SECTION])),
+        MapListUiState(
+            section = mapListSectionOf(savedStateHandle[MapListDestination.ARG_SECTION]),
+            query = savedStateHandle[KEY_QUERY] ?: "",
+            stars = StarsRange(
+                from = savedStateHandle[KEY_STARS_FROM] ?: StarsRange.All.from,
+                to = savedStateHandle[KEY_STARS_TO] ?: StarsRange.All.to,
+            ),
+        ),
     )
     val uiState: StateFlow<MapListUiState> = _uiState.asStateFlow()
 
     /** Поиск, по которому загружен список: без пробелов по краям и после задержки. */
-    private val appliedSearch = MutableStateFlow("")
+    private val appliedSearch = MutableStateFlow(_uiState.value.query.trim())
 
     /** Последний запрошенный поиск; может ещё ждать задержки в [searchJob]. */
-    private var requestedSearch = ""
+    private var requestedSearch = appliedSearch.value
     private var searchJob: Job? = null
 
     /** Звёзды, по которым загружен список. */
-    private val appliedStars = MutableStateFlow(StarsRange.All)
+    private val appliedStars = MutableStateFlow(_uiState.value.stars)
 
     /** Список для текущего запроса; `null`, пока не прочитана сохранённая сортировка. */
     val list: StateFlow<MapList?> = combine(
@@ -158,11 +170,16 @@ class MapListViewModel @Inject constructor(
     }
 
     private fun applyStars() {
-        if (_uiState.value.hasStars) appliedStars.value = _uiState.value.stars
+        val state = _uiState.value
+        if (!state.hasStars) return
+        savedStateHandle[KEY_STARS_FROM] = state.stars.from
+        savedStateHandle[KEY_STARS_TO] = state.stars.to
+        appliedStars.value = state.stars
     }
 
     private fun changeQuery(input: String) {
         val query = limitQuery(input)
+        savedStateHandle[KEY_QUERY] = query
         _uiState.update { it.copy(query = query) }
         val trimmed = query.trim()
         // Очищенное поле возвращает весь список сразу.

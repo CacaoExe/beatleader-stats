@@ -46,6 +46,26 @@ class MapCatalogRepositoryTest {
     }
 
     @Test
+    fun `the first maps are the newest ones in a single request`() = runTest {
+        network.maps = (1..70).map(::testBeatMap)
+
+        val maps = repository.getFirstMaps(MapListSection.Curated, count = 3)
+
+        assertEquals(DataResult.Success(network.maps.take(3)), maps)
+        assertEquals(
+            listOf(MapsRequest(MapListSection.Curated, MapListSort.Newest, MapListFilter(), page = 1)),
+            network.mapsRequests,
+        )
+    }
+
+    @Test
+    fun `the first maps without a network are a failure`() = runTest {
+        network.error = DataError.Network
+
+        assertEquals(DataResult.Failure(DataError.Network), repository.getFirstMaps(MapListSection.All, count = 3))
+    }
+
+    @Test
     fun `a map is taken by its hash`() = runTest {
         network.maps = listOf(testBeatMap(1), testBeatMap(2))
 

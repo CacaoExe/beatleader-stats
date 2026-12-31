@@ -61,8 +61,15 @@ internal class RetrofitMapCatalogDataSource(private val api: BeatLeaderMapsApi) 
     )
 
     // Отдельного запроса карты с лидербордами и числом попыток нет, но поиск находит её и по hash.
-    override suspend fun getMap(hash: String): DataResult<BeatMap> =
-        when (val result = getPage(1, HASH_SEARCH_COUNT, mapOf("type" to "all", "search" to hash))) {
+    override suspend fun getMap(hash: String): DataResult<BeatMap> {
+        if (SHA1.matches(hash)) return findByHash(hash, type = "all")
+        // У карт из игры вместо hash имя, часто обычное слово: общий поиск по нему отдаёт сотни чужих карт без нужной.
+        val gameMap = findByHash(hash, type = "ost")
+        return if (gameMap == DataResult.Failure(DataError.NotFound)) findByHash(hash, type = "all") else gameMap
+    }
+
+    private suspend fun findByHash(hash: String, type: String): DataResult<BeatMap> =
+        when (val result = getPage(1, HASH_SEARCH_COUNT, mapOf("type" to type, "search" to hash))) {
             is DataResult.Failure -> result
             is DataResult.Success ->
                 result.data.items.firstOrNull { it.info.hash.equals(hash, ignoreCase = true) }
@@ -133,9 +140,12 @@ internal class RetrofitMapCatalogDataSource(private val api: BeatLeaderMapsApi) 
         /** Как на сайте: короткие карты в подборки не попадают. */
         const val MIN_TRENDING_SECONDS = 40
 
+        /** Hash обычной карты. Ни у одной из 73 карт из игры он так не выглядит. */
+        val SHA1 = Regex("[0-9a-fA-F]{40}")
+
         /**
-         * Hash обычной карты находит одну карту, а у карт из игры вместо него имя: по `BeatSaber` сервер отдаёт
-         * десятки чужих карт, и нужная среди них одна из последних.
+         * Обычный hash находит одну карту. По имени карты из игры поиск отдаёт и другие, у которых это слово
+         * в названии, поэтому берём страницу целиком и ищем точное совпадение.
          */
         const val HASH_SEARCH_COUNT = BeatLeaderDataSource.MAX_PAGE_SIZE
 
