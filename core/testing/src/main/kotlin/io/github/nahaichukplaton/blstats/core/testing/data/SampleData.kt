@@ -16,6 +16,8 @@ import io.github.nahaichukplaton.blstats.core.model.PreviewWindow
 import io.github.nahaichukplaton.blstats.core.model.RankHistoryPoint
 import io.github.nahaichukplaton.blstats.core.model.Score
 import io.github.nahaichukplaton.blstats.core.model.ScoreStats
+import io.github.nahaichukplaton.blstats.core.model.TrendingKind
+import io.github.nahaichukplaton.blstats.core.model.TrendingMap
 import java.time.Instant
 import kotlin.time.Duration.Companion.seconds
 
@@ -100,6 +102,16 @@ object SampleData {
         beatMap("a2", maps[1], daysAgo = 2, expert),
         beatMap("a3", maps[2], daysAgo = 1, unrankedHard),
     )
+
+    /** [beatMaps] в подборке [kind]: числа есть в тех же подборках, что и у сервера. */
+    fun trendingMaps(kind: TrendingKind): List<TrendingMap> = beatMaps.mapIndexed { index, map ->
+        when (kind) {
+            TrendingKind.Today, TrendingKind.Week, TrendingKind.NewPopular ->
+                TrendingMap(map, plays = 50 - index * 10, upvotes = null)
+            TrendingKind.TopVoted -> TrendingMap(map, plays = null, upvotes = null)
+            TrendingKind.BeatSaver -> TrendingMap(map, plays = null, upvotes = 100 - index * 10)
+        }
+    }
 
     val featuredPlaylists: List<FeaturedPlaylist> = listOf(
         FeaturedPlaylist(

@@ -10,6 +10,7 @@ import io.github.nahaichukplaton.blstats.core.model.MapListFilter
 import io.github.nahaichukplaton.blstats.core.model.MapListSection
 import io.github.nahaichukplaton.blstats.core.model.MapListSort
 import io.github.nahaichukplaton.blstats.core.model.TrendingKind
+import io.github.nahaichukplaton.blstats.core.model.TrendingMap
 import io.github.nahaichukplaton.blstats.core.testing.data.SampleData
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -19,11 +20,13 @@ import kotlinx.coroutines.flow.flow
  *
  * Сервер фейк не повторяет: раздел, сортировка и фильтр список не меняют, их проверяют по [mapQueries].
  *
+ * @param trending карты подборки.
  * @param playlistMaps карты по ID плейлиста; плейлист, которого тут нет, — `NotFound`.
  */
 class FakeMapCatalogRepository(
     private val maps: List<BeatMap> = SampleData.beatMaps,
     private val playlists: List<FeaturedPlaylist> = SampleData.featuredPlaylists,
+    private val trending: (TrendingKind) -> List<TrendingMap> = SampleData::trendingMaps,
     private val playlistMaps: Map<Int, List<BeatMap>> = SampleData.featuredPlaylists.associate { it.id to maps },
 ) : MapCatalogRepository {
     /** Запрос списка карт. */
@@ -53,9 +56,9 @@ class FakeMapCatalogRepository(
     override suspend fun getMap(hash: String): DataResult<BeatMap> =
         resultOf(maps.firstOrNull { it.info.hash.equals(hash, ignoreCase = true) })
 
-    override suspend fun getTrending(kind: TrendingKind, count: Int): DataResult<List<BeatMap>> {
+    override suspend fun getTrending(kind: TrendingKind, count: Int): DataResult<List<TrendingMap>> {
         trendingRequests += kind
-        return resultOf(maps.take(count))
+        return resultOf(trending(kind).take(count))
     }
 
     override fun observeFeaturedPlaylists(): Flow<PagingData<FeaturedPlaylist>> =

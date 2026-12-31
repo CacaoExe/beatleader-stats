@@ -11,6 +11,7 @@ import io.github.nahaichukplaton.blstats.core.model.DataResult
 import io.github.nahaichukplaton.blstats.core.model.MapListFilter
 import io.github.nahaichukplaton.blstats.core.model.MapListSection
 import io.github.nahaichukplaton.blstats.core.model.MapListSort
+import io.github.nahaichukplaton.blstats.core.model.TrendingKind
 import io.github.nahaichukplaton.blstats.core.testing.data.SampleData
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -47,6 +48,19 @@ class FakeMapCatalogRepositoryTest {
         assertEquals(DataError.Network, (refresh.error as DataErrorException).error)
         assertEquals(0, presenter.size)
         assertEquals(DataResult.Failure(DataError.Network), repository.getMap(SampleData.maps.first().hash))
+    }
+
+    @Test
+    fun `trending has plays or upvotes like the server`() = runTest {
+        suspend fun numbers(kind: TrendingKind): Pair<Boolean, Boolean> {
+            val first = (repository.getTrending(kind) as DataResult.Success).data.first()
+            return (first.plays != null) to (first.upvotes != null)
+        }
+
+        assertEquals(true to false, numbers(TrendingKind.Today))
+        assertEquals(true to false, numbers(TrendingKind.NewPopular))
+        assertEquals(false to false, numbers(TrendingKind.TopVoted))
+        assertEquals(false to true, numbers(TrendingKind.BeatSaver))
     }
 
     @Test

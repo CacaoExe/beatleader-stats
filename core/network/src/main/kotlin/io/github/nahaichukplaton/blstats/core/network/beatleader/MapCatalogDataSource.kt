@@ -8,6 +8,7 @@ import io.github.nahaichukplaton.blstats.core.model.MapListFilter
 import io.github.nahaichukplaton.blstats.core.model.MapListSection
 import io.github.nahaichukplaton.blstats.core.model.MapListSort
 import io.github.nahaichukplaton.blstats.core.model.TrendingKind
+import io.github.nahaichukplaton.blstats.core.model.TrendingMap
 import io.github.nahaichukplaton.blstats.core.model.map
 import io.github.nahaichukplaton.blstats.core.network.Page
 import io.github.nahaichukplaton.blstats.core.network.http.apiCall
@@ -31,7 +32,7 @@ interface MapCatalogDataSource {
     suspend fun getMap(hash: String): DataResult<BeatMap>
 
     /** Первые [count] карт подборки. Период подборки отсчитывается от [now]. */
-    suspend fun getTrending(kind: TrendingKind, now: Instant, count: Int): DataResult<List<BeatMap>>
+    suspend fun getTrending(kind: TrendingKind, now: Instant, count: Int): DataResult<List<TrendingMap>>
 
     suspend fun getFeaturedPlaylists(page: Int, count: Int): DataResult<Page<FeaturedPlaylist>>
 
@@ -69,11 +70,11 @@ internal class RetrofitMapCatalogDataSource(private val api: BeatLeaderMapsApi) 
                     ?: DataResult.Failure(DataError.NotFound)
         }
 
-    override suspend fun getTrending(kind: TrendingKind, now: Instant, count: Int): DataResult<List<BeatMap>> {
+    override suspend fun getTrending(kind: TrendingKind, now: Instant, count: Int): DataResult<List<TrendingMap>> {
         val size = count.coercePageSize()
         val query = kind.query(now)
         val maps = apiCall { if (query == null) api.getBeatSaverTrending() else api.getMaps(1, size, query) }
-        return maps.map { dto -> dto.data.mapNotNull { it.toModelOrNull() }.take(size) }
+        return maps.map { dto -> dto.data.mapNotNull { it.toTrendingMapOrNull(kind) }.take(size) }
     }
 
     override suspend fun getFeaturedPlaylists(page: Int, count: Int): DataResult<Page<FeaturedPlaylist>> =
@@ -140,7 +141,8 @@ internal class RetrofitMapCatalogDataSource(private val api: BeatLeaderMapsApi) 
 
         /**
          * Не найдя плейлист, сервер не отвечает ошибкой, а отдаёт весь каталог: 133 529 карт на 2026-12-31.
-         * Каталог только растёт, а настоящие плейлисты меньше на порядки.
+         * Каталог только растёт, а настоящие плейлисты меньше на порядки: в самом большом из избранных и у событий
+         * 162 карты.
          */
         const val WHOLE_CATALOGUE_SIZE = 50_000
     }

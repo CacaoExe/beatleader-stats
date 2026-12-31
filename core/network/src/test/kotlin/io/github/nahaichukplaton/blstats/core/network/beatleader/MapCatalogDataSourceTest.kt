@@ -284,7 +284,7 @@ class MapCatalogDataSourceTest {
 
         val maps = dataSource.getTrending(TrendingKind.Today, now, count = 10).assertSuccess()
 
-        val ost = maps.last()
+        val ost = maps.last().map
         assertEquals("BeatSaber", ost.id)
         assertEquals(110.49215419501134.seconds, ost.info.duration)
         val easy = ost.difficulties.first().difficulty
@@ -301,8 +301,55 @@ class MapCatalogDataSourceTest {
         val two = dataSource.getTrending(TrendingKind.BeatSaver, now, count = 2).assertSuccess()
 
         assertEquals("/maps/trending/beatsaver?", requestTarget())
-        assertEquals(listOf("56b29", "56a6e", "56c93"), all.map { it.id })
-        assertEquals(listOf("56b29", "56a6e"), two.map { it.id })
+        assertEquals(listOf("56b29", "56a6e", "56c93"), all.map { it.map.id })
+        assertEquals(listOf("56b29", "56a6e"), two.map { it.map.id })
+    }
+
+    @Test
+    fun `plays are the sum over all difficulties where the server counts them`() = runTest {
+        val plays = TrendingKind.entries.associateWith { kind ->
+            server.enqueueFixture("beatleader/maps_trending_today.json")
+            dataSource.getTrending(kind, now, count = 10).assertSuccess().map { it.plays }
+        }
+
+        assertEquals(
+            mapOf(
+                TrendingKind.Today to listOf(50, 43),
+                TrendingKind.Week to listOf(50, 43),
+                TrendingKind.TopVoted to listOf(null, null),
+                TrendingKind.NewPopular to listOf(50, 43),
+                TrendingKind.BeatSaver to listOf(null, null),
+            ),
+            plays,
+        )
+    }
+
+    @Test
+    fun `plays count unusual modes and difficulties missing from the map`() = runTest {
+        server.enqueueJson(
+            """{"metadata": {"itemsPerPage": 1, "page": 1, "total": 1}, "data": [
+              {"id": "a", "hash": "h", "name": "n", "difficulties": [
+                {"leaderboardId": "1", "value": 9, "modeName": "Standard", "plays": 5},
+                {"leaderboardId": "2", "value": 9, "modeName": "Standard-PinkPlay_Controllable", "plays": 3},
+                {"leaderboardId": "3", "value": 42, "modeName": "Standard", "plays": 2}
+              ]}]}""",
+        )
+
+        val map = dataSource.getTrending(TrendingKind.Today, now, count = 10).assertSuccess().single()
+
+        assertEquals(10, map.plays)
+        assertEquals(2, map.map.difficulties.size)
+    }
+
+    @Test
+    fun `upvotes come only with the beatsaver collection`() = runTest {
+        val upvotes = TrendingKind.entries.associateWith { kind ->
+            server.enqueueFixture("beatleader/maps_trending_beatsaver.json")
+            dataSource.getTrending(kind, now, count = 10).assertSuccess().map { it.upvotes }
+        }
+
+        assertEquals(listOf(100, 62, 41), upvotes[TrendingKind.BeatSaver])
+        (TrendingKind.entries - TrendingKind.BeatSaver).forEach { assertEquals(listOf(null, null, null), upvotes[it]) }
     }
 
     @Test
@@ -358,8 +405,30 @@ class MapCatalogDataSourceTest {
 
     @Test
     fun `the whole catalogue instead of an unknown playlist is NotFound`() = runTest {
+        // Одинаково для первой страницы, следующих и запроса одной карты ради total.
+        listOf(1 to 30, 2 to 30, 1 to 1).forEach { (page, count) ->
+            server.enqueueFixture("beatleader/maps_unknown_playlist.json")
+            assertEquals(DataError.NotFound, dataSource.getPlaylistMaps(33, page, count).assertFailure())
+        }
+    }
+
+    @Test
+    fun `a playlist is real up to the catalogue threshold`() = runTest {
+        fun body(total: Int) = """{"metadata": {"itemsPerPage": 1, "page": 1, "total": $total},
+            "data": [{"id": "a", "hash": "h", "name": "n"}]}"""
+        // Самый большой плейлист на 2026-12-31 — 162 карты, запас до порога огромный.
+        listOf(0, 162, 49_999).forEach { total ->
+            server.enqueueJson(body(total))
+            assertEquals(total, dataSource.getPlaylistMaps(7, page = 1, count = 1).assertSuccess().total)
+        }
+        server.enqueueJson(body(50_000))
+        assertEquals(DataError.NotFound, dataSource.getPlaylistMaps(7, page = 1, count = 1).assertFailure())
+    }
+
+    @Test
+    fun `the catalogue itself is not mistaken for a missing playlist`() = runTest {
         server.enqueueFixture("beatleader/maps_unknown_playlist.json")
 
-        assertEquals(DataError.NotFound, dataSource.getPlaylistMaps(33, page = 1, count = 20).assertFailure())
+        assertEquals(133_529, getMaps(MapListSection.All).assertSuccess().total)
     }
 }
