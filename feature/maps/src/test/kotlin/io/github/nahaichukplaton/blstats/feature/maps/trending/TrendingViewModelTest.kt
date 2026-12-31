@@ -128,6 +128,27 @@ class TrendingViewModelTest {
     }
 
     @Test
+    fun `failures look like loading until one list is loaded or all have failed`() = trendingTest { viewModel ->
+        val last = TrendingKind.entries.last()
+        val failures = TrendingKind.entries - last
+        failures.forEach(::fail)
+        runCurrent()
+        val waiting = viewModel.uiState.value
+        assertEquals(TrendingUiState().sections, waiting.visibleSections)
+        assertNull(waiting.commonError)
+
+        val loaded = TrendingContent.Loaded(maps(last))
+        val oneLoaded = waiting.copy(sections = waiting.sections + (last to loaded))
+        val failed = TrendingContent.Failed(DataError.Network)
+        assertEquals(failures.associateWith { failed } + (last to loaded), oneLoaded.visibleSections)
+        assertNull(oneLoaded.commonError)
+
+        fail(last)
+        runCurrent()
+        assertEquals(DataError.Network, viewModel.uiState.value.commonError)
+    }
+
+    @Test
     fun `expanded lists survive a restart of the process`() = trendingTest { viewModel ->
         viewModel.onEvent(TrendingEvent.ExpandToggled(TrendingKind.Today))
         viewModel.onEvent(TrendingEvent.ExpandToggled(TrendingKind.TopVoted))

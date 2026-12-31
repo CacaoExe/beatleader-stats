@@ -32,6 +32,17 @@ data class TrendingUiState(
     val sections: Map<TrendingKind, TrendingContent> = TrendingKind.entries.associateWith { TrendingContent.Loading },
     val expanded: Set<TrendingKind> = emptySet(),
 ) {
+    /**
+     * Что показывать на месте подборок. Пока не загрузилась ни одна и хотя бы одна ещё грузится, упавшие выглядят
+     * как загрузка: иначе без сети перед общей ошибкой мелькали бы ошибки отдельных подборок.
+     */
+    val visibleSections: Map<TrendingKind, TrendingContent>
+        get() {
+            val waiting = sections.values.none { it is TrendingContent.Loaded } &&
+                sections.values.any { it is TrendingContent.Loading }
+            return if (waiting) sections.mapValues { TrendingContent.Loading } else sections
+        }
+
     /** Ошибка на весь экран: есть, только если не загрузилась ни одна подборка. */
     val commonError: DataError?
         get() {

@@ -53,6 +53,7 @@ fun TrendingScreen(state: TrendingUiState, onEvent: (TrendingEvent) -> Unit, mod
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val commonError = state.commonError
+        val visible = state.visibleSections
         if (commonError != null) {
             item(key = "error", contentType = "error") {
                 ErrorState(error = commonError, onRetry = { onEvent(TrendingEvent.RetryAll) })
@@ -61,7 +62,7 @@ fun TrendingScreen(state: TrendingUiState, onEvent: (TrendingEvent) -> Unit, mod
             TrendingKind.entries.forEach { kind ->
                 section(
                     kind = kind,
-                    content = state.sections[kind] ?: TrendingContent.Loading,
+                    content = visible[kind] ?: TrendingContent.Loading,
                     expanded = kind in state.expanded,
                     onEvent = onEvent,
                 )

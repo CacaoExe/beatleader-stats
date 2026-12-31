@@ -185,6 +185,15 @@ class TrendingScreenTest {
     }
 
     @Test
+    fun `no error is shown while the last list is still loading`() {
+        val waiting = failed(TrendingKind.entries - TrendingKind.BeatSaver)
+        show(waiting.copy(sections = waiting.sections + (TrendingKind.BeatSaver to TrendingContent.Loading)))
+
+        count("Retry", 0)
+        composeRule.onAllNodesWithContentDescription("Loading")[0].assertIsDisplayed()
+    }
+
+    @Test
     fun `one common error replaces everything when no list loaded`() {
         show(failed(TrendingKind.entries))
 
