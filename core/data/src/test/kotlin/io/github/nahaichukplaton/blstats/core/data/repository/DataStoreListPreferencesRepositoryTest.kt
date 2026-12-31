@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import app.cash.turbine.test
 import io.github.nahaichukplaton.blstats.core.model.ClanSort
+import io.github.nahaichukplaton.blstats.core.model.MapListSort
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -75,6 +76,24 @@ class DataStoreListPreferencesRepositoryTest {
         repository.setSortName(SortScope.ClanRanking, "Removed")
 
         assertEquals(ClanSort.Captured, repository.clanSort().first())
+    }
+
+    @Test
+    fun `map sort is newest until another one is chosen and survives a restart`() = runTest {
+        assertEquals(MapListSort.Newest, repository.mapListSort().first())
+
+        repository.setMapListSort(MapListSort.Votes)
+
+        val restarted = DataStoreListPreferencesRepository(dataStore, RecordingDataLog())
+        assertEquals(MapListSort.Votes, restarted.mapListSort().first())
+        assertNull(repository.sortName(SortScope.CompareMaps).first())
+    }
+
+    @Test
+    fun `unknown stored map sort reads as newest`() = runTest {
+        repository.setSortName(SortScope.Maps, "Removed")
+
+        assertEquals(MapListSort.Newest, repository.mapListSort().first())
     }
 
     @Test

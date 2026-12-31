@@ -56,6 +56,7 @@ dependencies {
     implementation(projects.feature.highlights)
     implementation(projects.feature.settings)
     implementation(projects.feature.clans)
+    implementation(projects.feature.maps)
     implementation(projects.feature.notifications)
 
     implementation(libs.androidx.activity.compose)
