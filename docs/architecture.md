@@ -54,9 +54,9 @@
 | Maps | `MapsDestination` | `:feature:maps` `home/`, вход — плитка «Главной»; обложки карточек — первые карты раздела, без сети карточка работает без них | `MapCatalogRepository` |
 | Список карт (Ranked, Curated, All maps) | `MapListDestination(section)` | `:feature:maps` `list/`; фильтр по звёздам и сортировка Stars только в Ranked: в других разделах сервер фильтрует по звёздам, которых не отдаёт. Заголовок панели зависит от раздела (`mapListTitleRes` в `InnerScreen.kt`) | `MapCatalogRepository`, `ListPreferencesRepository` |
 | Страница карты | `MapDestination(hash, …)` | `:feature:maps` `map/`; название, авторы и обложка приходят в маршруте из строки списка, остальное грузится по hash; сложность открывает лидерборд карты | `MapCatalogRepository` |
-| Trending, Events | `TrendingDestination`, `EventsDestination` | `:feature:maps` `trending/`, `events/`; пока пустые заглушки | — |
 | Избранные плейлисты | `PlaylistsDestination` | `:feature:maps` `playlists/`; число карт в строке — заявленное, на странице плейлиста оно может быть другим | `MapCatalogRepository` |
 | Страница плейлиста | `PlaylistDestination(playlistId, …)` | `:feature:maps` `playlists/`; название, автор, обложка и описание (до 2000 символов) приходят в маршруте из строки списка: по ID API отдаёт только карты и их настоящее число | `MapCatalogRepository` |
+| Trending | `TrendingDestination` | `:feature:maps` `trending/`; пять подборок (`TrendingKind`) грузятся независимо, у каждой своя ошибка; «Show more» раскрывает подборку на месте | `MapCatalogRepository` |
 | История уведомлений | `NotificationsDestination` | `:feature:notifications`; пустая история при выключенных уведомлениях ведёт в настройки; уведомления включены, а профиль не закреплён — подсказка с переходом в лидерборд (вместо пустой истории или над списком) | `NotificationHistoryRepository`, `NotificationSettingsRepository`, `MyProfileRepository` |
 | Настройки | `SettingsDestination` | `:feature:settings` | `ThemeRepository`, `CacheRepository`, `MediaCacheStore`, `NotificationSettingsRepository`, `WidgetPinner`, `BackgroundCheckStatus` (два последних реализованы в `:app`) |
 

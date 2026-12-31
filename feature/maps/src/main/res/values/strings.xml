@@ -76,6 +76,27 @@
     <string name="map_mode_360">360 Degree</string>
 
     <!-- Trending -->
+    <string name="trending_today">Top played today</string>
+    <string name="trending_week">Top played this week</string>
+    <string name="trending_top_voted">Top voted this month</string>
+    <string name="trending_new_popular">Popular new maps</string>
+    <string name="trending_beatsaver">Trending on BeatSaver</string>
+    <string name="trending_show_more">Show more</string>
+    <string name="trending_show_less">Show less</string>
+    <!-- Озвучка кнопки в TalkBack: Show more: Top played today -->
+    <string name="trending_toggle_spoken" translatable="false">%1$s: %2$s</string>
+    <string name="trending_empty">No maps here right now.</string>
+    <!-- Почему единица отдельно, см. map_one_attempt. -->
+    <string name="trending_one_play">1 play</string>
+    <plurals name="trending_plays">
+        <item quantity="one">%1$s plays</item>
+        <item quantity="other">%1$s plays</item>
+    </plurals>
+    <string name="trending_one_upvote">1 upvote</string>
+    <plurals name="trending_upvotes">
+        <item quantity="one">%1$s upvotes</item>
+        <item quantity="other">%1$s upvotes</item>
+    </plurals>
 
     <!-- Playlists -->
     <string name="playlist_owner">by %1$s</string>

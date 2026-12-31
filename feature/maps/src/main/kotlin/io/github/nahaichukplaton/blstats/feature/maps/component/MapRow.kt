@@ -53,6 +53,7 @@ internal const val StandardMode = "Standard"
 private const val BadgeFillAlpha = 0.2f
 private const val TitleWidthFraction = 0.7f
 private const val CreditsWidthFraction = 0.5f
+private const val CaptionWidthFraction = 0.3f
 private val CoverSize = 64.dp
 private val PlaceMinWidth = 32.dp
 
@@ -114,14 +115,31 @@ internal fun MapRow(
     }
 }
 
-/** Заглушка [MapRow] той же высоты. */
+/**
+ * Заглушка [MapRow] той же высоты.
+ *
+ * @param hasPlace у строк списка есть место.
+ * @param hasCaption у строк списка есть подпись под значками.
+ */
 @Composable
-internal fun MapRowSkeleton(shimmer: Shimmer, modifier: Modifier = Modifier) {
+internal fun MapRowSkeleton(
+    shimmer: Shimmer,
+    modifier: Modifier = Modifier,
+    hasPlace: Boolean = false,
+    hasCaption: Boolean = false,
+) {
+    val placeStacked = LocalDensity.current.fontScale >= StackedPlaceFontScale
+    val place: @Composable () -> Unit = { SizedPlaceholder(shimmer = shimmer, inset = 2.dp) { Place(1) } }
     BlStatsCard(modifier = modifier.fillMaxWidth()) {
-        MapRowLayout(place = null, cover = { ShimmerBox(Modifier.size(CoverSize), shimmer) }) {
+        MapRowLayout(
+            place = place.takeIf { hasPlace && !placeStacked },
+            cover = { ShimmerBox(Modifier.size(CoverSize), shimmer) },
+        ) {
+            if (hasPlace && placeStacked) place()
             LineSkeleton(shimmer, MaterialTheme.typography.titleMedium, TitleWidthFraction)
             LineSkeleton(shimmer, MaterialTheme.typography.bodySmall, CreditsWidthFraction)
             SizedPlaceholder(shimmer = shimmer) { MapBadge(TypicalDifficulty) }
+            if (hasCaption) LineSkeleton(shimmer, MaterialTheme.typography.labelMedium, CaptionWidthFraction)
         }
     }
 }
