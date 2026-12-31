@@ -8,6 +8,7 @@ import io.github.nahaichukplaton.blstats.core.model.MapListFilter
 import io.github.nahaichukplaton.blstats.core.model.MapListSection
 import io.github.nahaichukplaton.blstats.core.model.MapListSort
 import io.github.nahaichukplaton.blstats.core.model.TrendingKind
+import io.github.nahaichukplaton.blstats.core.model.TrendingMap
 import io.github.nahaichukplaton.blstats.core.model.map
 import io.github.nahaichukplaton.blstats.core.network.beatleader.MapCatalogDataSource
 import kotlinx.coroutines.flow.Flow
@@ -36,7 +37,7 @@ interface MapCatalogRepository {
      * Первые карты подборки, не больше [count] (1–100). Период отсчитывается от текущего времени.
      * В [TrendingKind.BeatSaver] карт не больше 20.
      */
-    suspend fun getTrending(kind: TrendingKind, count: Int = DEFAULT_TRENDING_COUNT): DataResult<List<BeatMap>>
+    suspend fun getTrending(kind: TrendingKind, count: Int = DEFAULT_TRENDING_COUNT): DataResult<List<TrendingMap>>
 
     /** Избранные плейлисты страницами, новые первыми. */
     fun observeFeaturedPlaylists(): Flow<PagingData<FeaturedPlaylist>>
@@ -72,7 +73,7 @@ internal class NetworkMapCatalogRepository @Inject constructor(
 
     override suspend fun getMap(hash: String): DataResult<BeatMap> = network.getMap(hash)
 
-    override suspend fun getTrending(kind: TrendingKind, count: Int): DataResult<List<BeatMap>> =
+    override suspend fun getTrending(kind: TrendingKind, count: Int): DataResult<List<TrendingMap>> =
         network.getTrending(kind, clock.instant(), count)
 
     override fun observeFeaturedPlaylists(): Flow<PagingData<FeaturedPlaylist>> =

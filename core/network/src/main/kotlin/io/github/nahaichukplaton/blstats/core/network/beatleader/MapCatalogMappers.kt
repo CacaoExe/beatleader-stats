@@ -7,6 +7,8 @@ import io.github.nahaichukplaton.blstats.core.model.EventParticipant
 import io.github.nahaichukplaton.blstats.core.model.FeaturedPlaylist
 import io.github.nahaichukplaton.blstats.core.model.MapInfo
 import io.github.nahaichukplaton.blstats.core.model.Player
+import io.github.nahaichukplaton.blstats.core.model.TrendingKind
+import io.github.nahaichukplaton.blstats.core.model.TrendingMap
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.time.Instant
 import kotlin.time.Duration.Companion.seconds
@@ -38,6 +40,22 @@ internal fun BeatMapDto.toModelOrNull(): BeatMap? {
         difficulties = difficulties.mapNotNull { it.toModelOrNull() }.sortedWith(DifficultyOrder),
     )
 }
+
+/** `null` там же, где у [toModelOrNull]. Лишнее для подборки число не отдаётся: сервер шлёт в нём 0. */
+internal fun BeatMapDto.toTrendingMapOrNull(kind: TrendingKind): TrendingMap? = toModelOrNull()?.let { map ->
+    TrendingMap(
+        map = map,
+        // Сумма по ответу, а не по модели: в модели нет сложностей, которые не распознаны.
+        plays = if (kind.countsPlays) difficulties.sumOf { it.plays } else null,
+        upvotes = if (kind == TrendingKind.BeatSaver) upvotes else null,
+    )
+}
+
+private val TrendingKind.countsPlays: Boolean
+    get() = when (this) {
+        TrendingKind.Today, TrendingKind.Week, TrendingKind.NewPopular -> true
+        TrendingKind.TopVoted, TrendingKind.BeatSaver -> false
+    }
 
 private fun BeatMapDifficultyDto.toModelOrNull(): BeatMapDifficulty? {
     val difficulty = DifficultyDto(value, difficultyName, modeName, status, stars).toModelOrNull()

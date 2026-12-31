@@ -11,6 +11,7 @@ import io.github.nahaichukplaton.blstats.core.model.MapListFilter
 import io.github.nahaichukplaton.blstats.core.model.MapListSection
 import io.github.nahaichukplaton.blstats.core.model.MapListSort
 import io.github.nahaichukplaton.blstats.core.model.TrendingKind
+import io.github.nahaichukplaton.blstats.core.model.TrendingMap
 import io.github.nahaichukplaton.blstats.core.network.Page
 import io.github.nahaichukplaton.blstats.core.network.beatleader.EventDataSource
 import io.github.nahaichukplaton.blstats.core.network.beatleader.MapCatalogDataSource
@@ -52,9 +53,9 @@ internal class FakeMapCatalogDataSource : MapCatalogDataSource {
             ?: maps.firstOrNull { it.info.hash == hash }?.let { DataResult.Success(it) }
             ?: DataResult.Failure(DataError.NotFound)
 
-    override suspend fun getTrending(kind: TrendingKind, now: Instant, count: Int): DataResult<List<BeatMap>> {
+    override suspend fun getTrending(kind: TrendingKind, now: Instant, count: Int): DataResult<List<TrendingMap>> {
         trendingRequests += Triple(kind, now, count)
-        return error?.let { DataResult.Failure(it) } ?: DataResult.Success(maps.take(count))
+        return error?.let { DataResult.Failure(it) } ?: DataResult.Success(maps.take(count).map(::testTrendingMap))
     }
 
     override suspend fun getFeaturedPlaylists(page: Int, count: Int): DataResult<Page<FeaturedPlaylist>> =
@@ -90,6 +91,8 @@ internal fun testBeatMap(index: Int) = BeatMap(
     uploadedAt = Instant.ofEpochSecond(1_790_000_000L + index),
     difficulties = listOf(BeatMapDifficulty("lb$index", testDifficulty, attempts = index)),
 )
+
+internal fun testTrendingMap(map: BeatMap) = TrendingMap(map, plays = 50, upvotes = null)
 
 internal fun testPlaylist(id: Int) = FeaturedPlaylist(
     id = id,

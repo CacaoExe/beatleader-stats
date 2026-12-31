@@ -32,6 +32,8 @@ internal data class BeatMapDto(
     // Секунды; у карт из игры дробные.
     val duration: Double = 0.0,
     val uploadTime: Long = 0,
+    // Только в /maps/trending/beatsaver.
+    val upvotes: Int? = null,
     @Serializable(with = LenientListSerializer::class)
     val difficulties: List<BeatMapDifficultyDto> = emptyList(),
 )
@@ -39,12 +41,13 @@ internal data class BeatMapDto(
 /**
  * Сложность карты в `/maps`: поля [DifficultyDto] и сведения о лидерборде.
  *
- * `plays` не читаем: сервер считает его только при `sortBy=playcount`, в остальных списках там 0.
+ * @property plays сервер считает его только при `sortBy=playcount`, в остальных списках там 0.
  */
 @Serializable
 internal data class BeatMapDifficultyDto(
     val leaderboardId: String? = null,
     val attempts: Int = 0,
+    val plays: Int = 0,
     val value: Int = 0,
     val difficultyName: String? = null,
     val modeName: String? = null,

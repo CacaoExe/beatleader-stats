@@ -62,7 +62,7 @@ class MapCatalogRepositoryTest {
         clock.advance(2.hours)
         repository.getTrending(TrendingKind.Week)
 
-        assertEquals(DataResult.Success(network.maps.take(3)), first)
+        assertEquals(DataResult.Success(network.maps.take(3).map(::testTrendingMap)), first)
         assertEquals(
             listOf(
                 Triple(TrendingKind.Today, start, 3),
@@ -105,5 +105,12 @@ class MapCatalogRepositoryTest {
         assertEquals(DataResult.Success(40), repository.getPlaylistMapCount(7))
         assertEquals(listOf(PageRequest("playlist:7", page = 1, count = 1)), network.playlistRequests)
         assertEquals(DataResult.Failure(DataError.NotFound), repository.getPlaylistMapCount(8))
+    }
+
+    @Test
+    fun `the list of a missing playlist is a NotFound load error`() = runTest {
+        val failure = runCatching { repository.observePlaylistMaps(8).asSnapshot() }.exceptionOrNull()
+
+        assertEquals(DataError.NotFound, (failure as DataErrorException).error)
     }
 }
