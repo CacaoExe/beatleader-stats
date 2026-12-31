@@ -74,6 +74,20 @@
     <!-- Trending -->
 
     <!-- Playlists -->
+    <string name="playlist_owner">by %1$s</string>
+    <!-- Почему единица — отдельная строка, см. map_one_attempt. -->
+    <string name="playlist_one_map">1 map</string>
+    <plurals name="playlist_maps">
+        <item quantity="one">%1$s maps</item>
+        <item quantity="other">%1$s maps</item>
+    </plurals>
+    <string name="playlists_empty_title">No playlists yet</string>
+    <string name="playlist_empty_description">BeatLeader doesn’t know any maps from this playlist.</string>
+    <string name="playlist_not_found_title">Playlist not found</string>
+    <string name="playlist_not_found_description">BeatLeader can’t find it. It may have been removed.</string>
+    <string name="playlist_show_more">Show more</string>
+    <string name="playlist_show_less">Show less</string>
+    <string name="playlist_link_open_failed">Can’t open the link</string>
 
     <!-- Events -->
 </resources>
