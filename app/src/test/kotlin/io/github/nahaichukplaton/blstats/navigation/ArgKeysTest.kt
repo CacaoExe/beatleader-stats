@@ -41,6 +41,7 @@ class ArgKeysTest {
         assertEquals(EventDestination.ARG_IMAGE_URL, EventDestination::imageUrl.name)
         assertEquals(EventDestination.ARG_ENDS_AT, EventDestination::endsAt.name)
         assertEquals(EventDestination.ARG_PLAYLIST_ID, EventDestination::playlistId.name)
+        assertEquals(EventDestination.ARG_SCORE_UNIT, EventDestination::scoreUnit.name)
         assertEquals(EventDestination.ARG_DESCRIPTION, EventDestination::description.name)
     }
 }

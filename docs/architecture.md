@@ -56,7 +56,7 @@
 | Страница карты | `MapDestination(hash, …)` | `:feature:maps` `map/`; название, авторы и обложка приходят в маршруте из строки списка, остальное грузится по hash; сложность открывает лидерборд карты | `MapCatalogRepository` |
 | Trending, Playlists | `TrendingDestination`, `PlaylistsDestination` | `:feature:maps` `trending/`, `playlists/`; пока пустые заглушки | — |
 | События | `EventsDestination` | `:feature:maps` `events/` | `EventRepository` |
-| Событие | `EventDestination(id, …)` | `:feature:maps` `events/`; название, картинка, дата, плейлист и описание (до 4000 символов) приходят в маршруте из строки списка: шапка видна сразу и без лишнего запроса; вкладка Players ведёт в профиль, Maps — на страницу карты | `EventRepository`, `MapCatalogRepository` |
+| Событие | `EventDestination(id, …)` | `:feature:maps` `events/`; название, картинка, дата, плейлист, единица результата (PP, очки или число скоров) и описание (до 4000 символов) приходят в маршруте из строки списка: шапка видна сразу и без лишнего запроса; вкладка Players ведёт в профиль, Maps — на страницу карты | `EventRepository`, `MapCatalogRepository` |
 | История уведомлений | `NotificationsDestination` | `:feature:notifications`; пустая история при выключенных уведомлениях ведёт в настройки; уведомления включены, а профиль не закреплён — подсказка с переходом в лидерборд (вместо пустой истории или над списком) | `NotificationHistoryRepository`, `NotificationSettingsRepository`, `MyProfileRepository` |
 | Настройки | `SettingsDestination` | `:feature:settings` | `ThemeRepository`, `CacheRepository`, `MediaCacheStore`, `NotificationSettingsRepository`, `WidgetPinner`, `BackgroundCheckStatus` (два последних реализованы в `:app`) |
 

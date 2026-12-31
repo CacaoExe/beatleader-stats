@@ -30,16 +30,15 @@ import io.github.nahaichukplaton.blstats.core.designsystem.component.ShimmerBox
 import io.github.nahaichukplaton.blstats.core.designsystem.format.countryFlagEmoji
 import io.github.nahaichukplaton.blstats.core.designsystem.format.currentLocale
 import io.github.nahaichukplaton.blstats.core.designsystem.format.formatCount
-import io.github.nahaichukplaton.blstats.core.designsystem.format.formatDecimal
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.tabularNumbers
 import io.github.nahaichukplaton.blstats.core.model.BeatLeaderEvent
 import io.github.nahaichukplaton.blstats.core.model.EventParticipant
+import io.github.nahaichukplaton.blstats.core.model.EventScoreUnit
 import io.github.nahaichukplaton.blstats.feature.maps.R
 import io.github.nahaichukplaton.blstats.feature.maps.component.LineSkeleton
 import io.github.nahaichukplaton.blstats.feature.maps.component.SizedPlaceholder
 import io.github.nahaichukplaton.blstats.feature.maps.map.StackedFontScale
 import java.time.Instant
-import io.github.nahaichukplaton.blstats.core.designsystem.R as DsR
 
 /** Тег для тестов: столбец текста в строке и в её заглушке. */
 internal const val RowLinesTag = "event-row-lines"
@@ -113,10 +112,14 @@ internal fun EventRowSkeleton(shimmer: Shimmer, modifier: Modifier = Modifier) {
     }
 }
 
-/** Участник: место и PP в событии, а не в мире. Неизвестное место — прочерк. */
+/** Участник: место и результат в событии, а не в мире. Неизвестное место — прочерк. */
 @Composable
-internal fun ParticipantRow(participant: EventParticipant, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val locale = currentLocale()
+internal fun ParticipantRow(
+    participant: EventParticipant,
+    scoreUnit: EventScoreUnit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     // На крупном шрифте место стоит над ником: в своём столбце оно не оставило бы ему места.
     val placeStacked = LocalDensity.current.fontScale >= StackedFontScale
     BlStatsCard(modifier = modifier.fillMaxWidth(), onClick = onClick) {
@@ -140,7 +143,7 @@ internal fun ParticipantRow(participant: EventParticipant, onClick: () -> Unit, 
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = stringResource(DsR.string.ds_pp_value, formatDecimal(participant.pp, locale)),
+                text = eventScoreText(participant.score, scoreUnit),
                 style = MaterialTheme.typography.labelMedium.tabularNumbers(),
                 color = MaterialTheme.colorScheme.primary,
             )

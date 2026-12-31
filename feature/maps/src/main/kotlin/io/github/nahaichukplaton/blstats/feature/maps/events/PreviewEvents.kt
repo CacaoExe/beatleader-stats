@@ -2,6 +2,7 @@ package io.github.nahaichukplaton.blstats.feature.maps.events
 
 import io.github.nahaichukplaton.blstats.core.model.BeatLeaderEvent
 import io.github.nahaichukplaton.blstats.core.model.EventParticipant
+import io.github.nahaichukplaton.blstats.core.model.EventScoreUnit
 import java.time.Instant
 
 /** События для превью: одно идёт, другое закончилось в прошлом году. */
@@ -20,7 +21,7 @@ internal object PreviewEvents {
             name = "Demo Player $place",
             avatarUrl = null,
             country = "FI",
-            pp = 900.0 - place * 12.5,
+            score = 900.0 - place * 12.5,
             rank = place,
             countryRank = place,
         )
@@ -33,6 +34,7 @@ internal object PreviewEvents {
         imageUrl = null,
         endsAt = endsAt,
         playlistId = id,
+        scoreUnit = EventScoreUnit.Pp,
         playerCount = playerCount,
         leader = null,
     )

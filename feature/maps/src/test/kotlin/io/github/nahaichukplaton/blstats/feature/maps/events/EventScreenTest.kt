@@ -1,6 +1,9 @@
 package io.github.nahaichukplaton.blstats.feature.maps.events
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -30,6 +33,7 @@ import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import io.github.nahaichukplaton.blstats.core.model.BeatLeaderEvent
 import io.github.nahaichukplaton.blstats.core.model.BeatMap
 import io.github.nahaichukplaton.blstats.core.model.DataError
+import io.github.nahaichukplaton.blstats.core.model.EventScoreUnit
 import io.github.nahaichukplaton.blstats.core.testing.data.SampleData
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakeEventRepository
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakeMapCatalogRepository
@@ -112,6 +116,27 @@ class EventScreenTest {
 
         assertEquals(listOf(first.id), openedPlayers)
         assertEquals(emptyList<Int>(), catalog.playlistRequests)
+    }
+
+    @Test
+    fun `results are shown in the unit of the event`() {
+        var state by mutableStateOf(EventUiState(name = "Demo", now = now, scoreUnit = EventScoreUnit.Points))
+        val scores = listOf(1240.0, 38.5, 1.0)
+        val players = scores.mapIndexed { index, score ->
+            SampleData.eventParticipants.first().copy(id = "$index", score = score)
+        }
+        val paged = MutableStateFlow(PagingData.from(players))
+        composeRule.setContent {
+            BlStatsTheme { EventScreen(state, paged.collectAsLazyPagingItems(), maps = null, onEvent = {}) }
+        }
+
+        fun assertShown(vararg expected: String) =
+            expected.forEach { composeRule.onNodeWithText(it).assertIsDisplayed() }
+        assertShown("1,240 points", "38.5 points", "1 point")
+        composeRule.runOnIdle { state = state.copy(scoreUnit = EventScoreUnit.Scores) }
+        assertShown("1,240 scores", "1 score")
+        composeRule.runOnIdle { state = state.copy(scoreUnit = EventScoreUnit.Pp) }
+        assertShown("1,240.00pp", "38.50pp", "1.00pp")
     }
 
     @Test
@@ -233,6 +258,9 @@ class EventScreenTest {
         return layouts.single()
     }
 
+    private fun waitForText(text: String) =
+        composeRule.waitUntil(timeoutMillis = 10_000) { texts(text).fetchSemanticsNodes().isNotEmpty() }
+
     @Test
     fun `retry loads the players after an error`() {
         val failing = FailingOnce(SampleData.eventParticipants)
@@ -241,12 +269,12 @@ class EventScreenTest {
         }
         start(events = repository)
         val name = SampleData.eventParticipants.first().name
-        composeRule.waitUntil { composeRule.onAllNodesWithText("Retry").fetchSemanticsNodes().isNotEmpty() }
+        waitForText("Retry")
         texts(name).assertCountEquals(0)
 
         composeRule.onNodeWithText("Retry").performClick()
 
-        composeRule.waitUntil { texts(name).fetchSemanticsNodes().isNotEmpty() }
+        waitForText(name)
         texts("Retry").assertCountEquals(0)
     }
 

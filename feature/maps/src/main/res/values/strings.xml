@@ -94,6 +94,17 @@
     <string name="event_tab_maps">Maps</string>
     <!-- Вместо неизвестного места: #— -->
     <string name="event_place_unknown" translatable="false">—</string>
+    <!-- Результат участника, если событие считает не PP. -->
+    <string name="event_one_point">1 point</string>
+    <plurals name="event_points">
+        <item quantity="one">%1$s points</item>
+        <item quantity="other">%1$s points</item>
+    </plurals>
+    <string name="event_one_score">1 score</string>
+    <plurals name="event_scores">
+        <item quantity="one">%1$s scores</item>
+        <item quantity="other">%1$s scores</item>
+    </plurals>
     <string name="event_players_empty_title">No players</string>
     <string name="event_players_empty_description">This event has no players to show.</string>
     <string name="event_maps_unavailable_title">Maps not available</string>

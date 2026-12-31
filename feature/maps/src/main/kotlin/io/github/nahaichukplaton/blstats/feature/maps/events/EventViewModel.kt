@@ -10,6 +10,7 @@ import io.github.nahaichukplaton.blstats.core.data.repository.EventRepository
 import io.github.nahaichukplaton.blstats.core.data.repository.MapCatalogRepository
 import io.github.nahaichukplaton.blstats.core.model.BeatMap
 import io.github.nahaichukplaton.blstats.core.model.EventParticipant
+import io.github.nahaichukplaton.blstats.core.model.EventScoreUnit
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,6 +27,7 @@ enum class EventTab { Players, Maps }
 
 /**
  * @property endsAt `null`, если срок не указан.
+ * @property scoreUnit в чём измеряется результат участников.
  * @property description готовый текст, может быть пустым.
  * @property now когда экран показали: от этого зависит, идёт событие или прошло.
  */
@@ -34,6 +36,7 @@ data class EventUiState(
     val now: Instant,
     val imageUrl: String? = null,
     val endsAt: Instant? = null,
+    val scoreUnit: EventScoreUnit = EventScoreUnit.Pp,
     val description: String = "",
     val tab: EventTab = EventTab.Players,
 )
@@ -67,6 +70,7 @@ class EventViewModel @Inject constructor(
             endsAt = savedStateHandle.get<Long>(EventDestination.ARG_ENDS_AT)
                 ?.takeIf { it > 0 }
                 ?.let(Instant::ofEpochSecond),
+            scoreUnit = eventScoreUnitOf(savedStateHandle[EventDestination.ARG_SCORE_UNIT]),
             description = savedStateHandle[EventDestination.ARG_DESCRIPTION] ?: "",
             tab = EventTab.entries.firstOrNull { it.name == savedStateHandle.get<String>(KeyTab) } ?: EventTab.Players,
         ),

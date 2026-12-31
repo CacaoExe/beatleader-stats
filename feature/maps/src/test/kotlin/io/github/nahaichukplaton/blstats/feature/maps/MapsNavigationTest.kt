@@ -7,6 +7,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import io.github.nahaichukplaton.blstats.core.model.EventScoreUnit
 import io.github.nahaichukplaton.blstats.core.model.MapListSection
 import io.github.nahaichukplaton.blstats.core.testing.data.SampleData
 import io.github.nahaichukplaton.blstats.feature.maps.events.EventDestination
@@ -122,6 +123,7 @@ class MapsNavigationTest {
         val sample = SampleData.events.first()
         val odd = sample.copy(
             name = "50% off / what? #1 & \"more\" 春",
+            scoreUnit = EventScoreUnit.Points,
             description = "Line one\n\n+1 a/b?c=d&e=f 100% \uD83C\uDF89 {id}",
             imageUrl = "https://cdn.example.com/a b.jpg?x=1&y=2",
         )

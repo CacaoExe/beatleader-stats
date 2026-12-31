@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.paging.testing.asSnapshot
 import io.github.nahaichukplaton.blstats.core.model.BeatLeaderEvent
+import io.github.nahaichukplaton.blstats.core.model.EventScoreUnit
 import io.github.nahaichukplaton.blstats.core.testing.data.SampleData
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakeEventRepository
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakeMapCatalogRepository
@@ -25,7 +26,10 @@ import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class EventViewModelTest {
-    private val event = SampleData.events.first().copy(imageUrl = "https://cdn.example.com/a.png")
+    private val event = SampleData.events.first().copy(
+        imageUrl = "https://cdn.example.com/a.png",
+        scoreUnit = EventScoreUnit.Scores,
+    )
     private val now = Instant.parse("2026-12-10T12:00:00Z")
     private val events = FakeEventRepository()
     private val catalog = FakeMapCatalogRepository(playlistMaps = mapOf(101 to SampleData.beatMaps))
@@ -53,10 +57,17 @@ class EventViewModelTest {
                 now = now,
                 imageUrl = "https://cdn.example.com/a.png",
                 endsAt = event.endsAt,
+                scoreUnit = EventScoreUnit.Scores,
                 description = event.description,
             ),
             viewModel.uiState.value,
         )
+    }
+
+    @Test
+    fun `unknown unit is pp`() {
+        val handle = eventArguments(event).apply { set(EventDestination.ARG_SCORE_UNIT, "Gone") }
+        eventTest(handle) { viewModel -> assertEquals(EventScoreUnit.Pp, viewModel.uiState.value.scoreUnit) }
     }
 
     @Test
@@ -99,6 +110,7 @@ internal fun eventArguments(event: BeatLeaderEvent): SavedStateHandle = with(Eve
             EventDestination.ARG_IMAGE_URL to imageUrl,
             EventDestination.ARG_ENDS_AT to endsAt,
             EventDestination.ARG_PLAYLIST_ID to playlistId,
+            EventDestination.ARG_SCORE_UNIT to scoreUnit,
             EventDestination.ARG_DESCRIPTION to description,
         ),
     )

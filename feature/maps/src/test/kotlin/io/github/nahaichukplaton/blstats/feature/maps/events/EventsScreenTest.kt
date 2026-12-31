@@ -23,6 +23,7 @@ import io.github.nahaichukplaton.blstats.core.designsystem.component.rememberShi
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import io.github.nahaichukplaton.blstats.core.model.BeatLeaderEvent
 import io.github.nahaichukplaton.blstats.core.model.DataError
+import io.github.nahaichukplaton.blstats.core.model.EventScoreUnit
 import io.github.nahaichukplaton.blstats.core.testing.data.SampleData
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakeEventRepository
 import io.github.nahaichukplaton.blstats.feature.maps.DrainMainLooper
@@ -141,7 +142,12 @@ class EventsScreenTest {
                     val shimmer = rememberShimmer()
                     EventRow(sample, now, {}, Modifier.testTag("event"))
                     EventRowSkeleton(shimmer, Modifier.testTag("event-skeleton"))
-                    ParticipantRow(SampleData.eventParticipants.first(), {}, Modifier.testTag("player"))
+                    ParticipantRow(
+                        SampleData.eventParticipants.first(),
+                        EventScoreUnit.Pp,
+                        {},
+                        Modifier.testTag("player"),
+                    )
                     ParticipantRowSkeleton(shimmer, Modifier.testTag("player-skeleton"))
                 }
             }

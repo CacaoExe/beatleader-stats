@@ -29,6 +29,7 @@ import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import io.github.nahaichukplaton.blstats.core.model.BeatMap
 import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.core.model.EventParticipant
+import io.github.nahaichukplaton.blstats.core.model.EventScoreUnit
 import io.github.nahaichukplaton.blstats.feature.maps.R
 import io.github.nahaichukplaton.blstats.feature.maps.component.MapRow
 import io.github.nahaichukplaton.blstats.feature.maps.component.MapRowSkeleton
@@ -103,7 +104,9 @@ internal fun EventScreen(
             Tabs(selected = state.tab, onSelect = { onEvent(EventEvent.TabSelected(it)) })
         }
         when (state.tab) {
-            EventTab.Players -> if (participants != null) participantRows(participants, retryHold, onEvent)
+            EventTab.Players -> if (participants != null) {
+                participantRows(participants, state.scoreUnit, retryHold, onEvent)
+            }
             EventTab.Maps -> mapRows(maps, retryHold, onEvent)
         }
     }
@@ -129,6 +132,7 @@ private fun Tabs(selected: EventTab, onSelect: (EventTab) -> Unit) {
 
 private fun LazyListScope.participantRows(
     participants: LazyPagingItems<EventParticipant>,
+    scoreUnit: EventScoreUnit,
     retryHold: RetryHold,
     onEvent: (EventEvent) -> Unit,
 ) {
@@ -141,7 +145,11 @@ private fun LazyListScope.participantRows(
         emptyDescription = { stringResource(R.string.event_players_empty_description) },
         skeleton = { shimmer -> ParticipantRowSkeleton(shimmer) },
         row = { player ->
-            ParticipantRow(participant = player, onClick = { onEvent(EventEvent.OpenPlayer(player.id)) })
+            ParticipantRow(
+                participant = player,
+                scoreUnit = scoreUnit,
+                onClick = { onEvent(EventEvent.OpenPlayer(player.id)) },
+            )
         },
     )
     loadingRoom(participants, retryHold, prefix = "players")

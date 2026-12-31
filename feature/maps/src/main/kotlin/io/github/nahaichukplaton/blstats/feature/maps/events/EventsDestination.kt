@@ -5,6 +5,7 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import io.github.nahaichukplaton.blstats.core.model.BeatLeaderEvent
+import io.github.nahaichukplaton.blstats.core.model.EventScoreUnit
 import io.github.nahaichukplaton.blstats.feature.maps.navigation.navigateToMap
 import kotlinx.serialization.Serializable
 
@@ -24,6 +25,8 @@ data object EventsDestination
  *
  * @property endsAt когда событие заканчивается, в секундах; 0, если срок не указан.
  * @property playlistId плейлист с картами события; 0, если его нет.
+ * @property scoreUnit имя [EventScoreUnit]; строкой, а не enum: сериализатор enum в маршруте ищется по имени класса,
+ * которое R8 меняет.
  * @property description готовый текст ([plainDescription]), не длиннее [MaxDescriptionLength].
  */
 @Serializable
@@ -33,6 +36,7 @@ data class EventDestination(
     val imageUrl: String? = null,
     val endsAt: Long = 0,
     val playlistId: Int = 0,
+    val scoreUnit: String = EventScoreUnit.Pp.name,
     val description: String = "",
 ) {
     constructor(event: BeatLeaderEvent) : this(
@@ -41,6 +45,7 @@ data class EventDestination(
         imageUrl = event.imageUrl,
         endsAt = event.endsAt?.epochSecond ?: 0,
         playlistId = event.playlistId ?: 0,
+        scoreUnit = event.scoreUnit.name,
         description = limitDescription(plainDescription(event.description)),
     )
 
@@ -51,9 +56,14 @@ data class EventDestination(
         const val ARG_IMAGE_URL = "imageUrl"
         const val ARG_ENDS_AT = "endsAt"
         const val ARG_PLAYLIST_ID = "playlistId"
+        const val ARG_SCORE_UNIT = "scoreUnit"
         const val ARG_DESCRIPTION = "description"
     }
 }
+
+/** Единица по имени из маршрута; неизвестное имя даёт [EventScoreUnit.Pp]. */
+internal fun eventScoreUnitOf(name: String?): EventScoreUnit =
+    EventScoreUnit.entries.firstOrNull { it.name == name } ?: EventScoreUnit.Pp
 
 /** Режет по пробелу, чтобы от адреса в тексте не осталась половина: она открывала бы другую страницу. */
 internal fun limitDescription(text: String): String {
