@@ -4,6 +4,7 @@ import io.github.nahaichukplaton.blstats.R
 import io.github.nahaichukplaton.blstats.core.model.MapListSection
 import io.github.nahaichukplaton.blstats.feature.clans.navigation.GlobalMapDestination
 import io.github.nahaichukplaton.blstats.feature.highlights.navigation.HighlightDestination
+import io.github.nahaichukplaton.blstats.feature.maps.events.EventDestination
 import io.github.nahaichukplaton.blstats.feature.maps.events.EventsDestination
 import io.github.nahaichukplaton.blstats.feature.maps.navigation.MapDestination
 import io.github.nahaichukplaton.blstats.feature.maps.navigation.MapListDestination
@@ -75,6 +76,7 @@ class TopBarTest {
             TrendingDestination::class,
             PlaylistsDestination::class,
             EventsDestination::class,
+            EventDestination::class,
         ).forEach { route ->
             val bar = checkNotNull(topBar(route)) { route.simpleName.orEmpty() }
             assertEquals(true, bar.showBack, route.simpleName)

@@ -7,6 +7,7 @@ import io.github.nahaichukplaton.blstats.feature.clans.navigation.ClanDestinatio
 import io.github.nahaichukplaton.blstats.feature.clans.navigation.ClanRankingDestination
 import io.github.nahaichukplaton.blstats.feature.clans.navigation.GlobalMapDestination
 import io.github.nahaichukplaton.blstats.feature.highlights.navigation.HighlightDestination
+import io.github.nahaichukplaton.blstats.feature.maps.events.EventDestination
 import io.github.nahaichukplaton.blstats.feature.maps.events.EventsDestination
 import io.github.nahaichukplaton.blstats.feature.maps.navigation.MapDestination
 import io.github.nahaichukplaton.blstats.feature.maps.navigation.MapListDestination
@@ -45,6 +46,7 @@ enum class InnerScreen(
     MapsTrending(TrendingDestination::class, R.string.screen_maps_trending, hasSettings = true),
     MapsPlaylists(PlaylistsDestination::class, R.string.screen_maps_playlists, hasSettings = true),
     MapsEvents(EventsDestination::class, R.string.screen_maps_events, hasSettings = true),
+    EventPage(EventDestination::class, R.string.screen_event, hasSettings = true),
     Highlight(HighlightDestination::class, R.string.screen_highlight),
     PickPlayer(ComparePickDestination::class, R.string.screen_pick_player),
     Leaderboard(LeaderboardDestination::class, R.string.screen_leaderboard, hasSettings = true),

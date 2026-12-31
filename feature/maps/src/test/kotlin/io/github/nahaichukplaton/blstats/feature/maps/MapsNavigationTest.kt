@@ -9,7 +9,10 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import io.github.nahaichukplaton.blstats.core.model.MapListSection
 import io.github.nahaichukplaton.blstats.core.testing.data.SampleData
+import io.github.nahaichukplaton.blstats.feature.maps.events.EventDestination
 import io.github.nahaichukplaton.blstats.feature.maps.events.EventsDestination
+import io.github.nahaichukplaton.blstats.feature.maps.events.MaxDescriptionLength
+import io.github.nahaichukplaton.blstats.feature.maps.events.navigateToEvent
 import io.github.nahaichukplaton.blstats.feature.maps.events.navigateToEvents
 import io.github.nahaichukplaton.blstats.feature.maps.navigation.MapDestination
 import io.github.nahaichukplaton.blstats.feature.maps.navigation.MapListDestination
@@ -50,6 +53,7 @@ class MapsNavigationTest {
                 composable<TrendingDestination> {}
                 composable<PlaylistsDestination> {}
                 composable<EventsDestination> {}
+                composable<EventDestination> {}
             }
         }
     }
@@ -65,6 +69,7 @@ class MapsNavigationTest {
             { navigateToTrending() },
             { navigateToPlaylists() },
             { navigateToEvents() },
+            { navigateToEvent(SampleData.events.first()) },
         )
         opens.forEach { open ->
             composeRule.runOnIdle {
@@ -110,6 +115,25 @@ class MapsNavigationTest {
             navController.navigateToMap(sample.copy(info = sample.info.copy(coverUrl = null)))
         }
         composeRule.runOnIdle { assertNull(current().toRoute<MapDestination>().coverUrl) }
+    }
+
+    @Test
+    fun `any event reaches its page unchanged`() {
+        val sample = SampleData.events.first()
+        val odd = sample.copy(
+            name = "50% off / what? #1 & \"more\" 春",
+            description = "Line one\n\n+1 a/b?c=d&e=f 100% \uD83C\uDF89 {id}",
+            imageUrl = "https://cdn.example.com/a b.jpg?x=1&y=2",
+        )
+        val longest = odd.copy(description = "春".repeat(MaxDescriptionLength))
+        val bare = sample.copy(description = "", imageUrl = null, endsAt = null, playlistId = null)
+        listOf(odd, longest, bare).forEach { event ->
+            composeRule.runOnIdle { navController.navigateToEvent(event) }
+            composeRule.runOnIdle {
+                assertEquals(EventDestination(event), current().toRoute<EventDestination>())
+                navController.popBackStack()
+            }
+        }
     }
 
     private companion object {

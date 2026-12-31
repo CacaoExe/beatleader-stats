@@ -76,4 +76,25 @@
     <!-- Playlists -->
 
     <!-- Events -->
+    <string name="events_ends">Ends %1$s</string>
+    <string name="events_ended">Ended %1$s</string>
+    <string name="events_one_player">1 player</string>
+    <plurals name="events_players">
+        <item quantity="one">%1$s players</item>
+        <item quantity="other">%1$s players</item>
+    </plurals>
+    <string name="events_leader">Leader: %1$s</string>
+    <string name="events_empty_title">No events yet</string>
+    <string name="events_empty_description">BeatLeader events will appear here.</string>
+    <string name="event_tab_players">Players</string>
+    <string name="event_tab_maps">Maps</string>
+    <!-- Вместо неизвестного места: #— -->
+    <string name="event_place_unknown" translatable="false">—</string>
+    <string name="event_players_empty_title">No players</string>
+    <string name="event_players_empty_description">This event has no players to show.</string>
+    <string name="event_maps_unavailable_title">Maps not available</string>
+    <string name="event_maps_unavailable_description">BeatLeader has no list of maps for this event.</string>
+    <string name="event_show_more">Show more</string>
+    <string name="event_show_less">Show less</string>
+    <string name="event_link_open_failed">Can’t open the link</string>
 </resources>
