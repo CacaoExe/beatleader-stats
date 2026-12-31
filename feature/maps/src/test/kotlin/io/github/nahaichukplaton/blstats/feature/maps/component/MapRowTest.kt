@@ -138,10 +138,16 @@ class MapRowTest {
 
     @Test
     fun `five badges stand in one line on a phone`() {
-        show(fiveStars)
+        // Настоящая карта: Venomous Firefly.
+        val stars = listOf(5.08, 6.54, 7.91, 10.71, 12.62)
+        val difficulties = Difficulty.entries.zip(stars) { level, value -> difficulty(level, value) }
+        show(sample.copy(difficulties = difficulties), width = 361.dp)
 
-        val tops = fiveStarTexts.map { text(it).getBoundsInRoot().top }
-        assertEquals(1, tops.toSet().size)
+        AllShapes.forEach { next ->
+            composeRule.runOnIdle { shapes = next }
+            val tops = listOf("5.1★", "6.5★", "7.9★", "10.7★", "12.6★").map { text(it).getBoundsInRoot().top }
+            assertEquals(1, tops.toSet().size)
+        }
     }
 
     @Test

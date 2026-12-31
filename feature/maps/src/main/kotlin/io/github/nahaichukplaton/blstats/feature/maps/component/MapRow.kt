@@ -174,7 +174,7 @@ private fun DifficultyBadges(map: BeatMap) {
     val difficulties = remember(map) { map.rowDifficulties() }
     if (difficulties.isEmpty()) return
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         difficulties.forEach { MapBadge(it) }
@@ -183,7 +183,7 @@ private fun DifficultyBadges(map: BeatMap) {
 
 /** Со звёздами — только их число в цвете сложности: до пяти значков встают в ряд. Без звёзд — название. */
 @Composable
-private fun MapBadge(difficulty: MapDifficulty) {
+internal fun MapBadge(difficulty: MapDifficulty, starsDigits: Int = 1) {
     val stars = difficulty.stars
     if (stars == null) {
         DifficultyBadge(difficulty = difficulty)
@@ -194,15 +194,15 @@ private fun MapBadge(difficulty: MapDifficulty) {
     val spoken = stringResource(
         R.string.maps_badge_stars_spoken,
         stringResource(difficulty.difficulty.labelRes()),
-        formatDecimal(stars, locale, fractionDigits = 1),
+        formatDecimal(stars, locale, fractionDigits = starsDigits),
     )
     Text(
-        text = stringResource(R.string.maps_badge_stars, formatDecimal(stars, locale, fractionDigits = 1)),
+        text = stringResource(R.string.maps_badge_stars, formatDecimal(stars, locale, fractionDigits = starsDigits)),
         modifier = Modifier
             .semantics { contentDescription = spoken }
             // Как у DifficultyBadge: непрозрачная заливка, чтобы контраст не зависел от фона карточки.
             .background(color.copy(alpha = BadgeFillAlpha).compositeOver(Color.Black), RoundedCornerShape(6.dp))
-            .padding(horizontal = 6.dp, vertical = 2.dp),
+            .padding(horizontal = 4.dp, vertical = 2.dp),
         color = color,
         style = MaterialTheme.typography.labelMedium.tabularNumbers(),
         fontWeight = FontWeight.Medium,
