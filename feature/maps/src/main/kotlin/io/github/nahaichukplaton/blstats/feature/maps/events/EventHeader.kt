@@ -1,6 +1,7 @@
 package io.github.nahaichukplaton.blstats.feature.maps.events
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
@@ -23,9 +24,12 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import io.github.nahaichukplaton.blstats.core.designsystem.component.MapCover
 import io.github.nahaichukplaton.blstats.feature.maps.R
@@ -83,34 +87,53 @@ private fun HeaderText(state: EventUiState, modifier: Modifier = Modifier) {
 @Composable
 private fun DescriptionText(description: String, onOpenLink: (url: String) -> Unit) {
     var expanded by rememberSaveable(description) { mutableStateOf(false) }
-    // Где кончается видимая часть свёрнутого текста; `null` — он виден целиком.
-    var collapsedEnd by rememberSaveable(description) { mutableStateOf<Int?>(null) }
-    Column {
-        Text(
-            text = withLinks(
-                description = description,
-                visibleEnd = collapsedEnd.takeUnless { expanded } ?: description.length,
-                onOpenLink = onOpenLink,
-            ),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = if (expanded) Int.MAX_VALUE else DescriptionCollapsedLines,
-            overflow = TextOverflow.Ellipsis,
-            onTextLayout = { layout ->
-                if (!expanded) {
-                    collapsedEnd = if (layout.hasVisualOverflow) {
-                        layout.getLineEnd(layout.lineCount - 1, visibleEnd = true)
-                    } else {
-                        null
-                    }
+    val style = MaterialTheme.typography.bodyMedium
+    BoxWithConstraints {
+        val collapsed = rememberCollapsedText(description, style, constraints.maxWidth)
+        val shown = collapsed.takeUnless { expanded }
+        Column {
+            Text(
+                text = withLinks(description, visibleEnd = shown?.end ?: description.length, onOpenLink = onOpenLink),
+                style = style,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = shown?.lines ?: Int.MAX_VALUE,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (collapsed != null) {
+                TextButton(onClick = { expanded = !expanded }) {
+                    Text(stringResource(if (expanded) R.string.event_show_less else R.string.event_show_more))
                 }
-            },
-        )
-        if (collapsedEnd != null) {
-            TextButton(onClick = { expanded = !expanded }) {
-                Text(stringResource(if (expanded) R.string.event_show_less else R.string.event_show_more))
             }
         }
+    }
+}
+
+/** Свёрнутый текст: сколько строк видно и где кончается видимая часть. */
+private class CollapsedText(val lines: Int, val end: Int)
+
+/**
+ * `null`, если текст помещается целиком. Пустые строки в конце видимой части отбрасываются: иначе многоточие стояло бы
+ * одно в пустой строке.
+ */
+@Composable
+private fun rememberCollapsedText(text: String, style: TextStyle, width: Int): CollapsedText? {
+    val measurer = rememberTextMeasurer()
+    return remember(measurer, text, style, width) {
+        fun measure(lines: Int) = measurer.measure(
+            text = text,
+            style = style,
+            overflow = TextOverflow.Ellipsis,
+            maxLines = lines,
+            constraints = Constraints(maxWidth = width),
+        )
+
+        val full = measure(DescriptionCollapsedLines)
+        if (!full.hasVisualOverflow) return@remember null
+        val lastWithText = (full.lineCount - 1 downTo 0).firstOrNull { line ->
+            text.substring(full.getLineStart(line), full.getLineEnd(line, visibleEnd = true)).isNotBlank()
+        } ?: 0
+        val shown = measure(lastWithText + 1)
+        CollapsedText(lines = lastWithText + 1, end = shown.getLineEnd(lastWithText, visibleEnd = true))
     }
 }
 

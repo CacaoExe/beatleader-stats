@@ -2,6 +2,9 @@ package io.github.nahaichukplaton.blstats.feature.maps.events
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -13,9 +16,16 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
 import androidx.paging.PagingData
+import androidx.paging.PagingSource
+import androidx.paging.PagingState
 import androidx.paging.compose.collectAsLazyPagingItems
+import io.github.nahaichukplaton.blstats.core.data.repository.DataErrorException
+import io.github.nahaichukplaton.blstats.core.data.repository.EventRepository
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import io.github.nahaichukplaton.blstats.core.model.BeatLeaderEvent
 import io.github.nahaichukplaton.blstats.core.model.BeatMap
@@ -27,6 +37,7 @@ import io.github.nahaichukplaton.blstats.feature.maps.DrainMainLooper
 import io.github.nahaichukplaton.blstats.feature.maps.assertNotCut
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,7 +67,11 @@ class EventScreenTest {
     private val openedMaps = mutableListOf<BeatMap>()
     private val openedPlayers = mutableListOf<String>()
 
-    private fun start(event: BeatLeaderEvent = sample, fontScale: Float = 1f) {
+    private fun start(
+        event: BeatLeaderEvent = sample,
+        fontScale: Float = 1f,
+        events: EventRepository = this.events,
+    ) {
         val viewModel = EventViewModel(eventArguments(event), events, catalog, Clock.fixed(now, ZoneOffset.UTC))
         composeRule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
@@ -196,23 +211,91 @@ class EventScreenTest {
         texts("Show more").assertCountEquals(0)
     }
 
-    @Test
-    fun `a link in the description opens its address`() {
-        val opened = mutableListOf<EventEvent>()
-        val text = "Rules: https://example.com/rules, not intent://example.com"
+    private fun showDescription(text: String): List<EventEvent> {
+        val sent = mutableListOf<EventEvent>()
         composeRule.setContent {
             BlStatsTheme {
                 EventScreen(
                     state = EventUiState(name = "Demo", now = now, description = text),
                     participants = null,
                     maps = null,
-                    onEvent = { opened += it },
+                    onEvent = { sent += it },
                 )
             }
         }
+        return sent
+    }
+
+    private fun layoutOf(text: String): TextLayoutResult {
+        val layouts = mutableListOf<TextLayoutResult>()
+        composeRule.onNodeWithText(text).fetchSemanticsNode()
+            .config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        return layouts.single()
+    }
+
+    @Test
+    fun `retry loads the players after an error`() {
+        val failing = FailingOnce(SampleData.eventParticipants)
+        val repository = object : EventRepository by events {
+            override fun observeParticipants(eventId: Int) = Pager(PagingConfig(pageSize = 30)) { failing }.flow
+        }
+        start(events = repository)
+        val name = SampleData.eventParticipants.first().name
+        composeRule.waitUntil { composeRule.onAllNodesWithText("Retry").fetchSemanticsNodes().isNotEmpty() }
+        texts(name).assertCountEquals(0)
+
+        composeRule.onNodeWithText("Retry").performClick()
+
+        composeRule.waitUntil { texts(name).fetchSemanticsNodes().isNotEmpty() }
+        texts("Retry").assertCountEquals(0)
+    }
+
+    @Test
+    fun `collapsed text does not end with empty lines`() {
+        val text = "One\nTwo\nThree\nFour\n\n\nFive\nSix\nSeven"
+        showDescription(text)
+
+        val layout = layoutOf(text)
+
+        assertEquals(4, layout.lineCount)
+        assertTrue("no ellipsis after the last text", layout.isLineEllipsized(3))
+        composeRule.onNodeWithText("Show more").performClick()
+        assertEquals(9, layoutOf(text).lineCount)
+    }
+
+    @Test
+    fun `a link below the collapsed part works only when the text is open`() {
+        val text = "$longText\nhttps://example.com/rules"
+        val sent = showDescription(text)
+        val links = SemanticsMatcher.keyIsDefined(SemanticsProperties.LinkTestMarker)
+        composeRule.onAllNodes(links, useUnmergedTree = true).assertCountEquals(0)
+
+        composeRule.onNodeWithText("Show more").performClick()
+        composeRule.onNodeWithText(text).performFirstLinkClick()
+
+        assertEquals(listOf<EventEvent>(EventEvent.OpenLink("https://example.com/rules")), sent)
+    }
+
+    @Test
+    fun `a link in the description opens its address`() {
+        val text = "Rules: https://example.com/rules, not intent://example.com"
+        val opened = showDescription(text)
 
         composeRule.onNodeWithText(text).performFirstLinkClick()
 
         assertEquals(listOf<EventEvent>(EventEvent.OpenLink("https://example.com/rules")), opened)
     }
+}
+
+/** Первая загрузка не удаётся, следующая отдаёт [items] одной страницей. */
+private class FailingOnce<T : Any>(private val items: List<T>) : PagingSource<Int, T>() {
+    private var failed = false
+
+    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, T> {
+        if (failed) return LoadResult.Page(items, prevKey = null, nextKey = null)
+        failed = true
+        return LoadResult.Error(DataErrorException(DataError.Network))
+    }
+
+    override fun getRefreshKey(state: PagingState<Int, T>): Int? = null
 }

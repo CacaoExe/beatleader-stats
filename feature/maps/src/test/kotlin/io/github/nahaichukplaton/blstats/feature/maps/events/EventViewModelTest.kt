@@ -25,7 +25,7 @@ import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class EventViewModelTest {
-    private val event = SampleData.events.first()
+    private val event = SampleData.events.first().copy(imageUrl = "https://cdn.example.com/a.png")
     private val now = Instant.parse("2026-12-10T12:00:00Z")
     private val events = FakeEventRepository()
     private val catalog = FakeMapCatalogRepository(playlistMaps = mapOf(101 to SampleData.beatMaps))
@@ -48,7 +48,13 @@ class EventViewModelTest {
     @Test
     fun `header comes from the route`() = eventTest { viewModel ->
         assertEquals(
-            EventUiState(name = event.name, now = now, endsAt = event.endsAt, description = event.description),
+            EventUiState(
+                name = event.name,
+                now = now,
+                imageUrl = "https://cdn.example.com/a.png",
+                endsAt = event.endsAt,
+                description = event.description,
+            ),
             viewModel.uiState.value,
         )
     }
