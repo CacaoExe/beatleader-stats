@@ -44,7 +44,7 @@ private const val CollapsedCount = 3
 /** Высота текстовой кнопки: заголовок без кнопки занимает столько же, и после загрузки строки не сдвигаются. */
 private val HeaderMinHeight = 48.dp
 
-/** Подборки одна под другой. Пока не загрузилась ни одна, вместо них стоит общая ошибка. */
+/** Подборки одна под другой. Если не загрузилась ни одна, вместо них стоит общая ошибка. */
 @Composable
 fun TrendingScreen(state: TrendingUiState, onEvent: (TrendingEvent) -> Unit, modifier: Modifier = Modifier) {
     LazyColumn(

@@ -85,10 +85,18 @@ class TrendingScreenTest {
         composeRule.onAllNodesWithText(text, useUnmergedTree = true).assertCountEquals(expected)
 
     @Test
-    fun `lists go in the order of the site even with the same maps in each`() {
+    fun `lists go in the order of the site`() {
+        show(loaded())
+
+        val tops = Titles.map { top(it) }
+
+        assertEquals(tops.sorted(), tops)
+    }
+
+    @Test
+    fun `the same maps may be in every list`() {
         show(loaded(*TrendingKind.entries.map { it to maps }.toTypedArray()))
 
-        // Каждый заголовок ищется с места предыдущего: список прокручивается только вниз.
         Titles.forEach { title ->
             scrollTo(title)
             composeRule.onNodeWithText(title).assertIsDisplayed()
