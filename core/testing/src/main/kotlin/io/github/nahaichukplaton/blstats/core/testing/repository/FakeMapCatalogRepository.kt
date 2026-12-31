@@ -38,6 +38,9 @@ class FakeMapCatalogRepository(
     /** Запросы при каждом вызове [observeMaps]. */
     val mapQueries = mutableListOf<MapQuery>()
 
+    /** Разделы при каждом вызове [getFirstMaps]. */
+    val firstMapsRequests = mutableListOf<MapListSection>()
+
     /** Подборки при каждом вызове [getTrending]. */
     val trendingRequests = mutableListOf<TrendingKind>()
 
@@ -51,6 +54,11 @@ class FakeMapCatalogRepository(
     ): Flow<PagingData<BeatMap>> {
         mapQueries += MapQuery(section, sort, filter)
         return flow { emit(pageOf(maps, error)) }
+    }
+
+    override suspend fun getFirstMaps(section: MapListSection, count: Int): DataResult<List<BeatMap>> {
+        firstMapsRequests += section
+        return resultOf(maps.take(count))
     }
 
     override suspend fun getMap(hash: String): DataResult<BeatMap> =

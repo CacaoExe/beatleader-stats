@@ -20,18 +20,27 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.SavedStateHandle
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingSource
+import androidx.paging.PagingState
+import io.github.nahaichukplaton.blstats.core.data.repository.DataErrorException
+import io.github.nahaichukplaton.blstats.core.data.repository.MapCatalogRepository
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import io.github.nahaichukplaton.blstats.core.model.BeatMap
 import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.core.model.MapListFilter
 import io.github.nahaichukplaton.blstats.core.model.MapListSection
+import io.github.nahaichukplaton.blstats.core.model.MapListSort
 import io.github.nahaichukplaton.blstats.core.testing.data.SampleData
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakeListPreferencesRepository
 import io.github.nahaichukplaton.blstats.core.testing.repository.FakeMapCatalogRepository
 import io.github.nahaichukplaton.blstats.feature.maps.DrainMainLooper
+import io.github.nahaichukplaton.blstats.feature.maps.component.RetryHoldMillis
 import io.github.nahaichukplaton.blstats.feature.maps.navigation.MapListDestination
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -54,7 +63,7 @@ class MapListScreenTest {
     private val opened = mutableListOf<BeatMap>()
 
     private fun start(
-        catalog: FakeMapCatalogRepository = FakeMapCatalogRepository(),
+        catalog: MapCatalogRepository = FakeMapCatalogRepository(),
         section: MapListSection = MapListSection.Ranked,
         fontScale: Float = 1f,
     ) {
@@ -154,6 +163,65 @@ class MapListScreenTest {
 
         composeRule.waitForIdle()
         composeRule.onNodeWithText(SampleData.beatMaps[0].info.name).assertIsDisplayed()
+    }
+
+    @Test
+    fun `search key repeats the failed search of the same text`() {
+        // Фейк отдаёт готовую страницу, и `retry` у неё ничего не делает: здесь нужен настоящий источник страниц.
+        var fails = true
+        var requests = 0
+        val catalog = object : MapCatalogRepository by FakeMapCatalogRepository() {
+            override fun observeMaps(section: MapListSection, sort: MapListSort, filter: MapListFilter) = Pager(
+                config = PagingConfig(pageSize = 30),
+                pagingSourceFactory = {
+                    object : PagingSource<Int, BeatMap>() {
+                        override fun getRefreshKey(state: PagingState<Int, BeatMap>): Int? = null
+
+                        override suspend fun load(params: LoadParams<Int>): LoadResult<Int, BeatMap> {
+                            requests++
+                            return if (fails) {
+                                LoadResult.Error(DataErrorException(DataError.Network))
+                            } else {
+                                LoadResult.Page(SampleData.beatMaps, prevKey = null, nextKey = null)
+                            }
+                        }
+                    }
+                },
+            ).flow
+        }
+        start(catalog)
+        composeRule.onNode(hasSetTextAction()).performTextInput("neon")
+        composeRule.onNode(hasSetTextAction()).performImeAction()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Retry").assertIsDisplayed()
+        fails = false
+        requests = 0
+
+        composeRule.onNode(hasSetTextAction()).performImeAction()
+        // Заглушки после повтора держатся ещё немного.
+        composeRule.mainClock.advanceTimeBy(RetryHoldMillis * 2)
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(SampleData.beatMaps[0].info.name).assertIsDisplayed()
+        assertEquals(1, requests)
+    }
+
+    @Test
+    fun `while searching the sort gives way to the order of the server and comes back`() {
+        val catalog = FakeMapCatalogRepository()
+        start(catalog, section = MapListSection.Curated)
+        composeRule.onNodeWithText("Sort by: Newest").performClick()
+        composeRule.onNodeWithText("Plays").performClick()
+        composeRule.onAllNodesWithText("Best matches first").assertCountEquals(0)
+
+        composeRule.onNode(hasSetTextAction()).performTextInput("neon")
+        composeRule.onNodeWithText("Best matches first").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Sort by", substring = true).assertCountEquals(0)
+
+        composeRule.onNode(hasSetTextAction()).performTextClearance()
+        composeRule.onNodeWithText("Sort by: Plays").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Best matches first").assertCountEquals(0)
+        assertEquals(MapListSort.Plays, catalog.mapQueries.last().sort)
     }
 
     @Test

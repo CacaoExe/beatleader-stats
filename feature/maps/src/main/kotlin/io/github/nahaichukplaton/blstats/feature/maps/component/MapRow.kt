@@ -199,9 +199,13 @@ private fun DifficultyBadges(map: BeatMap) {
     }
 }
 
-/** Со звёздами — только их число в цвете сложности: до пяти значков встают в ряд. Без звёзд — название. */
+/**
+ * Со звёздами — только их число в цвете сложности: до пяти значков встают в ряд. Без звёзд — название.
+ *
+ * @param nameSpoken читать в TalkBack и название сложности; `false`, если оно написано рядом.
+ */
 @Composable
-internal fun MapBadge(difficulty: MapDifficulty, starsDigits: Int = 1) {
+internal fun MapBadge(difficulty: MapDifficulty, starsDigits: Int = 1, nameSpoken: Boolean = true) {
     val stars = difficulty.stars
     if (stars == null) {
         DifficultyBadge(difficulty = difficulty)
@@ -209,13 +213,14 @@ internal fun MapBadge(difficulty: MapDifficulty, starsDigits: Int = 1) {
     }
     val locale = currentLocale()
     val color = BlStatsTheme.extendedColors.difficulty(difficulty.difficulty)
-    val spoken = stringResource(
-        R.string.maps_badge_stars_spoken,
-        stringResource(difficulty.difficulty.labelRes()),
-        formatDecimal(stars, locale, fractionDigits = starsDigits),
-    )
+    val shown = formatDecimal(stars, locale, fractionDigits = starsDigits)
+    val spoken = if (nameSpoken) {
+        stringResource(R.string.maps_badge_stars_spoken, stringResource(difficulty.difficulty.labelRes()), shown)
+    } else {
+        stringResource(R.string.map_stars_spoken, shown)
+    }
     Text(
-        text = stringResource(R.string.maps_badge_stars, formatDecimal(stars, locale, fractionDigits = starsDigits)),
+        text = stringResource(R.string.maps_badge_stars, shown),
         modifier = Modifier
             .semantics { contentDescription = spoken }
             // Как у DifficultyBadge: непрозрачная заливка, чтобы контраст не зависел от фона карточки.

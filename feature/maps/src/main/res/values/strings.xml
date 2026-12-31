@@ -16,6 +16,8 @@
     <string name="maps_sort_votes">Votes</string>
     <string name="maps_sort_duration">Duration</string>
     <string name="maps_sort_name">Name</string>
+    <!-- Вместо сортировки, пока идёт поиск: порядок выбирает сервер. -->
+    <string name="maps_best_matches">Best matches first</string>
     <string name="maps_empty_title">No maps yet</string>
     <string name="maps_empty_description">There is nothing in this list right now.</string>
     <string name="maps_not_found_title">No maps found</string>
@@ -54,6 +56,8 @@
     <string name="map_length">Length</string>
     <string name="map_bpm">BPM</string>
     <string name="map_uploaded">Uploaded</string>
+    <!-- Озвучка значка рядом с названием сложности. -->
+    <string name="map_stars_spoken">%1$s stars</string>
     <string name="map_leaderboards">Leaderboards</string>
     <string name="map_other_modes">Other modes</string>
     <string name="map_no_leaderboards_title">No leaderboards</string>
