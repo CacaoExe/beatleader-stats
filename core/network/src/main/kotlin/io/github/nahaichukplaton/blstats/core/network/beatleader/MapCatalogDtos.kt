@@ -1,5 +1,6 @@
 package io.github.nahaichukplaton.blstats.core.network.beatleader
 
+import io.github.nahaichukplaton.blstats.core.model.EventScoreUnit
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -79,11 +80,12 @@ internal data class EventDto(
     val description: String? = null,
     val playerCount: Int = 0,
     val leader: EventPlayerDto? = null,
+    val eventType: Int = 0,
 )
 
 /**
  * Игрок события. Как лидер в `/events` он приходит с мировыми [pp] и рангами, а как участник
- * в `/event/{id}/players` — с результатами в событии.
+ * в `/event/{id}/players` — с результатами в событии, и [pp] там не всегда PP (см. [EventScoreUnit]).
  */
 @Serializable
 internal data class EventPlayerDto(

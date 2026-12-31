@@ -6,6 +6,7 @@ import io.github.nahaichukplaton.blstats.core.model.BeatMapDifficulty
 import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.core.model.DataResult
 import io.github.nahaichukplaton.blstats.core.model.EventParticipant
+import io.github.nahaichukplaton.blstats.core.model.EventScoreUnit
 import io.github.nahaichukplaton.blstats.core.model.FeaturedPlaylist
 import io.github.nahaichukplaton.blstats.core.model.MapListFilter
 import io.github.nahaichukplaton.blstats.core.model.MapListSection
@@ -112,6 +113,7 @@ internal fun testEvent(id: Int) = BeatLeaderEvent(
     imageUrl = null,
     endsAt = Instant.ofEpochSecond(1_790_000_000),
     playlistId = id,
+    scoreUnit = EventScoreUnit.Pp,
     playerCount = 10,
     leader = null,
 )
@@ -121,7 +123,7 @@ internal fun testParticipant(rank: Int) = EventParticipant(
     name = "Player $rank",
     avatarUrl = null,
     country = "FR",
-    pp = 1000.0 - rank,
+    score = 1000.0 - rank,
     rank = rank,
     countryRank = rank,
 )

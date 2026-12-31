@@ -6,6 +6,7 @@ import io.github.nahaichukplaton.blstats.core.model.BeatMapDifficulty
 import io.github.nahaichukplaton.blstats.core.model.Clan
 import io.github.nahaichukplaton.blstats.core.model.Difficulty
 import io.github.nahaichukplaton.blstats.core.model.EventParticipant
+import io.github.nahaichukplaton.blstats.core.model.EventScoreUnit
 import io.github.nahaichukplaton.blstats.core.model.FeaturedPlaylist
 import io.github.nahaichukplaton.blstats.core.model.HandStats
 import io.github.nahaichukplaton.blstats.core.model.MapDifficulty
@@ -135,6 +136,7 @@ object SampleData {
             imageUrl = null,
             endsAt = day0.plusSeconds(SECONDS_IN_DAY),
             playlistId = 101,
+            scoreUnit = EventScoreUnit.Pp,
             playerCount = 5,
             leader = bob,
         ),
@@ -145,6 +147,7 @@ object SampleData {
             imageUrl = null,
             endsAt = day0.minusSeconds(SECONDS_IN_DAY),
             playlistId = null,
+            scoreUnit = EventScoreUnit.Points,
             playerCount = 0,
             leader = null,
         ),
@@ -152,8 +155,8 @@ object SampleData {
 
     /** Места в событии намеренно обратны мировым. */
     val eventParticipants: List<EventParticipant> = listOf(
-        participant(bob, pp = 900.0, rank = 1),
-        participant(alice, pp = 850.0, rank = 2),
+        participant(bob, score = 900.0, rank = 1),
+        participant(alice, score = 850.0, rank = 2),
     )
 
     /** Порядок по дате намеренно не совпадает с порядком по pp. */
@@ -223,12 +226,12 @@ object SampleData {
         difficulties = difficulties.map { BeatMapDifficulty("$id-${it.difficulty}", it, attempts = 100) },
     )
 
-    private fun participant(player: Player, pp: Double, rank: Int) = EventParticipant(
+    private fun participant(player: Player, score: Double, rank: Int) = EventParticipant(
         id = player.id,
         name = player.name,
         avatarUrl = player.avatarUrl,
         country = player.country,
-        pp = pp,
+        score = score,
         rank = rank,
         countryRank = rank,
     )
