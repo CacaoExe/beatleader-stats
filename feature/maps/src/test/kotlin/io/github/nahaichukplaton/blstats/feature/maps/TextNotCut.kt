@@ -10,8 +10,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 
-/** Прокручивает к [text] и проверяет, что он виден целиком и без многоточия. Нужен `@GraphicsMode(NATIVE)`. */
-internal fun ComposeContentTestRule.assertNotCut(text: String) {
+/**
+ * Прокручивает к [text], проверяет, что он виден целиком и без многоточия, и отдаёт его раскладку.
+ * Нужен `@GraphicsMode(NATIVE)`.
+ */
+internal fun ComposeContentTestRule.assertNotCut(text: String): TextLayoutResult {
     val node = onNodeWithText(text, useUnmergedTree = true).performScrollTo()
     node.assertIsDisplayed()
     val layouts = mutableListOf<TextLayoutResult>()
@@ -25,4 +28,5 @@ internal fun ComposeContentTestRule.assertNotCut(text: String) {
     assertTrue("'$text' is cut", semantics.size.height >= layout.multiParagraph.height.toInt())
     // Обрезка родителями: видимая часть узла не меньше самого узла.
     assertEquals("'$text' is clipped", semantics.size.height.toFloat(), semantics.boundsInRoot.height, 1f)
+    return layout
 }

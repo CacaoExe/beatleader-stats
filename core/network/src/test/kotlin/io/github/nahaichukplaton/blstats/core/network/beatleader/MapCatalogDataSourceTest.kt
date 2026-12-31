@@ -13,8 +13,12 @@ import io.github.nahaichukplaton.blstats.core.network.assertSuccess
 import io.github.nahaichukplaton.blstats.core.network.enqueueEmpty
 import io.github.nahaichukplaton.blstats.core.network.enqueueFixture
 import io.github.nahaichukplaton.blstats.core.network.enqueueJson
+import io.github.nahaichukplaton.blstats.core.network.fixture
 import kotlinx.coroutines.test.runTest
+import mockwebserver3.Dispatcher
+import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -237,25 +241,65 @@ class MapCatalogDataSourceTest {
     }
 
     @Test
-    fun `a map is found by its hash in any case`() = runTest {
+    fun `a map is found by its hash in any case with a single request`() = runTest {
         server.enqueueFixture("beatleader/maps_ranked.json")
 
-        val map = dataSource.getMap("CB4DC20E7547F61193F6CD05BADA9CCA3AD74609").assertSuccess()
+        val map = dataSource.getMap(UPPER_CASE_HASH).assertSuccess()
 
-        assertEquals(
-            "/maps?page=1&count=100&type=all&search=CB4DC20E7547F61193F6CD05BADA9CCA3AD74609",
-            requestTarget(),
-        )
+        assertEquals("/maps?page=1&count=100&type=all&search=$UPPER_CASE_HASH", requestTarget())
         assertEquals("4ba98xxxxx", map.id)
+        assertEquals(1, server.requestCount)
     }
 
     @Test
-    fun `a map that the search did not match exactly is not found`() = runTest {
-        server.enqueueFixture("beatleader/maps_ranked.json")
+    fun `an unknown hash is not found and is not looked for among the game maps`() = runTest {
         server.enqueueFixture("beatleader/maps_empty.json")
 
-        assertEquals(DataError.NotFound, dataSource.getMap("0000").assertFailure())
-        assertEquals(DataError.NotFound, dataSource.getMap("0000").assertFailure())
+        assertEquals(DataError.NotFound, dataSource.getMap("0".repeat(40)).assertFailure())
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun `a game map is missed among all maps and found among the ost ones`() = runTest {
+        // Как у сервера: по слову вроде Ghost общий поиск отдаёт сотню чужих карт, а нужной среди них нет.
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val isOst = request.url.queryParameter("type") == "ost"
+                val body = fixture("beatleader/" + if (isOst) "maps_trending_today.json" else "maps_ranked.json")
+                return MockResponse.Builder().addHeader("Content-Type", "application/json").body(body).build()
+            }
+        }
+
+        assertEquals("BeatSaber", dataSource.getMap("beatsaber").assertSuccess().id)
+        assertEquals("/maps?page=1&count=100&type=ost&search=beatsaber", requestTarget())
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun `an unusual hash that is not in the game is looked for among all maps`() = runTest {
+        server.enqueueFixture("beatleader/maps_empty.json")
+        server.enqueueFixture("beatleader/maps_trending_today.json")
+
+        assertEquals("BeatSaber", dataSource.getMap("BeatSaber").assertSuccess().id)
+        assertEquals("ost", server.takeRequest().url.queryParameter("type"))
+        assertEquals("all", server.takeRequest().url.queryParameter("type"))
+    }
+
+    @Test
+    fun `a word that no map has as its hash is not found`() = runTest {
+        server.enqueueFixture("beatleader/maps_ranked.json")
+        server.enqueueFixture("beatleader/maps_ranked.json")
+
+        assertEquals(DataError.NotFound, dataSource.getMap("Ghost").assertFailure())
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test
+    fun `a failed search among the game maps is not repeated`() = runTest {
+        server.enqueueEmpty(500)
+
+        assertInstanceOf(DataError.Unknown::class.java, dataSource.getMap("Ghost").assertFailure())
+        assertEquals(1, server.requestCount)
     }
 
     @Test
@@ -430,5 +474,9 @@ class MapCatalogDataSourceTest {
         server.enqueueFixture("beatleader/maps_unknown_playlist.json")
 
         assertEquals(133_529, getMaps(MapListSection.All).assertSuccess().total)
+    }
+
+    private companion object {
+        const val UPPER_CASE_HASH = "CB4DC20E7547F61193F6CD05BADA9CCA3AD74609"
     }
 }

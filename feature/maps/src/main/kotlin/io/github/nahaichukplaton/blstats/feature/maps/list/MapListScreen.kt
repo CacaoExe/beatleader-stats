@@ -1,6 +1,7 @@
 package io.github.nahaichukplaton.blstats.feature.maps.list
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -13,13 +14,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -135,12 +142,47 @@ private fun Controls(state: MapListUiState, onEvent: (MapListEvent) -> Unit) {
             Spacer(modifier = Modifier)
         }
         if (state.sort != null) {
-            BlStatsSortMenu(
-                options = state.sortOptions,
-                selected = state.sort,
-                label = { stringResource(it.labelRes()) },
-                onSelect = { onEvent(MapListEvent.SortSelected(it)) },
-            )
+            SortOrSearchOrder(searching = state.query.isNotBlank()) {
+                BlStatsSortMenu(
+                    options = state.sortOptions,
+                    selected = state.sort,
+                    label = { stringResource(it.labelRes()) },
+                    onSelect = { onEvent(MapListEvent.SortSelected(it)) },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Меню сортировки, а при поиске — «Best matches first»: первыми сервер ставит лучшие совпадения, какой бы ни была
+ * сортировка. Подпись занимает место меню: оно измеряется, но не размещается, поэтому строки ниже не сдвигаются.
+ * Подпись уже меню и прижата к правому краю, а если место перенеслось под фильтр — к левому.
+ */
+@Composable
+private fun SortOrSearchOrder(searching: Boolean, menu: @Composable () -> Unit) {
+    Layout(
+        content = {
+            Box(if (searching) Modifier.clearAndSetSemantics {} else Modifier) { menu() }
+            if (searching) {
+                Text(
+                    text = stringResource(R.string.maps_best_matches),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+    ) { measurables, constraints ->
+        val menuPlaceable = measurables.first().measure(constraints)
+        val label = measurables.getOrNull(1)?.measure(Constraints(maxWidth = menuPlaceable.width))
+        layout(menuPlaceable.width, menuPlaceable.height) {
+            if (label == null) {
+                menuPlaceable.placeRelative(0, 0)
+            } else {
+                val wrapped = coordinates?.positionInParent()?.x == 0f
+                val x = if (wrapped) 0 else menuPlaceable.width - label.width
+                label.placeRelative(x, (menuPlaceable.height - label.height) / 2)
+            }
         }
     }
 }

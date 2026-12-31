@@ -41,11 +41,18 @@ import io.github.nahaichukplaton.blstats.feature.maps.R
 import io.github.nahaichukplaton.blstats.feature.maps.component.LineSkeleton
 import io.github.nahaichukplaton.blstats.feature.maps.component.MapBadge
 import io.github.nahaichukplaton.blstats.feature.maps.component.SizedPlaceholder
+import java.time.Instant
 import java.time.ZoneId
 import kotlin.math.roundToInt
 
 private const val SkeletonWidthFraction = 0.6f
 private val RowPadding = 14.dp
+
+/** Во сколько раз плашка даты шире соседних: «Nov 10, 2025» стоит в одну строку и с боковыми отступами капсулы. */
+private const val UploadedWeight = 1.7f
+
+/** По этой дате заглушка узнаёт, сколько строк займёт настоящая. */
+private val TypicalUpload = Instant.parse("2025-11-28T12:00:00Z")
 
 /** Длина, BPM и дата загрузки. */
 @Composable
@@ -61,7 +68,13 @@ internal fun MapFacts(map: BeatMap) {
 /** Заглушка [MapFacts] того же размера. */
 @Composable
 internal fun MapFactsSkeleton(shimmer: Shimmer) {
-    SizedPlaceholder(shimmer = shimmer) { Facts(length = "0:00", bpm = "0", uploaded = "0") }
+    SizedPlaceholder(shimmer = shimmer) {
+        Facts(
+            length = "0:00",
+            bpm = "000",
+            uploaded = formatUploadDate(TypicalUpload, currentLocale(), ZoneId.systemDefault()),
+        )
+    }
 }
 
 @Composable
@@ -80,7 +93,10 @@ private fun Facts(length: String, bpm: String, uploaded: String) {
             modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            facts.forEach { (label, value) -> Fact(label, value, Modifier.weight(1f).fillMaxHeight()) }
+            facts.forEachIndexed { index, (label, value) ->
+                val weight = if (index == facts.lastIndex) UploadedWeight else 1f
+                Fact(label, value, Modifier.weight(weight).fillMaxHeight())
+            }
         }
     }
 }
@@ -152,7 +168,10 @@ internal fun LeaderboardRow(item: BeatMapDifficulty, onClick: () -> Unit, showMo
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                     )
-                    if (difficulty.stars != null) MapBadge(difficulty, starsDigits = 2)
+                    if (difficulty.stars != null) {
+                        // Название сложности уже прочитано слева.
+                        MapBadge(difficulty, starsDigits = 2, nameSpoken = false)
+                    }
                 }
                 Text(
                     text = attemptsText(item.attempts),
