@@ -1,6 +1,9 @@
 package io.github.nahaichukplaton.blstats.feature.maps.playlists
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
@@ -17,6 +20,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.Density
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
+import io.github.nahaichukplaton.blstats.core.designsystem.theme.AllShapes
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import io.github.nahaichukplaton.blstats.core.model.BeatMap
 import io.github.nahaichukplaton.blstats.core.model.DataError
@@ -40,6 +44,7 @@ class PlaylistScreenTest {
 
     private val restoration by lazy { StateRestorationTester(composeRule) }
     private val events = mutableListOf<PlaylistEvent>()
+    private var shapes by mutableStateOf(AllShapes.first())
     private val maps = SampleData.beatMaps
     private val header = PlaylistHeader(title = "Pack", owner = "Team", description = "Short text", coverUrl = null)
     private val longText = (1..20).joinToString("\n") { "Line $it" }
@@ -52,7 +57,7 @@ class PlaylistScreenTest {
     ) {
         restoration.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-                BlStatsTheme {
+                BlStatsTheme(shapes = shapes) {
                     PlaylistScreen(
                         state = PlaylistUiState(header, count),
                         maps = maps.collectAsLazyPagingItems(),
@@ -159,7 +164,10 @@ class PlaylistScreenTest {
         val morse = "-. --- -... --- -.. -.-- .----. ... .-.. .. ... - . -. .. -. --. -.-.--"
         show(loaded(maps), header.copy(title = morse), fontScale = 2f)
 
-        listOf(morse, "by Team", "7 maps", "Short text").forEach { composeRule.assertNotCut(it) }
+        AllShapes.forEach { next ->
+            composeRule.runOnIdle { shapes = next }
+            listOf(morse, "by Team", "7 maps", "Short text").forEach { composeRule.assertNotCut(it) }
+        }
     }
 
     @Test

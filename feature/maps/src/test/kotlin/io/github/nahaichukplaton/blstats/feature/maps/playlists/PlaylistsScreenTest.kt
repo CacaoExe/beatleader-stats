@@ -2,9 +2,13 @@ package io.github.nahaichukplaton.blstats.feature.maps.playlists
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
@@ -17,10 +21,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import io.github.nahaichukplaton.blstats.core.designsystem.component.rememberShimmer
+import io.github.nahaichukplaton.blstats.core.designsystem.theme.AllShapes
 import io.github.nahaichukplaton.blstats.core.designsystem.theme.BlStatsTheme
 import io.github.nahaichukplaton.blstats.core.model.DataError
 import io.github.nahaichukplaton.blstats.core.model.FeaturedPlaylist
@@ -28,6 +35,7 @@ import io.github.nahaichukplaton.blstats.core.testing.data.SampleData
 import io.github.nahaichukplaton.blstats.feature.maps.assertNotCut
 import kotlinx.coroutines.flow.Flow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,6 +51,7 @@ class PlaylistsScreenTest {
     val composeRule = createComposeRule()
 
     private val opened = mutableListOf<FeaturedPlaylist>()
+    private var shapes by mutableStateOf(AllShapes.first())
 
     private val pack = SampleData.featuredPlaylists.first().copy(id = 1, title = "Pack", owner = "Team", mapCount = 165)
     private val single =
@@ -51,7 +60,7 @@ class PlaylistsScreenTest {
     private fun show(playlists: Flow<PagingData<FeaturedPlaylist>>, fontScale: Float = 1f) {
         composeRule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-                BlStatsTheme {
+                BlStatsTheme(shapes = shapes) {
                     PlaylistsScreen(playlists = playlists.collectAsLazyPagingItems(), onOpen = { opened += it })
                 }
             }
@@ -129,8 +138,26 @@ class PlaylistsScreenTest {
     fun `nothing is cut on a narrow screen with a large font`() {
         show(loaded(listOf(pack, single)), fontScale = 2f)
 
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(single.title))
-        listOf(single.title, "by BeastSaber", "1 map").forEach { composeRule.assertNotCut(it) }
+        AllShapes.forEach { next ->
+            composeRule.runOnIdle { shapes = next }
+            composeRule.onNode(hasScrollAction()).performScrollToNode(hasText(single.title))
+            listOf(single.title, "by BeastSaber", "1 map").forEach {
+                composeRule.assertNotCut(it)
+                assertWordsAreWhole(it)
+            }
+        }
+    }
+
+    /** Слово шире столбца переносится посередине: ничего не обрезано, но читать нельзя. */
+    private fun assertWordsAreWhole(text: String) {
+        val layouts = mutableListOf<TextLayoutResult>()
+        composeRule.onNodeWithText(text, useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val layout = layouts.single()
+        (0 until layout.lineCount - 1).forEach { line ->
+            val end = layout.getLineEnd(line)
+            assertTrue("'$text' is torn at $end", text[end - 1].isWhitespace())
+        }
     }
 
     @Test

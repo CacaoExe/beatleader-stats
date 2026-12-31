@@ -44,7 +44,9 @@ private const val CountWidthFraction = 0.25f
 @Composable
 internal fun PlaylistRow(playlist: FeaturedPlaylist, onClick: () -> Unit, modifier: Modifier = Modifier) {
     // На крупном шрифте в строку входит одно слово, а названия часто начинаются одинаково («2025 Beasties: …»).
-    val titleLines = if (LocalDensity.current.fontScale >= StackedFontScale) Int.MAX_VALUE else 1
+    // Поэтому текст переносится, а стрелка, которая ничего не сообщает, уступает ему место.
+    val largeFont = LocalDensity.current.fontScale >= StackedFontScale
+    val textLines = if (largeFont) Int.MAX_VALUE else 1
     BlStatsCard(modifier = modifier.fillMaxWidth(), onClick = onClick) {
         PlaylistRowLayout(
             // Название написано рядом.
@@ -52,17 +54,19 @@ internal fun PlaylistRow(playlist: FeaturedPlaylist, onClick: () -> Unit, modifi
                 MapCover(coverUrl = playlist.coverUrl, mapName = playlist.title, size = CoverSize, decorative = true)
             },
             chevron = {
-                Icon(
-                    painter = painterResource(R.drawable.ic_maps_chevron),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                if (!largeFont) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_maps_chevron),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             },
         ) {
             Text(
                 text = playlist.title,
                 style = MaterialTheme.typography.titleMedium,
-                maxLines = titleLines,
+                maxLines = textLines,
                 overflow = TextOverflow.Ellipsis,
             )
             if (playlist.owner.isNotBlank()) {
@@ -70,7 +74,7 @@ internal fun PlaylistRow(playlist: FeaturedPlaylist, onClick: () -> Unit, modifi
                     text = stringResource(R.string.playlist_owner, playlist.owner),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = titleLines,
+                    maxLines = textLines,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
