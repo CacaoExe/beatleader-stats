@@ -11,6 +11,7 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -133,7 +134,7 @@ class EventsScreenTest {
     }
 
     @Test
-    fun `skeletons are as high as the rows`() {
+    fun `skeletons are as high as the rows and their text starts at the same place`() {
         composeRule.setContent {
             BlStatsTheme {
                 Column {
@@ -150,5 +151,9 @@ class EventsScreenTest {
             val row = composeRule.onNodeWithTag(tag).getBoundsInRoot().height
             assertEquals(row.value, composeRule.onNodeWithTag("$tag-skeleton").getBoundsInRoot().height.value, 1f)
         }
+        val lines = composeRule.onAllNodesWithTag(RowLinesTag, useUnmergedTree = true).assertCountEquals(4)
+        val starts = (0..3).map { lines[it].getBoundsInRoot().left.value }
+        assertEquals(starts[0], starts[1], 1f)
+        assertEquals(starts[2], starts[3], 1f)
     }
 }

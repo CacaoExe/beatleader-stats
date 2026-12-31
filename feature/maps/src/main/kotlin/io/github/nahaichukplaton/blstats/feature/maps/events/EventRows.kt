@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -35,9 +36,13 @@ import io.github.nahaichukplaton.blstats.core.model.BeatLeaderEvent
 import io.github.nahaichukplaton.blstats.core.model.EventParticipant
 import io.github.nahaichukplaton.blstats.feature.maps.R
 import io.github.nahaichukplaton.blstats.feature.maps.component.LineSkeleton
+import io.github.nahaichukplaton.blstats.feature.maps.component.SizedPlaceholder
 import io.github.nahaichukplaton.blstats.feature.maps.map.StackedFontScale
 import java.time.Instant
 import io.github.nahaichukplaton.blstats.core.designsystem.R as DsR
+
+/** Тег для тестов: столбец текста в строке и в её заглушке. */
+internal const val RowLinesTag = "event-row-lines"
 
 private const val TitleWidthFraction = 0.7f
 private const val ValueWidthFraction = 0.45f
@@ -114,24 +119,9 @@ internal fun ParticipantRow(participant: EventParticipant, onClick: () -> Unit, 
     val locale = currentLocale()
     // На крупном шрифте место стоит над ником: в своём столбце оно не оставило бы ему места.
     val placeStacked = LocalDensity.current.fontScale >= StackedFontScale
-    val place: @Composable () -> Unit = {
-        Text(
-            text = stringResource(
-                R.string.maps_place,
-                if (participant.rank > 0) {
-                    formatCount(participant.rank, locale)
-                } else {
-                    stringResource(R.string.event_place_unknown)
-                },
-            ),
-            modifier = Modifier.widthIn(min = PlaceMinWidth),
-            style = MaterialTheme.typography.titleSmall.tabularNumbers(),
-            softWrap = false,
-        )
-    }
     BlStatsCard(modifier = modifier.fillMaxWidth(), onClick = onClick) {
         RowLayout(
-            leading = place.takeIf { !placeStacked },
+            leading = if (placeStacked) null else ({ Place(participant.rank) }),
             image = {
                 PlayerAvatar(
                     avatarUrl = participant.avatarUrl,
@@ -141,7 +131,7 @@ internal fun ParticipantRow(participant: EventParticipant, onClick: () -> Unit, 
                 )
             },
         ) {
-            if (placeStacked) place()
+            if (placeStacked) Place(participant.rank)
             val flag = countryFlagEmoji(participant.country)
             Text(
                 text = if (flag.isEmpty()) participant.name else "$flag ${participant.name}",
@@ -158,17 +148,37 @@ internal fun ParticipantRow(participant: EventParticipant, onClick: () -> Unit, 
     }
 }
 
-/** Заглушка [ParticipantRow] той же высоты. */
+/** Место в событии; столбец одной ширины у мест до «#99», чтобы ники стояли друг под другом. */
+@Composable
+private fun Place(rank: Int) {
+    val number = if (rank > 0) formatCount(rank, currentLocale()) else stringResource(R.string.event_place_unknown)
+    Text(
+        text = stringResource(R.string.maps_place, number),
+        modifier = Modifier.widthIn(min = PlaceMinWidth),
+        style = MaterialTheme.typography.titleSmall.tabularNumbers(),
+        softWrap = false,
+    )
+}
+
+/** Заглушка [ParticipantRow]: той же высоты, аватар и строки на тех же местах. */
 @Composable
 internal fun ParticipantRowSkeleton(shimmer: Shimmer, modifier: Modifier = Modifier) {
     val placeStacked = LocalDensity.current.fontScale >= StackedFontScale
     BlStatsCard(modifier = modifier.fillMaxWidth()) {
-        RowLayout(image = { ShimmerBox(Modifier.size(AvatarSize).clip(CircleShape), shimmer) }) {
-            if (placeStacked) LineSkeleton(shimmer, MaterialTheme.typography.titleSmall, ValueWidthFraction)
+        RowLayout(
+            leading = if (placeStacked) null else ({ PlaceSkeleton(shimmer) }),
+            image = { ShimmerBox(Modifier.size(AvatarSize).clip(CircleShape), shimmer) },
+        ) {
+            if (placeStacked) PlaceSkeleton(shimmer)
             LineSkeleton(shimmer, MaterialTheme.typography.titleMedium, TitleWidthFraction)
             LineSkeleton(shimmer, MaterialTheme.typography.labelMedium, ValueWidthFraction)
         }
     }
+}
+
+@Composable
+private fun PlaceSkeleton(shimmer: Shimmer) {
+    SizedPlaceholder(shimmer = shimmer, inset = 2.dp) { Place(rank = 1) }
 }
 
 @Composable
@@ -185,7 +195,10 @@ private fun RowLayout(
     ) {
         leading?.invoke()
         image()
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) { lines() }
+        Column(
+            modifier = Modifier.weight(1f).testTag(RowLinesTag),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) { lines() }
         trailing?.invoke()
     }
 }
