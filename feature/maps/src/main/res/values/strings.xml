@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Строка карты и списки. -->
+    <string name="maps_loading">Loading</string>
+    <!-- Место в подборке: #1 -->
+    <string name="maps_place">#%1$s</string>
+    <!-- Значок сложности со звёздами: 8.7★ -->
+    <string name="maps_badge_stars" translatable="false">%1$s★</string>
+    <string name="maps_badge_stars_spoken">%1$s, %2$s stars</string>
+
+    <!-- Trending -->
+
+    <!-- Playlists -->
+
+    <!-- Events -->
+</resources>
