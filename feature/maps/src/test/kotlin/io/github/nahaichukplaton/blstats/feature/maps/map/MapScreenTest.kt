@@ -2,9 +2,11 @@ package io.github.nahaichukplaton.blstats.feature.maps.map
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
@@ -29,6 +31,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.Instant
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -60,6 +63,8 @@ class MapScreenTest {
             }
         }
     }
+
+    private val longDate = Instant.parse("2025-11-28T12:00:00Z")
 
     private fun text(text: String) = composeRule.onNodeWithText(text, useUnmergedTree = true)
 
@@ -113,17 +118,79 @@ class MapScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "w320dp-h851dp")
     fun `leaderboards keep their place when the map is loaded`() {
         var content by mutableStateOf<MapContent>(MapContent.Loading)
+        var fontScale by mutableFloatStateOf(1f)
         composeRule.setContent {
-            BlStatsTheme { MapScreen(MapUiState(MapHeader("Name", "Author", "Mapper", null), content), {}) }
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                BlStatsTheme(shapes = shapes) {
+                    MapScreen(MapUiState(MapHeader("Name", "Author", "Mapper", null), content), {})
+                }
+            }
         }
-        val before = text("Leaderboards").getBoundsInRoot().top
+        AllShapes.forEach { next ->
+            listOf(1f, 1.3f, 2f).forEach { scale ->
+                composeRule.runOnIdle {
+                    shapes = next
+                    fontScale = scale
+                    content = MapContent.Loading
+                }
+                val before = text("Leaderboards").getBoundsInRoot().top
 
-        composeRule.runOnIdle { content = MapContent.Loaded(map) }
-        composeRule.waitForIdle()
+                composeRule.runOnIdle { content = MapContent.Loaded(map.copy(uploadedAt = longDate)) }
+                val after = text("Leaderboards").getBoundsInRoot().top
 
-        assertEquals(before.value, text("Leaderboards").getBoundsInRoot().top.value, 1f)
+                assertEquals("font $scale", before.value, after.value, 1f)
+            }
+        }
+    }
+
+    @Test
+    fun `length, bpm and date stand in one line each`() = assertFactsInOneLine()
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp")
+    fun `length, bpm and date stand in one line each on a smaller phone`() = assertFactsInOneLine()
+
+    @Test
+    @Config(qualifiers = "w320dp-h800dp")
+    fun `length, bpm and date stand in one line each on a narrow phone`() = assertFactsInOneLine()
+
+    private fun assertFactsInOneLine() {
+        var loaded by mutableStateOf(map)
+        composeRule.setContent {
+            BlStatsTheme(shapes = shapes) {
+                MapScreen(MapUiState(MapHeader("Name", "Author", "Mapper", null), MapContent.Loaded(loaded)), {})
+            }
+        }
+        val dates = mapOf(
+            "2025-09-28" to "Sep 28, 2025",
+            "2025-11-10" to "Nov 10, 2025",
+            "2025-08-28" to "Aug 28, 2025",
+            "2025-05-28" to "May 28, 2025",
+        )
+        AllShapes.forEach { next ->
+            dates.forEach { (day, shown) ->
+                composeRule.runOnIdle {
+                    shapes = next
+                    loaded = map.copy(uploadedAt = Instant.parse("${day}T12:00:00Z"))
+                }
+                listOf("Length", "BPM", "Uploaded", shown).forEach {
+                    assertEquals(it, 1, composeRule.assertNotCut(it).lineCount)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `difficulty is read once with its stars`() {
+        show(MapContent.Loaded(map))
+
+        val config = composeRule.onNodeWithText("Expert+").fetchSemanticsNode().config
+
+        assertEquals(listOf("10.86 stars"), config[SemanticsProperties.ContentDescription])
+        assertEquals(1, config[SemanticsProperties.Text].count { it.text == "Expert+" })
     }
 
     @Test
