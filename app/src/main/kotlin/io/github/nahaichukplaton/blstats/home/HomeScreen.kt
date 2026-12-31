@@ -25,6 +25,11 @@ fun HomeScreen(state: HomeUiState, onEvent: (HomeEvent) -> Unit, modifier: Modif
             onClick = { onEvent(HomeEvent.OpenLeaderboard) },
         ),
         HomeTileItem(
+            title = stringResource(R.string.home_maps),
+            iconRes = R.drawable.ic_home_maps,
+            onClick = { onEvent(HomeEvent.OpenMaps) },
+        ),
+        HomeTileItem(
             title = stringResource(R.string.home_clans),
             iconRes = R.drawable.ic_home_clans,
             onClick = { onEvent(HomeEvent.OpenClans) },

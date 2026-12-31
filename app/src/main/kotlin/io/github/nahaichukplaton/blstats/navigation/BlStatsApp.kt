@@ -47,6 +47,7 @@ import io.github.nahaichukplaton.blstats.feature.highlights.navigation.highlight
 import io.github.nahaichukplaton.blstats.feature.highlights.navigation.navigateToHighlight
 import io.github.nahaichukplaton.blstats.feature.maps.navigation.mapListSection
 import io.github.nahaichukplaton.blstats.feature.maps.navigation.mapsScreens
+import io.github.nahaichukplaton.blstats.feature.maps.navigation.navigateToMaps
 import io.github.nahaichukplaton.blstats.feature.notifications.NotificationsDestination
 import io.github.nahaichukplaton.blstats.feature.notifications.navigateToNotifications
 import io.github.nahaichukplaton.blstats.feature.notifications.notificationsScreen
@@ -150,6 +151,7 @@ fun BlStatsApp(
                         onOpenLeaderboard = { navController.openLeaderboard() },
                         onOpenFollows = { navController.navigate(FollowsDestination) { launchSingleTop = true } },
                         onOpenCompare = { navController.navigate(CompareDestination()) { launchSingleTop = true } },
+                        onOpenMaps = { navController.navigateToMaps() },
                         onOpenClans = { navController.navigateToClanRanking() },
                         onFindPlayer = { navController.openLeaderboard() },
                         onOpenFollowedActivity = {

@@ -37,6 +37,7 @@
     <string name="home_follows">Following and followers</string>
     <string name="home_followed_activity">Followed activity</string>
     <string name="home_compare">Compare</string>
+    <string name="home_maps">Maps</string>
     <string name="home_clans">Clans</string>
     <string name="home_compare_pinned_names">%1$s vs %2$s</string>
 

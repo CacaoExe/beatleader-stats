@@ -30,7 +30,7 @@ import org.robolectric.annotation.GraphicsMode
 private const val CardTitle = "Find your profile"
 private const val CardText = "Pin it to see your follows, their new scores and your clans."
 private const val CardButton = "Find a player"
-private val TileTitles = listOf("Leaderboard", "Clans", "Following and followers", "Followed activity")
+private val TileTitles = listOf("Leaderboard", "Maps", "Clans", "Following and followers", "Followed activity")
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w393dp-h852dp")
@@ -69,6 +69,7 @@ class FindProfileCardTest {
     }
 
     @Test
+    @Config(qualifiers = "w393dp-h1200dp") // Все ряды видны целиком и с карточкой.
     fun `the card stands above the tiles and does not change them`() {
         show()
         val button = composeRule.onNodeWithText(CardButton).getBoundsInRoot()

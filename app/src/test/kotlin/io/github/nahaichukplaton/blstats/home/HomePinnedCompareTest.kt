@@ -118,13 +118,13 @@ class HomePinnedCompareTest {
     fun `the card and the tiles scroll while compare stays`() {
         composeRule.setContent { BlStatsTheme { HomeScreen(HomeUiState(showFindProfile = true), {}) } }
         val compare = bounds("Compare")
-        val clans = top("Clans")
+        val maps = top("Maps")
         val card = composeRule.onNodeWithText("Find a player").fetchSemanticsNode().positionInRoot.y
 
-        tile("Clans").performTouchInput { swipeUp() }
+        tile("Maps").performTouchInput { swipeUp() }
 
         assertEquals(compare, bounds("Compare"))
-        val moved = clans - top("Clans")
+        val moved = maps - top("Maps")
         assertTrue("tiles did not move", moved > 50f)
         val cardNow = composeRule.onNodeWithText("Find a player").fetchSemanticsNode().positionInRoot.y
         assertEquals(moved, card - cardNow, 1f)
