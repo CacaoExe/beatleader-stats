@@ -11,6 +11,7 @@ import io.github.nahaichukplaton.blstats.feature.maps.events.EventsDestination
 import io.github.nahaichukplaton.blstats.feature.maps.navigation.MapDestination
 import io.github.nahaichukplaton.blstats.feature.maps.navigation.MapListDestination
 import io.github.nahaichukplaton.blstats.feature.maps.navigation.MapsDestination
+import io.github.nahaichukplaton.blstats.feature.maps.playlists.PlaylistDestination
 import io.github.nahaichukplaton.blstats.feature.maps.playlists.PlaylistsDestination
 import io.github.nahaichukplaton.blstats.feature.maps.trending.TrendingDestination
 import io.github.nahaichukplaton.blstats.feature.notifications.NotificationsDestination
@@ -44,6 +45,7 @@ enum class InnerScreen(
     MapPage(MapDestination::class, R.string.screen_map, hasSettings = true),
     MapsTrending(TrendingDestination::class, R.string.screen_maps_trending, hasSettings = true),
     MapsPlaylists(PlaylistsDestination::class, R.string.screen_maps_playlists, hasSettings = true),
+    MapsPlaylist(PlaylistDestination::class, R.string.screen_maps_playlist, hasSettings = true),
     MapsEvents(EventsDestination::class, R.string.screen_maps_events, hasSettings = true),
     Highlight(HighlightDestination::class, R.string.screen_highlight),
     PickPlayer(ComparePickDestination::class, R.string.screen_pick_player),
