@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.unit.Density
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
@@ -28,6 +30,7 @@ import io.github.nahaichukplaton.blstats.core.testing.data.SampleData
 import io.github.nahaichukplaton.blstats.feature.maps.assertNotCut
 import kotlinx.coroutines.flow.Flow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -163,6 +166,40 @@ class PlaylistScreenTest {
         composeRule.onNodeWithText("More info", substring = true).performFirstLinkClick()
 
         assertEquals(listOf<PlaylistEvent>(PlaylistEvent.OpenLink("https://exsii.totalbs.dev/")), events)
+    }
+
+    private fun linksOf(textStart: String): List<String> {
+        val text = composeRule.onNodeWithText(textStart, substring = true).fetchSemanticsNode()
+            .config[SemanticsProperties.Text].single()
+        return text.getLinkAnnotations(0, text.length).map { (it.item as LinkAnnotation.Clickable).tag }
+    }
+
+    @Test
+    fun `a link cut by the collapsed description opens only after show more`() {
+        val visible = "https://x.y/a"
+        // Шестая строка кончается посреди этого адреса.
+        val cut = "https://discord.gg.join-our-pack-and-play-with-us.every-day.example.evil.com/abc"
+        show(loaded(maps), header.copy(description = "Line 1 $visible\nLine 2\nLine 3\nLine 4\nLine 5\n$cut\nLine 7"))
+
+        assertEquals(listOf(visible), linksOf("Line 1"))
+        composeRule.onNodeWithText("Show more").performClick()
+        assertEquals(listOf(visible, cut), linksOf("Line 1"))
+        composeRule.onNodeWithText("Show less").performClick()
+        assertEquals(listOf(visible), linksOf("Line 1"))
+    }
+
+    @Test
+    fun `links below the collapsed description are clickable only after show more`() {
+        val urls = (1..12).map { "https://x.y/$it" }
+        val lines = urls.mapIndexed { index, url -> "Line ${index + 1} $url" }.joinToString("\n")
+        show(loaded(maps), header.copy(description = lines))
+
+        val collapsed = linksOf("Line 1")
+        assertEquals(urls.take(5), collapsed.take(5))
+        // Шестую закрывает многоточие или нет — зависит от ширины; ниже неё ссылок быть не должно.
+        assertTrue(collapsed.toString(), collapsed.size <= 6)
+        composeRule.onNodeWithText("Show more").performClick()
+        assertEquals(urls, linksOf("Line 1"))
     }
 
     @Test
