@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Строка карты и списки. -->
+    <string name="maps_loading">Loading</string>
+    <!-- Свёрнутые подборки и описания. -->
+    <string name="maps_show_more">Show more</string>
+    <string name="maps_show_less">Show less</string>
+    <string name="maps_link_open_failed">Can’t open the link</string>
+    <!-- Место в подборке: #1 -->
+    <string name="maps_place">#%1$s</string>
+    <!-- Значок сложности со звёздами: 8.7★ -->
+    <string name="maps_badge_stars" translatable="false">%1$s★</string>
+    <string name="maps_badge_stars_spoken">%1$s, %2$s stars</string>
+
+    <!-- Списки Ranked, Curated, All maps. -->
+    <string name="maps_search_hint">Song, artist or mapper</string>
+    <string name="maps_sort_newest">Newest</string>
+    <string name="maps_sort_stars">Stars</string>
+    <string name="maps_sort_plays">Plays</string>
+    <string name="maps_sort_votes">Votes</string>
+    <string name="maps_sort_duration">Duration</string>
+    <string name="maps_sort_name">Name</string>
+    <!-- Вместо сортировки, пока идёт поиск: порядок выбирает сервер. -->
+    <string name="maps_best_matches">Best matches first</string>
+    <string name="maps_empty_title">No maps yet</string>
+    <string name="maps_empty_description">There is nothing in this list right now.</string>
+    <string name="maps_not_found_title">No maps found</string>
+    <string name="maps_not_found_search">Nothing matches “%1$s”. Check the spelling or try another name.</string>
+    <string name="maps_not_found_stars">No map has a difficulty in this star range. Try a wider one.</string>
+    <string name="maps_not_found_search_stars">Nothing matches “%1$s” in this star range. Try a wider one.</string>
+    <!-- Фильтр по звёздам: ★ Any stars, ★ 8–10, ★ 8+ -->
+    <string name="maps_stars_any">★ Any stars</string>
+    <string name="maps_stars_range" translatable="false">★ %1$d–%2$d</string>
+    <string name="maps_stars_from" translatable="false">★ %1$d+</string>
+    <string name="maps_stars_title">Stars</string>
+    <string name="maps_stars_no_limit">No limit</string>
+    <string name="maps_stars_hint">Any difficulty in this range</string>
+    <string name="maps_stars_reset">Reset</string>
+    <!-- Озвучка фильтра в TalkBack: Star filter: 8 to 10 -->
+    <string name="maps_stars_filter_spoken">Star filter: %1$s</string>
+    <string name="maps_stars_any_spoken">any</string>
+    <string name="maps_stars_range_spoken">%1$d to %2$d</string>
+    <string name="maps_stars_from_spoken">%1$d and more</string>
+    <string name="maps_stars_expanded">Expanded</string>
+    <string name="maps_stars_collapsed">Collapsed</string>
+
+    <!-- Первый экран. -->
+    <string name="maps_ranked">Ranked</string>
+    <string name="maps_trending">Trending</string>
+    <string name="maps_curated">Curated</string>
+    <string name="maps_all">All maps</string>
+    <string name="maps_events">Events</string>
+    <string name="maps_playlists">Playlists</string>
+
+    <!-- Страница карты. -->
+    <string name="map_mapped_by">Mapped by %1$s</string>
+    <string name="map_length">Length</string>
+    <string name="map_bpm">BPM</string>
+    <string name="map_uploaded">Uploaded</string>
+    <!-- Озвучка значка рядом с названием сложности. -->
+    <string name="map_stars_spoken">%1$s stars</string>
+    <string name="map_leaderboards">Leaderboards</string>
+    <string name="map_other_modes">Other modes</string>
+    <string name="map_no_leaderboards_title">No leaderboards</string>
+    <string name="map_no_leaderboards_description">This map has no difficulties with a leaderboard.</string>
+    <string name="map_mode_difficulty" translatable="false">%1$s · %2$s</string>
+    <!-- Ровно одна — отдельная строка, а в формах plurals везде множественное число: форму Android выбирает по
+         языку системы, и при русском вышло бы «21 attempt». -->
+    <string name="map_one_attempt">1 attempt</string>
+    <plurals name="map_attempts">
+        <item quantity="one">%1$s attempts</item>
+        <item quantity="other">%1$s attempts</item>
+    </plurals>
+    <string name="map_mode_one_saber">One Saber</string>
+    <string name="map_mode_no_arrows">No Arrows</string>
+    <string name="map_mode_90">90 Degree</string>
+    <string name="map_mode_360">360 Degree</string>
+
+    <!-- Trending -->
+    <string name="trending_today">Top played today</string>
+    <string name="trending_week">Top played this week</string>
+    <string name="trending_top_voted">Top voted this month</string>
+    <string name="trending_new_popular">Popular new maps</string>
+    <string name="trending_beatsaver">Trending on BeatSaver</string>
+    <!-- Озвучка кнопки в TalkBack: Show more: Top played today -->
+    <string name="trending_toggle_spoken" translatable="false">%1$s: %2$s</string>
+    <string name="trending_empty">No maps here right now.</string>
+    <!-- Почему единица отдельно, см. map_one_attempt. -->
+    <string name="trending_one_play">1 play</string>
+    <plurals name="trending_plays">
+        <item quantity="one">%1$s plays</item>
+        <item quantity="other">%1$s plays</item>
+    </plurals>
+    <string name="trending_one_upvote">1 upvote</string>
+    <plurals name="trending_upvotes">
+        <item quantity="one">%1$s upvotes</item>
+        <item quantity="other">%1$s upvotes</item>
+    </plurals>
+
+    <!-- Playlists -->
+    <string name="playlist_owner">by %1$s</string>
+    <!-- Почему единица — отдельная строка, см. map_one_attempt. -->
+    <string name="playlist_one_map">1 map</string>
+    <plurals name="playlist_maps">
+        <item quantity="one">%1$s maps</item>
+        <item quantity="other">%1$s maps</item>
+    </plurals>
+    <string name="playlists_empty_title">No playlists yet</string>
+    <string name="playlist_empty_description">BeatLeader doesn’t know any maps from this playlist.</string>
+    <string name="playlist_not_found_title">Playlist not found</string>
+    <string name="playlist_not_found_description">BeatLeader can’t find it. It may have been removed.</string>
+
+    <!-- Events -->
+    <string name="events_ends">Ends %1$s</string>
+    <string name="events_ended">Ended %1$s</string>
+    <string name="events_one_player">1 player</string>
+    <plurals name="events_players">
+        <item quantity="one">%1$s players</item>
+        <item quantity="other">%1$s players</item>
+    </plurals>
+    <string name="events_leader">Leader: %1$s</string>
+    <string name="events_empty_title">No events yet</string>
+    <string name="events_empty_description">BeatLeader events will appear here.</string>
+    <string name="event_tab_players">Players</string>
+    <string name="event_tab_maps">Maps</string>
+    <!-- Вместо неизвестного места: #— -->
+    <string name="event_place_unknown" translatable="false">—</string>
+    <!-- Результат участника, если событие считает не PP. -->
+    <string name="event_one_point">1 point</string>
+    <plurals name="event_points">
+        <item quantity="one">%1$s points</item>
+        <item quantity="other">%1$s points</item>
+    </plurals>
+    <string name="event_one_score">1 score</string>
+    <plurals name="event_scores">
+        <item quantity="one">%1$s scores</item>
+        <item quantity="other">%1$s scores</item>
+    </plurals>
+    <string name="event_players_empty_title">No players</string>
+    <string name="event_players_empty_description">This event has no players to show.</string>
+    <string name="event_maps_unavailable_title">Maps not available</string>
+    <string name="event_maps_unavailable_description">BeatLeader has no list of maps for this event.</string>
+</resources>

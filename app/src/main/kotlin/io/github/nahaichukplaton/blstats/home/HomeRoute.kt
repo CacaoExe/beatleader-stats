@@ -13,6 +13,7 @@ fun HomeRoute(
     onOpenFollows: () -> Unit,
     onOpenCompare: () -> Unit,
     onOpenFollowedActivity: () -> Unit,
+    onOpenMaps: () -> Unit,
     onOpenClans: () -> Unit,
     onFindPlayer: () -> Unit,
     modifier: Modifier = Modifier,
@@ -27,6 +28,7 @@ fun HomeRoute(
                 HomeEvent.OpenFollows -> onOpenFollows()
                 HomeEvent.OpenCompare -> onOpenCompare()
                 HomeEvent.OpenFollowedActivity -> onOpenFollowedActivity()
+                HomeEvent.OpenMaps -> onOpenMaps()
                 HomeEvent.OpenClans -> onOpenClans()
                 HomeEvent.FindPlayer -> onFindPlayer()
             }

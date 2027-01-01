@@ -1,0 +1,54 @@
+{
+  "metadata": {
+    "itemsPerPage": 2,
+    "page": 1,
+    "total": 76
+  },
+  "data": [
+    {
+      "id": 88,
+      "name": "Better Speed!",
+      "endDate": 1795204800,
+      "playlistId": 112243,
+      "image": "https://cdn.assets.beatleader.com/112243-event.png",
+      "downloadable": true,
+      "description": "Compete with the new Better Modifiers!\n\nUse Better Faster Song and\nBetter Super Fast from the recent release.\nThe same speed increase but\nhalf of the Note Jump Speed.\n\nTop 3 in each category will receiva badges!",
+      "animatedImage": null,
+      "playerCount": 245,
+      "leader": {
+        "id": "76561190000000001",
+        "name": "Player 1",
+        "platform": "steam",
+        "avatar": "https://cdn.assets.beatleader.com/76561190000000001.png",
+        "country": "US",
+        "alias": "player1",
+        "pp": 19037.93,
+        "rank": 41,
+        "countryRank": 21,
+        "socials": null,
+        "clans": [],
+        "role": ""
+      },
+      "eventType": 3,
+      "mainColor": "",
+      "secondaryColor": "",
+      "pageAlias": "betterspeed"
+    },
+    {
+      "id": 63,
+      "name": "Building Blocks 2024",
+      "endDate": 1738699200,
+      "playlistId": 0,
+      "image": "https://cdn.assets.beatleader.com/building-blocks-2024.png",
+      "downloadable": false,
+      "description": "An anonymous Beat Saber mapping contest \nwith a $1000 prize pool!\nTop maps will be ranked on ScoreSaber and BeatLeader.\nPick one of the available songs and make your map\nby the 4th of February. More info on the website\n\nSubmissions are open, good luck!",
+      "animatedImage": null,
+      "playerCount": 0,
+      "leader": null,
+      "eventType": 0,
+      "mainColor": "",
+      "secondaryColor": "",
+      "pageAlias": null
+    }
+  ]
+}

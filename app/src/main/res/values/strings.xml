@@ -15,6 +15,16 @@
     <string name="screen_clan_ranking">Clans</string>
     <string name="screen_clan">Clan</string>
     <string name="screen_global_map">Global map</string>
+    <string name="screen_maps">Maps</string>
+    <string name="screen_maps_ranked">Ranked</string>
+    <string name="screen_maps_curated">Curated</string>
+    <string name="screen_maps_all">All maps</string>
+    <string name="screen_map">Map</string>
+    <string name="screen_maps_trending">Trending</string>
+    <string name="screen_maps_playlists">Playlists</string>
+    <string name="screen_maps_playlist">Playlist</string>
+    <string name="screen_maps_events">Events</string>
+    <string name="screen_event">Event</string>
     <string name="screen_highlight">Highlight</string>
     <string name="screen_pick_player">Choose a player</string>
     <string name="screen_leaderboard">Leaderboard</string>
@@ -29,6 +39,7 @@
     <string name="home_follows">Following and followers</string>
     <string name="home_followed_activity">Followed activity</string>
     <string name="home_compare">Compare</string>
+    <string name="home_maps">Maps</string>
     <string name="home_clans">Clans</string>
     <string name="home_compare_pinned_names">%1$s vs %2$s</string>
 
