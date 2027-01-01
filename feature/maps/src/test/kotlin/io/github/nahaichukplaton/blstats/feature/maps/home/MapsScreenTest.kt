@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
@@ -28,11 +29,8 @@ import org.robolectric.annotation.GraphicsMode
 
 private val Texts = listOf(
     "Ranked",
-    "Maps that give pp",
     "Trending",
-    "What everyone plays now",
     "Curated",
-    "Picked by BeatSaver curators",
     "All maps",
     "Events",
     "Playlists",
@@ -77,6 +75,16 @@ class MapsScreenTest {
             ),
             events,
         )
+    }
+
+    @Test
+    fun `a section card shows only its name`() {
+        show(covers)
+
+        listOf("Ranked", "Trending", "Curated").forEach { title ->
+            val texts = tile(title).fetchSemanticsNode().config[SemanticsProperties.Text].map { it.text }
+            assertEquals(listOf(title), texts)
+        }
     }
 
     @Test

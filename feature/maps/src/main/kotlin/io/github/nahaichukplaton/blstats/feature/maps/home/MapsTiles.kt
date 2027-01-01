@@ -84,14 +84,13 @@ private fun NeonTile(onClick: () -> Unit, modifier: Modifier = Modifier, content
 }
 
 /**
- * Большая карточка раздела: слева название и подпись, справа обложки.
+ * Большая карточка раздела: слева название, справа обложки.
  *
  * @param covers ссылки на обложки; пустой список — карточка без них.
  */
 @Composable
 internal fun CoversCard(
     title: String,
-    description: String,
     covers: List<String>,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -105,21 +104,16 @@ internal fun CoversCard(
                     Covers(covers, muted = wideText, modifier = Modifier.weight(CoversFraction).fillMaxHeight())
                 }
             }
-            Column(
+            Text(
+                text = title,
                 modifier = Modifier
                     .fillMaxWidth(if (wideText) 1f else TextFraction)
                     .padding(start = 24.dp, end = if (wideText) 24.dp else 0.dp, top = 16.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = title,
-                    color = Color.White,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    fontStyle = FontStyle.Italic,
-                )
-                Text(text = description, color = Color.White, style = MaterialTheme.typography.bodySmall)
-            }
+                color = Color.White,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                fontStyle = FontStyle.Italic,
+            )
         }
     }
 }

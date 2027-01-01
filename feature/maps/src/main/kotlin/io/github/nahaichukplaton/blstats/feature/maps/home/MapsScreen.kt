@@ -81,7 +81,6 @@ fun MapsScreen(state: MapsUiState, onEvent: (MapsEvent) -> Unit, modifier: Modif
         MapsCard.entries.forEach { card ->
             CoversCard(
                 title = stringResource(card.titleRes()),
-                description = stringResource(card.descriptionRes()),
                 covers = state.covers[card].orEmpty(),
                 onClick = { onEvent(MapsEvent.OpenCard(card)) },
             )
@@ -130,13 +129,6 @@ private fun MapsCard.titleRes(): Int = when (this) {
     MapsCard.Ranked -> R.string.maps_ranked
     MapsCard.Trending -> R.string.maps_trending
     MapsCard.Curated -> R.string.maps_curated
-}
-
-@StringRes
-private fun MapsCard.descriptionRes(): Int = when (this) {
-    MapsCard.Ranked -> R.string.maps_ranked_description
-    MapsCard.Trending -> R.string.maps_trending_description
-    MapsCard.Curated -> R.string.maps_curated_description
 }
 
 @Preview(widthDp = 393, heightDp = 851)

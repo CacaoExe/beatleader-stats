@@ -46,11 +46,8 @@
 
     <!-- Первый экран. -->
     <string name="maps_ranked">Ranked</string>
-    <string name="maps_ranked_description">Maps that give pp</string>
     <string name="maps_trending">Trending</string>
-    <string name="maps_trending_description">What everyone plays now</string>
     <string name="maps_curated">Curated</string>
-    <string name="maps_curated_description">Picked by BeatSaver curators</string>
     <string name="maps_all">All maps</string>
     <string name="maps_events">Events</string>
     <string name="maps_playlists">Playlists</string>
